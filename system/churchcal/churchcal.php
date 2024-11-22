@@ -30,6 +30,8 @@ function churchcal_main() {
   drupal_add_js(CHURCHCAL . '/yearview.js');
   drupal_add_js(CHURCHCAL . '/calendar.js');
   drupal_add_js(CHURCHCAL . '/cal_sources.js');
+  //drupal_add_js(CHURCHRESOURCE . '/cr_loadandmap.js');
+  //drupal_add_js(CHURCHRESOURCE . '/cr_weekview.js');
 
   drupal_add_js(createI18nFile("churchcore"));
   drupal_add_js(createI18nFile("churchcal"));
@@ -81,20 +83,25 @@ function churchcal_main() {
     if ($e = getVar("enddate"))   $txt .= '<input type="hidden" id="init_enddate" value="' . $e . '"/>';
   }
   else
-    $txt .= '
+    {$txt .= '
       <div class="row-fluid">
     <div class="span3"><div id="cdb_filter"></div></div>
     <div class="span9"><div id="header" class="pull-right"></div><div id="cdb_content"><div id="calendar"></div></div></div>
         <p align=right><small>
-          <a target="_blank" href="' . $base_url .'?q=churchcal&embedded=true"> ' . t("embed", getConf("churchcal_name")) . '</a>
-          <a target="_clean" href="http://intern.churchtools.de/?q=churchwiki#WikiView/filterWikicategory_id:0/doc:ChurchCal%C2%A0einbetten/"><i class="icon-question-sign"></i></a>
-          &nbsp; <a id="abo" href="' . $base_url . '?q=churchcal/ical">' . $config["churchcal_name"] . ' ' . t("subscribe.to.ical") . '</a>' . '</small>';
+          <a target="_blank" href="' . $base_url .'?q=churchcal&embedded=true"> ' . t("embed", t('category')) . '</a>';
+          $txt .= '&nbsp;&nbsp;/';
+        //$txt .= '<a target="_clean" href="http://intern.churchtools.de/?q=churchwiki#WikiView/filterWikicategory_id:0/doc:ChurchCal%C2%A0einbetten/"><i class="icon-question-sign"></i></a>';
+        //$txt .= '&nbsp; <a id="abo" href="' . $base_url . '?q=churchcal/ical">' . $config["churchcal_name"] . ' ' . t("subscribe.to.ical") . '</a>' . '</small>';
+        $txt .= '&nbsp; <a id="abo" href="' . $base_url . '?q=churchcal/ical">' . t('subscribe.to.public.calendar') . '</a>' . '</small>';
+    }
 
   if ($d = getVar("date"))     $txt .= '<input type="hidden" name="viewdate" id="viewdate" value="' . $d . '"/>';
   if ($v = getVar("viewname")) $txt .= '<input type="hidden" name="viewname" id="viewname" value="' . $v . '"/>';
 
   return $txt;
 }
+
+
 
 /**
  *
@@ -104,7 +111,7 @@ function churchcal_getAdminForm() {
   global $config;
 
   $model = new CTModuleForm("churchcal");
-  if (!isset($config["churchcal_maincalname"])) $config["churchcal_maincalname"] = "Gemeindekalender";
+  if (!isset($config["churchcal_maincalname"])) $config["churchcal_maincalname"] = t('church.calendar');
   $model->addField("churchcal_maincalname", "", "INPUT_REQUIRED", t('name.of.main.calendar'))
     ->setValue($config["churchcal_maincalname"]);
 
@@ -288,10 +295,8 @@ function churchcal_getMyServices() {
  */
 function churchcal_getAbsents($params) {
   global $user;
-
   include_once (CHURCHDB . '/churchdb_db.php');
   $persons = array ();
-
   // Get absents when cal_ids is given
   if($cal_ids = getVar("cal_ids", false, $params)) {
     // who has rights for this calendar?
@@ -309,7 +314,6 @@ function churchcal_getAbsents($params) {
       }
     }
   }
-
   // Get Absents when person_id is given
   if ($pid = getVar("person_id", false, $params)) {
     if ($pid==$user->id || user_access("manage absent", "churchservice")
@@ -318,7 +322,7 @@ function churchcal_getAbsents($params) {
     }
     else throw new CTNoPermission("manage absent");
   }
-
+  //var_dump($params);
   $arrs = array();
   if (count($persons)) {
     // get absences
@@ -516,25 +520,24 @@ function churchcal_delAddition($params) {
  * @param string $source; default: null
  * @throws CTNoPermission
  */
-function churchcal_deleteEvent($params, $source = null) {
+function churchcal_deleteEvent($params, $source = null, $callCS = true) {
   global $user;
-  $id = $params["id"];
-  $logger = db_query("SELECT * FROM {cc_cal} WHERE id=:id", array(":id" => $params["id"])) -> fetch();
-  if (!$logger) return;
-
+  
+  $id = $params["event"]["id"];
+  $originEvent = $params["event"];
   if (!churchcal_isAllowedToEditEvent($id)) throw new CTNoPermission("AllowToEditEvent", "churchcal");
-
+  
   // inform other modules
   if (!$source || $source != "churchresource") {
     include_once (CHURCHRESOURCE . '/churchresource_db.php');
     if (!$source) $source = "churchcal";
-    $params["cal_id"] = $params["id"];
-    churchresource_deleteResourcesFromChurchCal($params, $source);
+    $cr_params["cal_id"] = $id;
+    churchresource_deleteResourcesFromChurchCal($cr_params, $source);
   }
   if (!$source || $source != "churchservice") {
     include_once (CHURCHSERVICE . '/churchservice_db.php');
     $cs_params = array_merge(array(), $params);
-    $cs_params["cal_id"] = $params["id"];
+    $cs_params["cal_id"] = $id;
     $cs_params["informDeleteEvent"] = 1;
     $cs_params["deleteCalEntry"] = 1;
     if (!$source) $source = "churchcal";
@@ -550,20 +553,48 @@ function churchcal_deleteEvent($params, $source = null) {
   }
 
   db_query("DELETE FROM {cc_meetingrequest} WHERE cal_id=:id", array (":id" => $id));
-
   db_query("DELETE FROM {cc_cal_except} WHERE cal_id=:id", array (":id" => $id));
   db_query("DELETE FROM {cc_cal_add}    WHERE cal_id=:id", array (":id" => $id));
   db_query("DELETE FROM {cc_cal}        WHERE id=:id", array (":id" => $id));
 
-  $data = db_query("select * from {cc_calcategory} where id=:id", array(":id"=>$logger->category_id))->fetch();
+  $data = db_query("select * from {cc_calcategory} where id=:id", array(":id"=>$originEvent["category_id"]))->fetch();
   $txt = $user->vorname . " " . $user->name . " hat in Kalender ";
-  if ($data!=false)
+  if ($data!=false) {
     $txt .= $data->bezeichnung;
+    $category = $data->bezeichnung;
+  }
   else
-    $txt .= $logger->category_id;
+    $txt .= $originEvent["category_id"];
   $txt .= " einen Termin gel&ouml;scht: <br>";
-  $txt .= churchcore_CCEventData2String($logger);
-  ct_notify("category", $logger->category_id, $txt);
+  $txt .= churchcore_CCEventData2String($originEvent);
+  ct_notify("category", $originEvent["category_id"], $txt);
+
+  // Inform creator when I am allowed and when it is not me!
+  $doEvent = "deleted"; // new, deleted, updated
+  if ($callCS) {
+    if (getVar("informCreator", "true")=="true" && $originEvent["modified_pid"]!=$user->id) {
+      $data = (array) churchcal_getEventChangeImpact(array ("newEvent" => $originEvent, "originEvent" => null, "pastEvent" => null));
+      if (!empty($data["bookings"]) || !empty($data["cal"])) {
+        $data["new"]       = true; //true damit keine alt-Daten und Klammer angezeigt werden.
+        $data["doEvent"]   = $doEvent; // zur Ausprägung im html-mail-Formular
+        $data["caption"]   = $originEvent["bezeichnung"];
+        $data["category"]  = $category;  //211101-JT: um auch die Kalenderbezeichnung zu haben
+        $data["changer"]   = $user->vorname . " " . $user->name ;  //211101-JT: um auch den aktuellen Änderer zu haben  
+        $data["startdate"] = churchcore_stringToDateDe($originEvent["startdate"]);
+        //$data["eventUrl"]  = $base_url . "?q=churchcal&category_id=" . $params["category_id"] . "&id=" . $params["id"]; //kann es bei delete nicht geben
+        $p = db_query("SELECT name, vorname, IF(spitzname, spitzname, vorname) AS nickname
+                FROM {cdb_person}
+                WHERE id=:id",
+                array(":id" => $originEvent["modified_pid"]))
+                ->fetch();
+        $data["p"] = $p;
+        // get populated template and send email
+        $lang = getUserLanguage($originEvent["modified_pid"]); //211108-JT:umgestellt auf originEvent
+        $content = getTemplateContent('email/informCreator', 'churchcal', $data, null, $lang);
+        churchcore_sendEMailToPersonIDs($originEvent["modified_pid"], "[" . getConf('site_name') . "] " . t2($lang, 'information.for.your.event'), $content, null, true);
+      }
+    }
+  }
 }
 
 /**
@@ -810,11 +841,12 @@ function churchcal_isAllowedToEditEvent($id) {
                     ->fetch();
   if (!$data) throw new CTException(t('event.not.found', $id));
   $auth = user_access("edit category", "churchcal");
+  $authassi = user_access("assistance mode", "churchcal"); //220430-JT
 
   // author of event can edit it
   if ($data && $data->modified_pid == $user->id) return true;
-  if ($auth && isset($auth[$data->category_id])) return true;
-
+  if ($auth && $authassi) return true; //220430-JT: für Assistent-Mode! 
+ // if ($auth && isset($auth[$data->category_id])) return true; //220206-JT: hier muss der Assistent-Mode noch heinein! 
   return false;
 }
 
@@ -866,6 +898,7 @@ function churchcal__ajax() {
   $ajax->addFunction("saveCategory", "view");
   $ajax->addFunction("delAddition", "view");
 
+ 
   // not ready
   $ajax->addFunction("moveCSEvent");
 
@@ -907,8 +940,7 @@ function churchcal_updateICalSource($id) {
       $data["startdate"] = churchcore_icalToDate($event["DTSTART"]);
       if (isset($event["DTEND"]))
         $data["enddate"] = churchcore_icalToDate($event["DTEND"]);
-      //$data["bezeichnung"] = utf8_encode(getVar("SUMMARY", "", $event));
-      $data["bezeichnung"] = mb_convert_encoding( getVar("SUMMARY", "", $event), 'UTF-8', mb_list_encodings());
+      $data["bezeichnung"] = utf8_encode(getVar("SUMMARY", "", $event));
       $data["category_id"] = $id;
       $data["repeat_id"] = 0;
       $data["intern_yn"] = 0;

@@ -121,27 +121,25 @@ function churchresource_getCurrentBookings() {
   $txt = "";
   if (user_access("view", "churchresource")) {
     include_once ("churchresource_db.php");
-
-    // all bookings from now up tomorrow with status 2
-    $res = getBookings(0, 1, "2");
+    $res = getBookings(0, 2, "2"); // all bookings from now up tomorrow with status 2
     if ($res != null) {
       $arr = array ();
       $counter = 0;
       foreach ($res as $r) {
         $r->startdate = new DateTime($r->startdate);
         $r->enddate   = new DateTime($r->enddate);
-        $ds = getAllDatesWithRepeats($r, 0, 1);
+        $ds = getAllDatesWithRepeats($r, 0, 1, null, 'in', false);
         if ($ds) foreach ($ds as $d) {
-          $counter++; //TODO: not used
-          $arr[] = array ("realstart" => new DateTime($d->format('Y-m-d H:i:s')),
-                          "startdate" => $r->startdate,
-                          "enddate" => $r->enddate,
-                          "person_name" => $r->person_name,
-                          "resource_id" => $r->resource_id,
-                          "repeat_id" => $r->repeat_id,
-                          "text" => $r->text,
-                          "id" => $r->id,
-                   );
+            $counter++; //TODO: not used
+            $arr[] = array ("realstart" => new DateTime($d->format('Y-m-d H:i:s')),
+                            "startdate" => $r->startdate,
+                            "enddate" => $r->enddate,
+                            "person_name" => $r->person_name,
+                            "resource_id" => $r->resource_id,
+                            "repeat_id" => $r->repeat_id,
+                            "text" => $r->text,
+                            "id" => $r->id,
+                    );
         }
       }
 
@@ -163,7 +161,9 @@ function churchresource_getCurrentBookings() {
                     '" src="' . CHURCHRESOURCE . '/images/recurring.png" width="16px"/> ';
           }
           $txt .= "(" . $resources[$val["resource_id"]]->bezeichnung . ")<br/><small>" .
-               $val["realstart"]->format('d.m.Y H:i') . " " . $val["person_name"] . "</small><br/>";
+               $val["realstart"]->format('d.m.Y H:i') . " - " . 
+               $val["enddate"]->format('H:i') . " | " . 
+               $val["person_name"] . "</small><br/>";
         }
         if ($txt) $txt = "<ul>$txt</ul>";
       }

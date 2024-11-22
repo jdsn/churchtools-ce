@@ -40,6 +40,8 @@ function eventCalendar(element, options, eventSources) {
   var t = this;
   var timer=null;
   t.render=render;
+  t.addWeekButtons=addWeekButtons;
+  t.renderTimer=null;
   t.addEventSource=addEventSource;
   t.removeEventSource=removeEventSource;
   t.startdate=(options.startdate!=null?options.startdate:new Date());
@@ -60,8 +62,8 @@ function eventCalendar(element, options, eventSources) {
   }
 
   function render() {
-      renderCalendar();
-      var d2 = new Date();
+    renderCalendar();
+      var d2 = new Date(); 
       var d = new Date(d2.getFullYear()+"");  
       var year=d.getFullYear();  
       var allData= new Array();
@@ -100,117 +102,60 @@ function eventCalendar(element, options, eventSources) {
         }
       });
       		
-	  
       function _render() {
-		
         var rows = new Array();     		
         rows.push('<table class="table table-condensed">');
         var _filter=filterName.toUpperCase();
         var count=0;
-		/*rows.push('<tr>');
-
-		rows.push('<td>' + " Tag " + '</td>');
-		rows.push('<td>' + " Begin " + '</td>');
-		rows.push('<td>' + " Dauer " + '</td>');
-		rows.push('<td>' + " Titel " + '</td>');
-		rows.push('<td>' + " Kalender " + '</td>');
-		
         
-		each(churchcore_sortData(allData, "start"), function(k,a) {
-			//rows.push('<p '+   +' </p>');
-			System.out.print(aryNumbers[a] + " " );
-			System.out.println( "" )
-		}
-*/
-		
-		rows.push('<tr><td>' + "WT |Tag |Beginn |Dauer |Titel |Bemerkung |Notizen " + '</td>');	
+          rows.push('<tr>');
+          rows.push('<td><b>' + _("day.of.week.shortname") + '</td>');
+          rows.push('<td><b>' + _("day") + '</td>');
+          rows.push('<td><b>' + _("start.date") + '</td>');
+          rows.push('<td><b>' + _("end.date") + '</td>');
+          rows.push('<td><b>' + _("caption") + '</td>');
+          rows.push('<td><b>' + _("note") + '</td>');
+          rows.push('<td><b>' + _("more.information") + '</td>');
+          rows.push('</tr>');
+              
+          each(churchcore_sortData(allData, "start"), function(k,a) {
 
-        each(churchcore_sortData(allData, "start"), function(k,a) {
-          if (a.start>=t.startdate && (t.enddate==null || a.start<=t.enddate)) {
-            if ((filterName=="") || (a.title.toUpperCase().indexOf(_filter)>=0)
-                  || (a.notizen!=null && a.notizen.toUpperCase().indexOf(_filter)>=0)) {
-
-              rows.push('<tr class="c'+a.category_id+" |"+'"><td>');
-              if (!minical) {
-//				rows.push('<p class="event-weekday" </p>');
-				rows.push('<span class="event-weekday">'+dayNamesShort[a.start.getDay()]+" |"+'</span>'); //JT-200205
- 				rows.push(_renderDate(a)+" |");
-
-				//if ((a.notizen!=null) || (a.link!=null)) 
-                //  rows.push('<a href="#" class="event event-name" data-id="'+k+'">'+a.title+" | "+'</a>');
-                //else
-				  //rows.push(_renderDate(a)+" | ");
-
-				  rows.push('<span class="event-name1">'+a.bezeichnungservicetext+" | "+'</span>');  //TJ200729: Ressourcen wurden herausgelöst
-
-//				  rows.push('<span class="event-name">'+a.bezeichnung+" |"+'</span>');
-				  if (a.ort!=null) 
-				    rows.push('<span class="event-ort">'+a.ort+" |"+'</span>');
-				  else
-					rows.push('<span class="event-ort">'+" |"+'</span>');
-
-				  //rows.push('<span class="event-category">'+a.container.getName(a.category_id)+'</span>'); //JT-200205: Soll nicht mehr gezeigt werden.
-			  	if (a.notizen!=null) rows.push('<span class="event-description">'+a.notizen.trim(250)+'</span>');
-              }			
-
-              // MiniCalender
-              else {
-                rows.push('<p>');
-                if (a.multi==null) {
-                  rows.push(_renderDate(a));
-                }
-                else { 
-				  rows.push('<p class="event-date" </p>');
-                  rows.push('<span class="date-date">');
-                  rows.push(a.start.toStringDe()+"&nbsp;");
-                  rows.push('</span><span class="date-time">');
-                  each(churchcore_sortData(a.multi, null, true), function(i,b) {
-                    rows.push(b.toStringDeTime()+" |");
-                  });
-                  rows.push('</span>');
-                }
-                rows.push('<br>');
-                
-                if (a.link!=null) 
-                  rows.push('<a href="'+a.link+'" class="event-name" target="_parent">'+a.title+" | "+'</a>');
-                else
-                  rows.push('<span class="event-name">'+a.title+" | "+'</span>');
-                if (a.notizen!=null) rows.push('<br><span class="event-description">'+a.notizen.trim(100)+'</span>');
-                
+            if (a.start>=t.startdate && (t.enddate==null || a.start<=t.enddate)) {
+              if ((filterName=="") || (a.title.toUpperCase().indexOf(_filter)>=0)
+                    || (a.notizen!=null && a.notizen.toUpperCase().indexOf(_filter)>=0)) {
+                rows.push('<tr>');
+                rows.push('<td>' + dayNamesShort[a.start.getDay()] + '</td>');
+                rows.push('<td>' + a.start.toStringDe() + '</td>'); 
+                rows.push('<td>' + a.start.toStringDeTime() + '</td>'); 
+                rows.push('<td>' + a.end.toStringDeTime()+ '</td>');
+                //rows.push('<td>' + a.bezeichnungservicetext + '</td>');
+                if (eventEditable(a.id, a.category_id, a.modified_pid)) {
+                    rows.push('<td><a href="?q=churchcal&category_id='+a.category_id+'&id='+a.id+'">'+a.bezeichnungservicetext+'</a>&nbsp;</td>');
+                  }
+                  else {
+                    rows.push('<td>' + a.bezeichnungservicetext + '</td>');
+                  }
+                a.ort!=null ? rows.push('<td>' + a.ort + '</td>') : rows.push('<td> </td>') ;
+                a.notizen!=null ? rows.push('<td>' + a.notizen.trim(250) + '</td>') : rows.push('<td> </td>');
+                rows.push('</tr>');
               }
-              
-  
-              var notizen="";
-              if ((a.notizen!=null) && (a.notizen!="")) notizen=a.notizen.htmlize();
-              
-              if ((a.link!=null) && (a.link!="")) {
-                if (notizen!="") notizen=notizen+'<br><br>';
-                notizen=notizen+'<a class="btn" href="'+a.link+'" '+(embedded?"":'target="_clean"')+'>Weitere Informationen &raquo;</a>'; 
-              }
-              
-//              rows.push('<div style="display:none" id="entry'+k+'"><div class="well">'+notizen+'</div></div>');
-              count++;
-              if (count>=max_entries) return false;
             }
-          }
-        });
-        if ((count>max_entries) && (!minical)) rows.push("<tr><td>...");
-        rows.push('</table>');
-        if (count==0) rows.push(_("no.entry.found"));
+
+            count++;
+            if (count>=max_entries) return false;
+          });
         
-        $("#calendar").html(rows.join(""));  
-        
-        $("#calendar a.event").click(function() {
-          var id=$(this).attr("data-id");
-          var elem=$("#entry"+id);
-          elem.animate({ height: 'toggle'}, "fast");
-          return false;
-        });
-      }
-      
-      
-  //    timer=null;
-  //  },50);
+          rows.push('</table>');
+          if (count==0) rows.push(_("no.entry.found"));
+          $("#calendar").html(rows.join(""));  
+          
+          $("#calendar a.event").click(function() {
+            var id=$(this).attr("data-id");
+            var elem=$("#entry"+id);
+            elem.animate({ height: 'toggle'}, "fast");
+            return false;
+          });
+      }  
   }
   
   function _renderDate(a) {
@@ -237,6 +182,26 @@ function eventCalendar(element, options, eventSources) {
     return rows.join("");
   }
 
+  function addWeekButtons () { //240222-JT: Neu aus cr_weekview hinzugefügt, um auch bei den Listenterminen einen KW-Sprung zu machen.
+    if ($("#btn_prevweek").length==0) {
+      $("#minicalendar div.ui-datepicker-buttonpane").
+      prepend('<button type="button" id="btn_prevweek" '+
+     'class="ui-datepicker-current ui-state-default ui-priority-secondary ui-corner-all"><<</button>').
+      append('<button type="button" id="btn_nextweek" '+
+      'class="ui-datepicker-current ui-state-default ui-priority-secondary ui-corner-all">>></button>');
+      $("#btn_prevweek").click(function() {
+        t.startdate.addDays(-7);
+        $("#minicalendar").datepicker("setDate", t.startdate);
+        render();
+      });
+      $("#btn_nextweek").click(function() {
+        t.startdate.addDays(7);
+        $("#minicalendar").datepicker("setDate", t.startdate);
+        render();
+      });
+    }
+  };
+
   function renderCalendar() {
     $("#minicalendar").datepicker({
       dateFormat: 'dd.mm.yy',
@@ -244,10 +209,12 @@ function eventCalendar(element, options, eventSources) {
       dayNamesMin: dayNamesMin,
       monthNames: getMonthNames(), 
       currentText: _("today"),
+      defaultDate: t.currentDate,
       firstDay: 1,
       onSelect : function(dateText, inst) {
         t.startdate=dateText.toDateDe();
         if (embedded)  $("#minicalendar").hide();
+        addWeekButtons();
         render();
       },
       onChangeMonthYear:function(year, month, inst) {
@@ -257,16 +224,20 @@ function eventCalendar(element, options, eventSources) {
           t.startdate=dt;
         else
           t.startdate=new Date(year, month-1);
-        render();
+        $("#minicalendar").datepicker("setDate", t.startdate);
+        if (t.renderTimer!=null) window.clearTimeout(t.renderTimer);
+        t.renderTimer=window.setTimeout(function() {
+          t.renderTimer=null;
+          addWeekButtons();
+          render();
+        },150);
       }
-      
     });    
+    addWeekButtons();
     $("#minicalendar").datepicker($.datepicker.regional['de']);
     //$("#minicalendar").datepicker('setDate', t.startDate.toStringDe());
     shortcut.add("esc", function() {
       $("#minicalendar").hide();
     });  
-
   };
-
 }

@@ -1,8 +1,12 @@
 
 var PNG_VERSION=["1"]; //230310_JT: Zum hochzählen damit auch die PNG-Dateien erneuert werden, wenn neue da sind!
 var dayNamesMin=["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+//var dayNamesText=[_("sunday"), _("monday"), _("tuesday"), _("wednesday"), _("thursday"), _("friday"), _("saturday")];
+//var dayNamesShort=[_("day.shortname.su"), _("day.shortname.mon"), _("day.shortname.tues"), _("day.shortname.wed"), _("day.shortname.thurs"), _("day.shortname.fri"), _("day.shortname.sat")];
 var monthNamesShort=['Jan.', 'Feb.', 'Mar.', 'Apr.', 'Mai.', 'Jun.', 'Jul.', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'];
+//var monthNamesShort=[_("month.shortname.jan"), _("month.shortname.feb"), _("month.shortname.mar"), _("month.shortname.apr"), _("month.shortname.may"), _("month.shortname.jun"), _("month.shortname.jul"), _("month.shortname.aug"), _("month.shortname.sept"), _("month.shortname.oct"), _("month.shortname.nov"), _("month.shortname.dec")];
 var monthNames=['january', 'february', 'march', 'april', 'mai', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+
 
 
 // get Month name in current language
@@ -26,16 +30,16 @@ function getMonthName(month) {
  */
 function form_validateEventDate(event) {
   if (event.startdate.getTime()==0 || event.enddate.getTime()==0) {
-    return "Bitte ein gültiges Datum angeben!";
+    return _("please.enter.valid.date");
   }
   if (event.enddate.getFullYear() - event.startdate.getFullYear() > 3) {
-    return "Ein Event darf nicht länger als 3 Jahre gehen.";
+    return _("event.cannot.be.longer.than.three.years");
   }
   if (event.startdate.getTime() > event.enddate.getTime()) {
-    return "Das Enddatum muß vor dem Startdatum liegen";
+    return _("startdate.must.be.before.enddate");
   }
   if (event.bezeichnung == "") {
-    return "Bitte eine Bezeichnung für das Event angeben!";
+    return _("please.fill.following.fields") + ": " + _("caption");
   }
   // Check if there is overlapping
   var ok = true;
@@ -45,7 +49,7 @@ function form_validateEventDate(event) {
       ok = false;
   });
   if (!ok) {
-    return "Die Wiederholung darf sich nicht mit dem ersten Termin überschneiden! Bitte überprüfen.";
+    return _("the.recurrence.is.not.allowed.to.overlap")
   }
   return false;
 }
@@ -67,6 +71,9 @@ function getMinutesDuration(nameOf0) {
   minutes.push({id:360, bezeichnung:'6 '+_("hours")});
   minutes.push({id:60*8, bezeichnung:'8 '+_("hours")});
   minutes.push({id:60*12, bezeichnung:'12 '+_("hours")});
+  minutes.push({id:60*15, bezeichnung:'15 '+_("hours")});
+  minutes.push({id:60*18, bezeichnung:'18 '+_("hours")});
+  minutes.push({id:60*21, bezeichnung:'21 '+_("hours")});
   minutes.push({id:60*24, bezeichnung:'1 '+_("day")});
   return minutes
 }
@@ -115,10 +122,10 @@ function form_renderReminder(domainType, domainId) {
 function form_editReminder(element, eventDate, freeOption) {
   var domainId = element.attr("data-id");
   var domainType = element.attr("data-type");
-  var minutes = getMinutesDuration("Zum Zeitpunkt");
+  var minutes = getMinutesDuration(_("at.the.time"));
   if (freeOption == null) freeOption = false;
   if (!freeOption && eventDate == null) freeOption = true; // otherwise makes no sense
-  var form = new CC_Form("Erinnerung für "+_(domainType));
+  var form = new CC_Form(_("remind.at")+_(domainType));
   var currentDate = form_getReminder(domainType, domainId);
   if (currentDate && eventDate && !freeOption) {
     if (!churchcore_ObjectContainsElementWith(minutes, "id", (eventDate.getTime()-currentDate.getTime())/60000))
@@ -127,13 +134,13 @@ function form_editReminder(element, eventDate, freeOption) {
   else if (currentDate == null) currentDate = eventDate;
 
   if (!freeOption) {
-    minutes.push({id:-1, bezeichnung:"Zeitpunkt selber wählen..."});
+    minutes.push({id:-1, bezeichnung:_("chose.individuel.time")});
     form.addSelect({data: minutes, cssid:"reminddate",
                     selected: (eventDate.getTime()-currentDate.getTime()) / 60000,
-                    sort: false, label: "Vorher erinnern"})
+                    sort: false, label: _("remind.in.advance")})
   }
   else {
-    form.addInput({label: "Erinnern am", separator:"<nobr>",
+    form.addInput({label: _("remind.at"), separator:"<nobr>",
                    controlgroup_start: true, cssid:"reminddate", type:"small",
                    value: currentDate.toStringDe()});
     form.addHtml("<div id=\"dp_date\" style=\"position:absolute;background:#e7eef4;z-index:8001;\"/>");
@@ -145,7 +152,7 @@ function form_editReminder(element, eventDate, freeOption) {
                     data:_getMinutesArray(), type:"mini"});
   }
 
-  var elem = form_showDialog("Erinnerung anpassen", form.render(null, "horizontal"), 500, 450);
+  var elem = form_showDialog(_("edit.reminder"), form.render(null, "horizontal"), 500, 450);
   elem.dialog("addbutton", _("save"), function() {
     var res = null;
     if (freeOption) {
@@ -170,7 +177,7 @@ function form_editReminder(element, eventDate, freeOption) {
     }
   })
   if (form_getReminder(domainType, domainId) != null) {
-    elem.dialog("addbutton", "Erinnerung entfernen", function() {
+    elem.dialog("addbutton", _("delete"), function() {
       if (masterData.reminder[domainType] != null && masterData.reminder[domainType][domainId]!=null) {
         delete masterData.reminder[domainType][domainId];
         churchInterface.jsendWrite({func: "saveReminder", domain_id: domainId, domain_type: domainType});
@@ -356,7 +363,7 @@ function form_renderImage(options) {
   if (options.cssid!="" || options.link)
     _text=_text+"<a href=\"#\" "+data+"title=\""+options.label+"\" class=\""+htmlclass+"\" id=\""+options.cssid+"\"><img style=\""+style+"\" src=\""+src+"?="+PNG_VERSION+"\" class=\""+htmlclass+"\"></a>";
   else
-    _text=_text+"<img style=\""+style+"\" src=\""+src+"?="+PNG_VERSION+"\" title=\""+options.label+"\" class=\""+htmlclass+"\">";
+    _text=_text+"<img alt=\""+htmlclass+"\" style=\""+style+"\" src=\""+src+"?="+PNG_VERSION+"\" title=\""+options.label+"\" class=\""+htmlclass+"\">";
 
 
   if ((controlgroup) || (controlgroup_end)) _text=_text+'</div></div>';
@@ -382,19 +389,19 @@ function form_renderPersonImage(url, width) {
 function form_renderCreatePerson (value, func) {
   var form = new CC_Form();
   form.addHidden({cssid:"func", value:"createAddress"});
-  form.addInput({label:"Vorname", cssid:"vorname", required:true, value:(value.indexOf(" ")>=0?value.substr(0,value.indexOf(" ")):"")});
-  form.addInput({label:"Nachname", cssid:"name", required:true, value:(value.indexOf(" ")>=0?value.substr(value.indexOf(" ")+1,99):"")});
-  form.addInput({label:"E-Mail", cssid:"email", value:(value.indexOf("@")>=0?value:"")});
-  form.addSelect({label:"Bereich", cssid:"Inputf_dep", htmlclass:"setting", data:churchcore_sortMasterData(masterData.cdb_bereich), selected:masterData.settings.bereich_id});
-  form.addSelect({label:"Status", cssid:"Inputf_status", htmlclass:"setting", data:churchcore_sortMasterData(masterData.cdb_status), selected:masterData.settings.status_id});
-  form.addSelect({label:"Station", cssid:"Inputf_station", htmlclass:"setting", data:churchcore_sortMasterData(masterData.cdb_station), selected:masterData.settings.station_id});
+  form.addInput({label:_("given.name"), cssid:"vorname", required:true, value:(value.indexOf(" ")>=0?value.substr(0,value.indexOf(" ")):"")});
+  form.addInput({label:_("surname"), cssid:"name", required:true, value:(value.indexOf(" ")>=0?value.substr(value.indexOf(" ")+1,99):"")});
+  form.addInput({label:_("email"), cssid:"email", value:(value.indexOf("@")>=0?value:"")});
+  form.addSelect({label:_("department"), cssid:"Inputf_dep", htmlclass:"setting", data:churchcore_sortMasterData(masterData.cdb_bereich), selected:masterData.settings.bereich_id});
+  form.addSelect({label:_("status"), cssid:"Inputf_status", htmlclass:"setting", data:churchcore_sortMasterData(masterData.cdb_status), selected:masterData.settings.status_id});
+  form.addSelect({label:_("station"), cssid:"Inputf_station", htmlclass:"setting", data:churchcore_sortMasterData(masterData.cdb_station), selected:masterData.settings.station_id});
 
   var elem=form_showDialog(_("add.new.person"), form.render(null, "horizontal"), 500, 400);
   elem.dialog("addbutton", _("add"), function() {
     var obj=form.getAllValsAsObject();
     if (obj!=null) {
       if ((obj.vorname=="") || (obj.name=="")) {
-        alert("Bitte Vorname und Name angeben!");
+        alert("Bitte Vorname und Name angeben!"); //language!!
         return;
       }
       churchInterface.jsendWrite(obj, function(ok,data) {
@@ -883,7 +890,7 @@ $.widget("ct.renderCCEvent", {
         }
       });
     }
-    if (collision!==false && confirm("Es gibt eine Ausnahme an dem Datum, soll die entfernt werden?")) {
+    if (collision!==false && confirm(_("exception.on.date.want.to.remove"))) {
       delete data.exceptions[collision];
       t.render();
     }
@@ -1026,13 +1033,13 @@ $.widget("ct.renderCCEvent", {
 
         if (event.repeat_id==32) {
           var r = new Array();
-          var d = dayNames[event.startdate.getDay()]+" im Monat";
-          r.push(form_prepareDataEntry(1,"Erster "+d,1));
-          r.push(form_prepareDataEntry(2,"Zweiter "+d,2));
-          r.push(form_prepareDataEntry(3,"Dritter "+d,3));
-          r.push(form_prepareDataEntry(4,"Vierter "+d,4));
-          r.push(form_prepareDataEntry(5,"F&uuml;nter "+d+" (falls vorhanden)",5));
-          r.push(form_prepareDataEntry(6,"Letzter "+d,6));
+          var d = " " + dayNames[event.startdate.getDay()]+ " " +_("in.month");
+          r.push(form_prepareDataEntry(1,_("first")+d,1));
+          r.push(form_prepareDataEntry(2,_("second")+d,2));
+          r.push(form_prepareDataEntry(3,_("third")+d,3));
+          r.push(form_prepareDataEntry(4,_("forth")+d,4));
+          r.push(form_prepareDataEntry(5,_("fifth")+d+" (" + _("if.available") + ")",5));
+          r.push(form_prepareDataEntry(6,_("last")+d,6));
           if (event.repeat_option_id==null) {
             var tester=new Date(event.startdate);
             tester.setDate(0);
@@ -1092,67 +1099,66 @@ $.widget("ct.renderCCEvent", {
           rows.push("<div id=\"dp_repeatuntil\" style=\"position:absolute;background:#e7eef4;z-index:8001;\"/></div></div>");
         }
 
-      // AUSNAHMEN
-
-      if (event.repeat_id>0) {
-        rows.push('<div id="repeats_exceptions">');
-        rows.push('<div class="control-group"><label class="control-label">Ausnahmen</label>');
-        rows.push('<div class="controls">');
-        if (event.exceptions!=null) {
-          each(churchcore_sortData(event.exceptions, "exception_start_date"), function(k,a) {
-            rows.push('<span class="label label-default" title="id:'+a.id+'">');
-            if (a.except_date_end!=a.except_date_start) {
-              rows.push(a.except_date_start.toDateEn().toStringDe()+"-"+a.except_date_end.toDateEn().toStringDe()+"&nbsp;");
-            }
-            else
-              rows.push(a.except_date_start.toDateEn().toStringDe()+"&nbsp;");
-
-            if (authexceptions)
-              rows.push(form_renderImage({src:"trashbox.png",width:16, cssid:"delException"+a.id}));
-
-            rows.push('</span>&nbsp; ');
-          });
-        }
-        if ((authexceptions) && (!disabled)) {
-          rows.push(form_renderImage({src:"plus.png", width:20, cssid:"addException"}));
-          rows.push("<div id=\"dp_addexception\" style=\"position:absolute;background:#e7eef4;z-index:8001;\"/></div></div>");
-        }
-        rows.push('</div></div>');
-        rows.push('</div>');
-      }
-
-
         // MANUELLE TERMINE
 
         if (((event.repeat_id>0) && (event.repeat_id!=1)) || (event.additions!=null)) {
           rows.push('<div id="repeats_addition">');
-            rows.push('<div class="control-group"><label class="control-label">Weitere Termine</label>');
-            rows.push('<div class="controls">');
-            if (event.additions!=null) {
-              each(churchcore_sortData(event.additions, "add_date"), function(k,a) {
-                rows.push('<span class="label label-default" title="id:'+a.id+'">');
-                rows.push(a.add_date.toDateEn().toStringDe()+"&nbsp;");
+          rows.push('<div class="control-group"><label class="control-label">' + _("additions") + '</label>');
+          rows.push('<div class="controls">');
+          if (event.additions!=null) {
+            each(churchcore_sortData(event.additions, "add_date"), function(k,a) {
+              rows.push('<span class="label label-default" title="id:'+a.id+'">');
+              rows.push(a.add_date.toDateEn().toStringDe()+"&nbsp;");
 
-                var image="recurring_bw.png";
-                if (a.with_repeat_yn==1) image="recurring.png";
+              var image="recurring_bw.png";
+              if (a.with_repeat_yn==1) image="recurring.png";
 
-                if (authadditions)
-                  rows.push(form_renderImage({src:image,width:16, label:"Soll der manuelle Termin auch wiederholt werden", cssid:"changeAdditionRepeat"+(1-a.with_repeat_yn)+a.id}));
-                else
-                  rows.push(form_renderImage({src:image,width:16}));
+              if (authadditions)
+                rows.push(form_renderImage({src:image,width:16, label:_("do.you.want.to.repeat.manual.appointment"), cssid:"changeAdditionRepeat"+(1-a.with_repeat_yn)+a.id}));
+              else
+                rows.push(form_renderImage({src:image,width:16}));
 
-                if (authadditions)
-                  rows.push(form_renderImage({src:"trashbox.png",width:16, label:"Entferne den manuellen Termin", cssid:"delAddition"+a.id}));
+              if (authadditions)
+                rows.push(form_renderImage({src:"trashbox.png",width:16, label:_("delete.manual.appointment"), cssid:"delAddition"+a.id}));
 
-                rows.push('</span>&nbsp; ');
-              });
-            }
-            if ((authadditions) && (!disabled)) {
-              rows.push(form_renderImage({src:"plus.png", width:20, cssid:"addAddition"}));
-              rows.push("<div id=\"dp_addaddition\" style=\"position:absolute;background:#e7eef4;z-index:8001;\"/></div></div>");
-            }
-            rows.push('</div></div>');
+              rows.push('</span>&nbsp; ');
+            });
+          }
+          if ((authadditions) && (!disabled)) {
+            rows.push(form_renderImage({src:"plus.png", width:20, cssid:"addAddition"}));
+            rows.push("<div id=\"dp_addaddition\" style=\"position:absolute;background:#e7eef4;z-index:8001;\"/></div></div>");
+          }
+          rows.push('</div></div>');
           rows.push("</div>");
+        }
+
+        // AUSNAHMEN
+
+        if (event.repeat_id>0) {
+          rows.push('<div id="repeats_exceptions">');
+          rows.push('<div class="control-group"><label class="control-label">' + _("exceptions") + '</label>');
+          rows.push('<div class="controls">');
+          if (event.exceptions!=null) {
+            each(churchcore_sortData(event.exceptions, "exception_start_date"), function(k,a) {
+              rows.push('<span class="label label-default" title="id:'+a.id+'">');
+              if (a.except_date_end!=a.except_date_start) {
+                rows.push(a.except_date_start.toDateEn().toStringDe()+"-"+a.except_date_end.toDateEn().toStringDe()+"&nbsp;");
+              }
+              else
+                rows.push(a.except_date_start.toDateEn().toStringDe()+"&nbsp;");
+
+              if (authexceptions)
+                rows.push(form_renderImage({src:"trashbox.png",width:16, label:_("delete.manual.exception"), cssid:"delException"+a.id}));
+
+              rows.push('</span>&nbsp; ');
+            });
+          }
+          if ((authexceptions) && (!disabled)) {
+            rows.push(form_renderImage({src:"plus.png", width:20, cssid:"addException"}));
+            rows.push("<div id=\"dp_addexception\" style=\"position:absolute;background:#e7eef4;z-index:8001;\"/></div></div>");
+          }
+          rows.push('</div></div>');
+          rows.push('</div>');
         }
       }
     }
@@ -1306,8 +1312,6 @@ $.widget("ct.renderCCEvent", {
         }
       }
     });
-
-
     $('#inputRepeat_id').change(function(c) {
       if (!t.options.beforeChange()) t.render();
       else {
@@ -1835,7 +1839,7 @@ CC_Form.prototype.addImage = function(options) {
 };
 
 CC_Form.prototype.renderField = function(field) {
-  if (debug) console.log(field);
+  if (debug_renderField) console.log(field);
   var success=true;
   if (field.fieldtype=="select")
     this.rows.push(form_renderSelect(field));
@@ -1848,7 +1852,7 @@ CC_Form.prototype.renderField = function(field) {
   else if (field.fieldtype=="hidden")
     this.rows.push(form_renderHidden(field));
   else {
-    alert("Fieldtype "+field.fieldtype+" nicht gefunden!");
+    alert("Fieldtype "+field.fieldtype+" not found!");
     success=false;
   }
   // Nun noch der Liste hinzufÔøΩgen, damit es spÔøΩter ausgelesen werden kann
@@ -2105,7 +2109,7 @@ function form_showOkDialog(title, text, width, height) {
   if (width==null) width=350;
   if (height==null) height=400;
   return form_showDialog(title, text, width, height, {
-    "Ok": function() {
+    [_("close")]: function() {
     $(this).dialog("close");
   }});
 };
@@ -2179,20 +2183,22 @@ function form_addEntryToSelectArray (arr, id, bez, sortkey, notSelectable) {
 function form_implantDatePicker(divid, curDate, func, highlightDay) {
  if (typeof curDate== "string") curDate=curDate.toDateDe();
  if ($("#"+divid).html()=="") {
+  console.log("form_implantDatePicker",divid, curDate);
    $("#"+divid).datepicker({
      dateFormat: 'dd.mm.yy',
      showButtonPanel: true,
-     dayNamesMin: ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"],
+     dayNamesMin: ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"], //translate
      currentText: _("today"),
      firstDay: 1,
      monthNames:getMonthNames(),
      beforeShowDay: highlightDay,
+
      onSelect : function(dateText, inst) {
-                  func(dateText, divid);
-                  $("#"+divid).datepicker("destroy");
-                  $("#"+divid).html("");
-                }
-   });
+                    func(dateText, divid);
+                    $("#"+divid).datepicker("destroy");
+                    $("#"+divid).html("");
+                  }
+    });
    $("#"+divid).datepicker($.datepicker.regional['de']);
    $("#"+divid).datepicker('setDate', curDate);
  }
@@ -2218,16 +2224,18 @@ function form_implantDatePicker(divid, curDate, func, highlightDay) {
 };
 
 function form_renderHelpLink(link, invert) {
+  //return '<a href="' + _("link.to.wiki." + a) + '" target="_clean">' + form_renderHelpIcon() + "</i></a>"
   if ((invert==null) || (invert==false))
     return '<a href="http://intern.churchtools.de?q=help&doc='+link+'" target="_clean"><i class="icon-question-sign"></i></a>';
   else
     return '<a href="http://intern.churchtools.de?q=help&doc='+link+'" target="_clean"><i class="icon-question-sign icon-white"></i></a>';
 }
 
-
+//_("cancel"),
 $.widget("ct.popupmenu", {
   options: {
-    entries: ["Abbruch"],
+    //entries: [_("cancel")],
+    entries: ["cancel"],
     pos: {clientX: 10, clientY: 10 },
     click: function(id) {},
     remove: function(id) {}
@@ -2239,7 +2247,9 @@ $.widget("ct.popupmenu", {
   show: function() {
     var t = this;
     var rows = new Array();
-    rows.push('<ul class="dropdown-menu" role="menu" aria-labelledby="dLabel">');
+    var c = "dropdown-menu";
+    250 > $(window).width() - t.options.pos.clientX && (c += " pull-right");
+    rows.push('<ul class="' + c + '" role="menu" aria-labelledby="dLabel">');
     each(t.options.entries, function(k,a) {
       rows.push('<li><a href="#" class="options" data-id="'+k+'">' + a + '</a></li>');
     });
@@ -2653,9 +2663,9 @@ function Drafter(id, obj) {
   if (content_saves!=null && content_saves!="") {
     var content_now=obj.getContent();
     if (content_now!=content_saves
-        && confirm("Ich habe noch einen offenen Text gefunden, soll ich diesen wiederherstellen?")) {
+        && confirm(_("there.is.text.saved.restore.it"))) {
       this.obj.setContent(content_saves);
-      this.obj.setStatus("Daten wiederhergestellt.");
+      this.obj.setStatus(_("text.was.restored"));
       churchcore_storeObject(settings.user.id+"/"+this.obj.id, null);
     }
     else this.clear();
@@ -2699,19 +2709,19 @@ function form_editNotification (domain_type, domain_id) {
     value=getNotification(domain_type, domain_id);
 
   if (domain_id!=null && value==null) {
-    form.addHtml('<legend>Neues Email-Abo f&uuml;r '+masterData[domain_type][domain_id].bezeichnung+'</legend>');
+    form.addHtml('<legend>'+_("new.email.subscription.for.x",masterData[domain_type][domain_id].bezeichnung)+'</legend>');
 
     each(masterData.notificationtype, function(k,a) {
       a.sortkey=a.delay_hours;
     });
 
-    form.addSelect({label:"Wann soll bei Neuigkeiten f&uuml;r <b>"+masterData[domain_type][domain_id].bezeichnung+"</b> benachrichtigt werden?",
+    form.addSelect({label:_("when.you.want.to.be.notified.for.x",masterData[domain_type][domain_id].bezeichnung),
            data:masterData.notificationtype, type:"medium", controlgroup:false, htmlclass:"new-notificationtype", selected:value, freeoption:true});
     form.addHtml('<p><p>');
   }
 
   if (masterData.notification[domain_type]!=null) {
-    form.addHtml('<legend>Vorhandene Email-Abos</legend>');
+    form.addHtml('<legend>' + _("available.email.subscriptions") +'</legend>');
     form.addHtml('<table class="table table-condensed"><tr><th style="min-width:60px">Abo<th style="min-width:60px">Notiz<th>Wie oft?<th width="22px">');
     each(masterData.notification[domain_type], function(k,a) {
       var txt = domain_type + " : "+ k;
@@ -2727,8 +2737,8 @@ function form_editNotification (domain_type, domain_id) {
     });
   }
 
-  var elem=form_showDialog("Abonnement bearbeiten",form.render(null, "vertical"), 500,500, {
-    "Schliessen": function() {
+  var elem=form_showDialog(_("manage.mail.subscription"),form.render(null, "vertical"), 500,500, {
+      [_("close")]: function() {
       $(this).dialog("close");
     }
   });
@@ -2743,7 +2753,7 @@ function form_editNotification (domain_type, domain_id) {
       form_editNotification(domain_type, domain_id);
       churchInterface.jsendWrite({func:"editNotification", domain_type:domain_type, domain_id:domain_id,
            notificationtype_id:notificationtype_id}, function(ok, data) {
-        if (!ok) alert("Fehler aufgetreten: "+data);
+        if (!ok) alert(_("error.occured") + ": " +data);
       });
     }
   });
@@ -2756,7 +2766,7 @@ function form_editNotification (domain_type, domain_id) {
       form_editNotification(domain_type);
       churchInterface.jsendWrite({func:"editNotification", domain_type:domain_type, domain_id:domain_id,
         notificationtype_id:notificationtype_id}, function(ok, data) {
-        if (!ok) alert("Fehler aufgetreten: "+data);
+        if (!ok) alert(_("error.occured") + ": " +data);
       });
     }
   });
@@ -2766,7 +2776,7 @@ function form_editNotification (domain_type, domain_id) {
     elem.dialog("close");
     form_editNotification(domain_type);
     churchInterface.jsendWrite({func:"editNotification", domain_type:domain_type, domain_id:domain_id}, function(ok, data) {
-      if (!ok) alert("Fehler aufgetreten: "+data);
+      if (!ok) alert(_("error.occured") + ": " +data);
     });
     return false;
   });

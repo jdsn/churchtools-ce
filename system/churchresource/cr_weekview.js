@@ -69,7 +69,7 @@ WeekView.prototype.renderMenu = function() {
     menu.addEntry(_("maintain.masterdata"), "amaintainview", "cog");
   }
 
-  menu.addEntry(_("help"), "ahelp", "question-sign");
+  //menu.addEntry(_("help"), "ahelp", "question-sign");
 
 
   if (!menu.renderDiv("cdb_menu", churchcore_handyformat()))
@@ -157,8 +157,10 @@ WeekView.prototype.showAuslastung = function() {
       });
     go.addDays(1);
   } while (in_zones);
-  rows.push('<legend>Auslastung der letzten '+masterData.entriesLastDays+' Tage bis ...</legend>');
-  rows.push('<table class="table table-condensed"><tr><th>Bezeichnung');
+  //rows.push('<legend>Auslastung der letzten '+masterData.entriesLastDays+' Tage bis ...</legend>');
+  rows.push("<legend>" + _("workload.of.last.x.days", masterData.entriesLastDays) + "</legend>");
+  
+  rows.push('<table class="table table-condensed"><tr><th>' + _("bezeichnung"));
   each(churchcore_getFirstElement(masterData.resources).workload, function(i,zones) {
     rows.push('<th>'+i);
   });
@@ -174,7 +176,8 @@ WeekView.prototype.showAuslastung = function() {
     });
   });
   rows.push('</table>');
-  rows.push('<p><p><small>Gezählt werden die Tage mit Buchungen im Vergleich zu allen Tagen innerhalb des angegebenen Zeitbereiches. Es wird dabei nicht berücksichtigt, ob an einem Tag dann mehr Buchungen für eine Ressource vorliegen</small>')
+  //rows.push('<p><p><small>Gezählt werden die Tage mit Buchungen im Vergleich zu allen Tagen innerhalb des angegebenen Zeitbereiches. Es wird dabei nicht berücksichtigt, ob an einem Tag dann mehr Buchungen für eine Ressource vorliegen</small>')
+  rows.push("<p><p><small>" + _("workload.last.days.info"));
   form_showOkDialog(_("workload"), rows.join(""), 450, 500);
 };
 
@@ -362,7 +365,7 @@ WeekView.prototype.getListHeader = function () {
 
   rows.push("<th>");
   currentDate.addDays(1);
-  rows.push("KW"+currentDate.getKW());
+  rows.push(_("calendar.week")+ ' ' +currentDate.getKW());
   currentDate.addDays(-1);
 
   d = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate());
@@ -501,6 +504,7 @@ WeekView.prototype.renderBookings = function(bookings) {
   txt="";
   each(bookings, function(k,a) {
     if (a.category_id!=null) {
+      if(a.status_id!=99)
       txt=txt+'<span title="'+_("calendar")+'" style="display:inline-block; background-color:'+masterData.category[a.category_id].color+'; margin-bottom:-2px; margin-right:4px; width:3px; height:11px"></span>';
     }
 
@@ -598,7 +602,7 @@ WeekView.prototype.renderListEntry = function (a) {
 
     rows.push("</small>");
     if ((masterData.auth.write || (masterData.auth.virtual && a.virtual_yn==1))
-        && (!this.printview))
+        && (!this.printview) && (user_access("edit", a.id))) //240221-JT: Nur für die berechtigte Ressource ist der Plus-Button sichtbar.
       rows.push("<a href=\"#"+d.toStringEn()+"\" id=\"new_"+a.id+"\">"+form_renderImage({src:"plus.png", width:16, hover:true})+"</a>");
   }
   return rows.join("");
@@ -641,6 +645,19 @@ WeekView.prototype.renderEditBookingFields = function (a) {
   rows.push('<div id="cr_fields" data-id="'+a.id+'">');
   rows.push('<br/><form class="form-horizontal" >');
 
+  rows.push(form_renderSelect({
+    data:masterData.resources,
+    cssid:"InputRessource",
+    label:_("resources"),
+    htmlclass:"input-medium",
+    selected:a.resource_id,
+    func: function(a) {
+            return (user_access("edit", a.id) 
+                    || (masterData.auth.edit && masterData.auth.edit[a.id])
+                    || (masterData.auth.virtual && a.virtual_yn==1));
+          }
+  }));
+
   rows.push(form_renderInput({
     cssid:"text",
     label:_("caption"),
@@ -654,19 +671,6 @@ WeekView.prototype.renderEditBookingFields = function (a) {
     label:_("note"),
     maxlength:255, //200220JT: von 30 aufgebort
     value:a.location
-  }));
-
-  rows.push(form_renderSelect({
-    data:masterData.resources,
-    cssid:"InputRessource",
-    label:_("resources"),
-    htmlclass:"input-medium",
-    selected:a.resource_id,
-    func: function(a) {
-            return (masterData.auth.write
-                    || (masterData.auth.edit && masterData.auth.edit[a.id])
-                    || (masterData.auth.virtual && a.virtual_yn==1));
-          }
   }));
 
   rows.push('<div id="dates"></div>');
@@ -697,13 +701,13 @@ WeekView.prototype.renderEditBookingFields = function (a) {
     }));
   }
 
-
   rows.push("</form>");
 
   if (a.id!=null)
     rows.push("<i>"+_("booking.request.x.was.created.by.y", a.id, a.person_name)+"</a></i><br/>");
 
   rows.push("</div>");
+
   return rows.join("");
 };
 
@@ -808,16 +812,29 @@ WeekView.prototype.renderTooltip = function(id) {
   return [txt, title];
 };
 
+//220520-JT: booking.person_name mit in die Ausgabe genommen
 WeekView.prototype.calcConflicts = function(new_b, resource_id, withoutEvent) {
+
+  churchInterface.jsendRead({func:"getBookings" }, function(ok, json) {
+    each(json, function(k,a) {
+      allBookings[a.id]=getCRBooking(a);
+    });
+  }, null, null, "churchresource");  
   var t=this;
+  console.log("calcConflicts_t", t);
   // Put txt in objects, so that no repeat conflicts will be shown through
   // Dates with conflicts over more days
   var rows = new Object();
   var alreadyListed = new Object();
+  if (new_b.copyevent==true) withoutEvent=-1 ;
   each(churchcore_getAllDatesWithRepeats(new_b), function(k, ds) {
       var e = new Date(ds.enddate.getTime()); e.addDays(1); // Add 1 day of full day dates
       each(t.getIndexedBookings(ds.startdate, e), function(i,conflict) {
         var booking=allBookings[conflict.id];
+        console.log("booking",booking); //Zur Infoausgabe!
+        //console.log("resource_id", resource_id); //Zur Infoausgabe!
+        //console.log("withoutEvent", withoutEvent); //Zur Infoausgabe!
+
         if ((booking!=null) && (booking.resource_id==resource_id)
              && (new_b.id!=booking.id)
              && (!booking.isEqual(withoutEvent))
@@ -826,10 +843,10 @@ WeekView.prototype.calcConflicts = function(new_b, resource_id, withoutEvent) {
             if (churchcore_datesInConflict(ds.startdate, ds.enddate, conflict.startdate, conflict.enddate)) {
               alreadyListed[ds.startdate.getTime()] = true;
               if (conflict.startdate.sameDay(conflict.enddate)) {
-                rows[conflict.startdate.toStringDe(true)+' - '+conflict.enddate.toStringDeTime()+': '+booking.text] = true;
+                rows[conflict.startdate.toStringDe(true)+' - '+conflict.enddate.toStringDeTime()+': > '+booking.text +' < ('+_("from")+': '+booking.person_name +')'] = true;
               }
               else {
-                rows[conflict.startdate.toStringDe(true)+' - '+conflict.enddate.toStringDe(true)+': '+booking.text] = true;
+                rows[conflict.startdate.toStringDe(true)+' - '+conflict.enddate.toStringDe(true)+': > '+booking.text +' < ('+_("from")+': '+booking.person_name +')'] = true;
               }
             }
           }
@@ -838,7 +855,7 @@ WeekView.prototype.calcConflicts = function(new_b, resource_id, withoutEvent) {
   });
   var txt = "";
   each (rows, function(k, a) {
-    txt = txt + '<li>' + k;
+    txt = txt + '<li>' + k; 
   })
   return txt;
 };
@@ -877,7 +894,7 @@ WeekView.prototype.prepareSaveBookingDetail = function (elem) {
   if ($("#assistance_user").val()!=null && $("#assistance_user").val()!="") {
     if ($("#assistance_user").attr("disabled")==null) {
       if (user_access("create person")) {
-        if (confirm("Person "+$("#assistance_user").val()+" nicht gefunden, soll ich sie anlegen?")) {
+        if (confirm(_("person.not.found.prompt.creation",$("#assistance_user").val()))) {
           form_renderCreatePerson($("#assistance_user").val(), function(personId, personName) {
             t.currentBooking.person_id=personId;
             t.currentBooking.person_name=personName;
@@ -887,7 +904,7 @@ WeekView.prototype.prepareSaveBookingDetail = function (elem) {
         }
       }
       else
-        alert("Die Person "+$("#assistance_user").val()+" wurde nicht gefunden!");
+        alert(_("person.x.not.found", $("#assistance_user").val()));
       return false;
     }
   }
@@ -907,11 +924,11 @@ WeekView.prototype.prepareSaveBookingDetail = function (elem) {
 
   a.neu=false;
   if (a.text=="") {
-    alert("Bitte eine Bezeichnung angeben!");
+    alert(_("please.enter.caption"));
     return false;
   }
 
-  $("#cr_fields").html("<br/>Daten werden gespeichert..<br/><br/>");
+  $("#cr_fields").html("<br/>"+_("data.are.being.stored")+"<br/><br/>");
 
   return a;
 };
@@ -944,7 +961,7 @@ WeekView.prototype.saveBooking = function(a) {
       t.buildDates(allBookings);
       t.renderList();
     }
-    else alert("Fehler beim Speichern: "+json);
+    else alert(_("error.while.saving")+json);
   }, false, false);
 };
 
@@ -973,25 +990,37 @@ WeekView.prototype.addFurtherListCallbacks = function() {
         });
         element.find("#delete").click(function() {
           if (allBookings[data.id].repeat_id==0) {
-            if (confirm("Wirklich bei der Buchung den Status auf 'zu löschen' setzen?"))
-              t.updateBookingStatus(data.id, 99);
+            $.confirm(_("really.mark.booking.deleted"),{
+              title: _('delete'),
+              callEvent:function(){
+                t.updateBookingStatus(data.id, 99);
+              },
+              cancelEvent:function(){
+              //$.alert('Canceled')
+              },
+              confirmButton: _('yes'),cancelButton: _('no')
+            })
+            //if (confirm("Wirklich bei der Buchung den Status auf 'zu löschen' setzen?"))
+            //  t.updateBookingStatus(data.id, 99);
           }
           else {
             clearTooltip(true);
-            var txt="Es handelt sich um eine Buchung mit Wiederholungen, welche Buchungen sollen entfernt werden?"
-            var elem=form_showDialog("Was soll gelöscht werden?", txt, 300, 300, {
-              "Alle": function() {
-                        t.updateBookingStatus(data.id, 99);
-                        elem.dialog("close");
-                      },
-              "Nur aktuelle": function() {
-                                var date=tooltip.attr("href").substr(1,99);
-                                t.addException(allBookings[data.id], date.toDateEn(false));
-                                t.buildDates(allBookings);
-                                t.updateBookingStatus(data.id, allBookings[data.id].status_id);
-                                elem.dialog("close");
-                              },
-              "Abbrechen": function() { elem.dialog("close"); }
+            var txt = _("recurring.booking.delete");
+            var elem=form_showDialog(_("what.shall.be.deleted"), txt, 300, 300, {
+              [_("bookings.delete.current")]: function() {
+                var date=tooltip.attr("href").substr(1,99);
+                booking = t.addBookingException(allBookings[data.id], date.toDateEn(false), date.toDateEn(false), masterData.user_pid);
+                //t.saveBooking(booking);
+                //elem.empty().remove();
+                //t.buildDates(allBookings);
+                //t.updateBookingStatus(data.id, allBookings[data.id].status_id);
+                elem.dialog("close");
+              },
+              [_("all")]: function() {
+                t.updateBookingStatus(data.id, 99);
+                elem.dialog("close");
+              },
+              [_("cancel")]: function() { elem.dialog("close"); }
             });
           }
           return false;
@@ -1028,7 +1057,7 @@ WeekView.prototype.addFurtherListCallbacks = function() {
   });
 };
 
-WeekView.prototype.addException = function(booking, date) {
+WeekView.prototype.addBookingException = function(booking, date) {
   if (booking.exceptions==null) booking.exceptions=new Object();
   if (booking.exceptionids==null) booking.exceptionids=0;
   booking.exceptionids=booking.exceptionids-1;
@@ -1150,23 +1179,23 @@ WeekView.prototype.renderEditEvent = function(func, newEvent, myEvent, _isSeries
   var txt="";
   if (func=="edit") {
     if (myEvent.cc_cal_id!=null) {
-      txt=txt+'<div class="alert alert-error">Achtung: Die Buchung wurde in <a href="?q=churchcal&date='+myEvent.startdate.toStringEn(false)+'">'+masterData.churchcal_name+'</a> erstellt. Datum und Bezeichnung bitte im Kalendereintrag bearbeiten. Die Raumbuchung passt sich dementsprechend an.<br>Die Buchung kann aber hier vom Status angepasst werden und eine Resource getauscht werden.</div>';
+      txt=txt+'<div class="alert alert-error">' + _("caution.booking.created.on.x.url", '<a href="?q=churchcal&date='+myEvent.startdate.toStringEn(false)+'">'+masterData.churchcal_name+"</a>") + "</div>";
     }
     // Pruefen, ob der Eintrag schon von einem Admin bestaetigt wurde, dann muss er auf 1 (unbestaetigt) zurueckgesetzt werden
     if (((!user_access("edit", myEvent.resource_id)) && (masterData.auth.write) && (myEvent.person_id==masterData.user_pid) &&
         (myEvent.status_id!=1) && (masterData.resources[myEvent.resource_id].autoaccept_yn==0))) {
-      txt=txt+"<i><div class=\"alert alert-error\"><b>Achtung: Die Anfrage wurde schon vom Administrator bearbeitet!</b><br/>Wenn nun 'Speichern' gew&auml;hlt, muss erneut der Administrator best&auml;tigen.</i></div>";
+      txt=txt+"<i><div class=\"alert alert-error\"><b>" + _("caution.request.already.processed") + "</i></div>";
       newEvent.status_id=1;
     }
     if (((masterData.auth.write) && (myEvent.person_id==masterData.user_pid)) || ((user_access("edit", myEvent.resource_id))))
-      title="Editiere Buchungsanfrage";
+      title=_("edit.booking.request");
     else
-      title="Anzeige der Buchungsanfrage";
+      title=_("display.booking.request");
     myEvent["func"]="updateBooking";
     if (myEvent.exceptionids==null) myEvent.exceptionids=0;
   }
   else if (func=="new") {
-    title="Buchungsanfrage erstellen";
+    title=_("add.booking.request");
     myEvent["func"]="createBooking";
     myEvent.exceptionids=0;
   }
@@ -1177,14 +1206,18 @@ WeekView.prototype.renderEditEvent = function(func, newEvent, myEvent, _isSeries
          (user_access("edit", myEvent.resource_id) || (masterData.resources[myEvent.resource_id].autoaccept_yn==1)))
       newEvent.status_id=2;
     else newEvent.status_id=1;
-    title="Buchungsanfrage kopieren";
+    title=_("copy.booking.request");
     myEvent["func"]="createBooking";
     myEvent.exceptionids=0;
   }
   else alert("unkown function in showBookingDetails");
   txt=txt+t.renderEditBookingFields(newEvent);
   if (func=="edit") txt=txt+'<div id="cr_logs" style=""></div>';
-  var elem = t.showDialog(title, txt, 600, 600, {});
+  var elem = t.showDialog(title, txt, 560, 630, {});
+
+  window.setTimeout(function() {
+    elem.find("#text").focus()
+  }, 300);
 
   if (user_access("edit", newEvent.resource_id)) {
     $("#dates").renderCCEvent({event: newEvent, disabled: myEvent.cc_cal_id!=null,
@@ -1222,19 +1255,19 @@ WeekView.prototype.renderEditEvent = function(func, newEvent, myEvent, _isSeries
       if (json!=null) {
         logs='<small><font style="line-height:100%;"><a href="#" id="toogleLogs">Historie >></a><br/></small>';
         logs=logs+'<div id="cr_logs_detail" style="display: none; border: 1px solid white; height: 140px; overflow: auto; margin: 2px; padding: 2px;">';
-        logs=logs+"<small><table><tr><td>Historie<td>Beschreibung<td>Erfolgt durch";
+        logs=logs+"<small><table><tr><td>"+_("history")+"<td>"+_("description")+"<td>"+_("done.by");
         each(json, function(k,a){
           logs=logs+'<tr><td width="100px">'+a.datum.toDateEn().toStringDe(true)+"<td>"+a.txt+'<td width="80px">'+a.person_name+" ["+a.person_id+"]<br/>";
         });
         logs=logs+"</table>";
         logs=logs+"</small>";
         if (user_access("edit", myEvent.resource_id))
-          logs=logs+"<small><p align=\"right\"><a href=\"#\" id=\"del_complete\"><i>(Admin: Gesamten Termin l&ouml;schen)</a></small>";
+          logs=logs+"<small><p align=\"right\"><a href=\"#\" id=\"del_complete\"><i>" + _("delete.whole.appointment") +"</a></small>";
         logs=logs+"</div>";
         log.html(logs);
         $("#cr_logs a").click(function(c) {
           if (($(this).attr("id")=="del_complete") && (user_access("edit", myEvent.resource_id))){
-            if (confirm("Soll der Termin wirklich entfernt werden? Achtung, man kann es nicht mehr wiederherstellen!")) {
+            if (confirm(_("prompt.delete.appointment"))) {
               churchInterface.jsendWrite({func: "delBooking", id:id}, function(ok, json) {
                 allBookings[id]=null;
                 $("#cr_cover").html("");
@@ -1273,7 +1306,7 @@ WeekView.prototype.renderEditEvent = function(func, newEvent, myEvent, _isSeries
 
     if ((myEvent.status_id!=99) && (!myEvent.neu)) {
       if (_isSeries && !untilEnd) {
-        elem.dialog('addbutton', 'Einzeltermin entfernen', function() {
+        elem.dialog('addbutton', _("delete.appointment"), function() {
           if (myEvent.exceptions==null) myEvent.exceptions=new Object();
           myEvent.exceptionids=myEvent.exceptionids-1;
           myEvent.exceptions[myEvent.exceptionids]
@@ -1285,7 +1318,7 @@ WeekView.prototype.renderEditEvent = function(func, newEvent, myEvent, _isSeries
       else {
         if (_isSeries) {
           if (myEvent.repeat_id!=999 && myEvent.cc_cal_id==null)
-            elem.dialog('addbutton', 'Diesen und nachfolgende löschen', function() {
+            elem.dialog('addbutton', _("delete.current.and.following.appointments"), function() {
               d=date.toDateEn();
               d.addDays(-1);
               myEvent.repeat_until=d;
@@ -1293,8 +1326,8 @@ WeekView.prototype.renderEditEvent = function(func, newEvent, myEvent, _isSeries
               elem.empty().remove();
             });
         }
-        title="Löschen";
-        if (_isSeries) title="Gesamte Serie löschen";
+        title=_("delete");
+        if (_isSeries) title=_("delete.entire.series");
         elem.dialog('addbutton', title, function() {
           myEvent.status_id=99;
           t.saveBooking(myEvent);

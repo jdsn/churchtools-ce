@@ -1426,10 +1426,9 @@ button.ui-button::-moz-focus-inner {
 .ui-dialog .ui-dialog-titlebar {
 	/*padding: .4em 1em;*/
 	position: relative;
-	padding: 5px 15px;
+	padding: 5px 9px;
 	border: 0 0 0 1px solid;
 	border-color: white;
-	padding: 5px 15px;
 	font-size: 18px;
 	text-decoration: none;
 	background: none;
@@ -2002,6 +2001,7 @@ body .ui-tooltip {
 
 .ui-datepicker .ui-datepicker-buttonpane button {
 	float: right;
+	font-size: 1.2em;
 	margin: .5em .2em .4em;
 	cursor: pointer;
 	padding: .2em .6em .3em .6em;

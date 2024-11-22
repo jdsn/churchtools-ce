@@ -179,7 +179,7 @@ ListView.prototype.renderListMenu = function() {
 };
 
 ListView.prototype.addSecondMenu = function() {
-  return '<p class="pull-right"><small><a id="ical_abo" href="#">Dienstplan abonnieren per iCal</a></small>';
+  return '<p class="pull-right"><small><a id="ical_abo" href="#">'+_("subscribe.roster.with.ical")+'</a></small>';
 };
 
 /**
@@ -226,12 +226,12 @@ ListView.prototype.showLastChanges = function() {
 
   // Anzeige der Box, wenn es �ndeerungen gab
   if (_text!="") {
-    this.showDialog("Neuigkeiten innerhalb Deiner Gruppe", "<table class=\"table table-condensed\">"+_text+"</table>", 600, 600, {
-      "Sp\u00e4ter nochmal zeigen": function() {
+    this.showDialog(_("news.within.your.services"), "<table class=\"table table-condensed\">"+_text+"</table>", 600, 600, {
+      [_("show.again.later")]: function() {
         churchInterface.jsendWrite({func:"saveSetting", sub:"lastVisited", val:_lastVisited.toStringEn(true)});
         $(this).dialog("close");
       },
-      "Schliessen": function() {
+      [_("close")]: function() {
         $(this).dialog("close");
       }
     });
@@ -396,8 +396,7 @@ ListView.prototype.saveEditEvent = function (elem, event) {
         if (!ok) alert(data);
         else {
           if (allEvents[csevent.id].isSeries()) {
-            data.hint = "<b>Mit dem Ausführen wird das Event aus der Kalenderserie herausgenommen und die gewünschten Änderungen übernommen. </b><br/>" +
-            "Wenn alle Events geändert werden sollen, bitte " + masterData.churchcal_name + " verwenden!";
+            data.hint = "<b>"+_("confirm.remove.event.from.series")+"</b><br/>" + _("to.change.all.events.use.x", masterData.churchcal_name);
           }
           confirmImpactOfEventChange(data, function () {
             if (check.originEvent.isSeries()) {
@@ -439,7 +438,7 @@ ListView.prototype.saveEditEvent = function (elem, event) {
   else {
     obj.func="createEvent";
     obj.intern_yn=1;
-    obj.notizen="Erstellt aus ChurchService";
+    obj.notizen=_("event.created.from.churchservice");
     obj.link="";
     obj.ort="";
     churchInterface.jsendWrite(obj, function(ok, data) {
@@ -461,14 +460,13 @@ ListView.prototype.renderEditEvent = function(event) {
 
 
   if (event.valid_yn==0) {
-    rows.push('<p><p><div class="well"><P> Das Event ist abgesagt worden.<p>');
-    rows.push(form_renderButton({label:"Event reaktivieren", cssid:"reopenEvent"}));
+    rows.push('<p><p><div class="well"><P> ' + _("this.event.has.been.canceled") + '<p>');
+    rows.push(form_renderButton({label:_("reactivate.event"), cssid:"reopenEvent"}));
     rows.push("</div>");
   }
   else {
     rows.push('<div id="in_edit">');
     rows.push('<div ' + (event.id == null ? 'style="float:left;width:480px"' : '') + '>');
-
     rows.push('<form class="form-horizontal">');
 
     // Wenn Event neu erstellt wird
@@ -479,30 +477,29 @@ ListView.prototype.renderEditEvent = function(event) {
       if (template!=null) {
         if (template.category_id!=null)
           event.category_id=template.category_id;
-          event.bezeichnung=template.event_bezeichnung;
-          event.special=template.special;
-          event.startdate = new Date(t.currentDate.getTime());
+        event.bezeichnung=template.event_bezeichnung;
+        event.special=template.special;
+        event.startdate = new Date(t.currentDate.getTime());
         if (template.stunde!=null)
           event.startdate.setHours(template.stunde);
         if (template.minute!=null)
           event.startdate.setMinutes(template.minute);
-          event.enddate=new Date(event.startdate.toStringEn(true));
+        event.enddate=new Date(event.startdate.toStringEn(true));
         if (template.dauer_sec!=null)
           event.enddate.setSeconds(event.enddate.getSeconds() + template.dauer_sec);
         else
           event.enddate.setHours(event.enddate.getHours()+1);
-          event.special=template.special;
-          event.admin=template.admin;
+        event.special=template.special;
+        event.admin=template.admin;
       }
-
       var txt="";
       if (masterData.auth["edit template"]) {
-        txt = txt + "&nbsp; <a href=\"#\" id=\"saveTemplate\" title=\"Vorlage speichern\">" +this.renderImage("save", 20)+"</a>";
+        txt = txt + "&nbsp; <a href='#' id='saveTemplate' title='"+_("template") +' '+_("save")+"'>" +this.renderImage("save", 20)+"</a>";
         if (template.id!=0)
-          txt = txt + "&nbsp;<a href=\"#\" id=\"deleteTemplate\" title=\"Vorlage entfernen\">" +this.renderImage("delete_2", 20)+"</a>";
+          txt = txt + "&nbsp;<a href='#' id='deleteTemplate' title='"+_("template") +" "+_("delete")+"'>" +this.renderImage("delete_2", 20)+"</a>";
       }
       rows.push(form_renderSelect({
-        label:"Vorlage",
+        label: _("template"),
         data:masterData.eventtemplate,
         cssid:"Inputeventtemplate",
         selected:masterData.settings.aktuelleEventvorlage,
@@ -525,15 +522,15 @@ ListView.prototype.renderEditEvent = function(event) {
       rows.push('<input type=hidden id="EventId" value="'+event.id+'"/>');
 
     var date_blocked = false;
-    rows.push(form_renderSelect({label:"Kalender", selected:event.category_id, cssid:"Inputcategory",
+    rows.push(form_renderSelect({label:_("category"), selected:event.category_id, cssid:"Inputcategory",
             data:t.prepareCategoriesForSelect(), disabled: date_blocked, controlgroup:true}));
     rows.push(form_renderInput({label: _("caption"), controlgroup:true, cssid:"InputBezeichnung",
             value:event.bezeichnung, disabled:date_blocked}));
     rows.push(form_renderTextarea({cssid:"InputSpecial", label:_("more.information"), data:event.special,
             width:20,height:3}));
-    rows.push(form_renderInput({cssid:"InputAdmin", label:"Event-Admin", value:event.admin, length:20,
+    rows.push(form_renderInput({cssid:"InputAdmin", label:_("event.admin"), value:event.admin, length:20,
             editable:!masterData.auth.admin}));
-    rows.push(form_renderCaption({text:'<small><span id="adminName">Kommaseparierte Person-Ids, dazu Name eintippen.</span></small><br/><br/>'}));
+    rows.push(form_renderCaption({text:'<small><span id="adminName">' + _("commaseperated.personids.type.name") + '</span></small><br/><br/>'}));
 
     rows.push('<div id="datefields"></div>');
 
@@ -567,11 +564,9 @@ ListView.prototype.renderEditEvent = function(event) {
 
 
     // Nun alle Services hinzuf�gbar machen
-
-
     if (event.id==null) {
       rows.push('<div class="well" style="float:right;padding-right:10px;">');
-      rows.push('<h4>Service-Auswahl</h4>');
+      rows.push('<h4>' + _("serviceselection") + '</h4>');
       rows.push('<table>');
       each(churchcore_sortData(masterData.servicegroup,"sortkey"),function(k,sg) {
         rows.push('<tr><th colspan=2>'+sg.bezeichnung+'<td>');
@@ -614,16 +609,16 @@ ListView.prototype.renderEditEvent = function(event) {
 
   var this_object=this;
 
-  var elem = this.showDialog(_("change.of.dataset"), rows.join(""), (event.id==null?850:460), (event.id==null?600:500));
+  var elem = this.showDialog(_("change.of.dataset"), rows.join(""), (event.id==null?850:540), (event.id==null?600:550));
 
   $("#datefields").renderCCEvent({event: event, allDayAllowed:false, repeatsAllowed: event.id==null});
 
   if (event.valid_yn==null || event.valid_yn==1) {
     elem.dialog("addbutton", _("save"), function() {
-      if ($("#Inputcategory").val()<0) alert("Bitte einen Kalender auswählen!");
-      else if ($("#InputBezeichnung").val()=="") alert("Bitte eine Bezeichnung angeben!");
+      if ($("#Inputcategory").val()<0) alert(_("calendar.select")+"!");
+      else if ($("#InputBezeichnung").val()=="") alert(_("please.enter.caption"));
       else if ($("#InputAdmin").val().trim()!="" && !$("#InputAdmin").val().isIDArray()) {
-        alert("Bitte Admin-Feld nur IDs kommasepariert angeben oder leer lassen.");
+        alert(_("adminfield.info.commas"));
       }
       else {
         this_object.saveEditEvent(elem, $("#datefields").renderCCEvent("getCCEvent"));
@@ -982,7 +977,7 @@ ListView.prototype.renderListEntry = function(event) {
   var width=100/(this.getCountCols()-1);
 
   if (masterData.category[event.category_id].color!=null && this.filter["filterDienstgruppen"]==null)
-    rows.push('<div title="Kalender: '+masterData.category[event.category_id].bezeichnung+'" style="background-color:'+masterData.category[event.category_id].color+'; margin-top:5px; margin-left:3px; width:4px; height:15px"></div>');
+    rows.push('<div title="' + _("calendar2") + ": " +masterData.category[event.category_id].bezeichnung+'" style="background-color:'+masterData.category[event.category_id].color+'; margin-top:5px; margin-left:3px; width:4px; height:15px"></div>');
   rows.push('<td class="hoveractor">');
 
   var agendaview=event.agenda && (user_access("view agenda", event.category_id) || t.amIInvolved(event));
@@ -994,11 +989,11 @@ ListView.prototype.renderListEntry = function(event) {
     rows.push('<a href="#" id="detail'+event.id+'">' + event.startdate.toStringDeTime() + " "+event.bezeichnung+"</a>");
   else
     rows.push(event.startdate.toStringDeTime(true)+" "+event.bezeichnung);
-  if (event.valid_yn==0) rows.push('</span></b> <i>(abgesagt)</i>&nbsp;');
+  if (event.valid_yn==0) rows.push('</span></b> <i>('+_("event.canceled")+')</i>&nbsp;');
   else rows.push('</b>&nbsp;');
 
   if (masterData.auth.write)
-    rows.push(form_renderImage({src:"options.png", hover:true, width:18, htmlclass:"edit-event", label:"Editieren", link:true}));
+    rows.push(form_renderImage({src:"options.png", hover:true, width:18, htmlclass:"edit-event", label:_("edit"), link:true}));
 
   rows.push("<br/>");
 
@@ -1017,7 +1012,7 @@ ListView.prototype.renderListEntry = function(event) {
     if ((event.special!=null) && (event.special!="")) {
       rows.push('<div class="event_info'+(_authMerker?" editable":"")+'">'+event.special.htmlize()+'</div>');
     }
-    if (_authMerker) rows.push("<a href=\"#\" id=\"editNote" + event.id + "\" title=\"Editiere 'Weitere Infos'\">" +this.renderImage("info")+"</a>&nbsp;");
+    if (_authMerker) rows.push("<a href='#' id='editNote" + event.id + "' title='"+ _("edit.additional.infos") +"'>" +this.renderImage("info")+"</a>&nbsp;");
 
     if (event.valid_yn==1) {
       // Check if I am in one of the services, so I am allowed to uplaod files
@@ -1030,23 +1025,23 @@ ListView.prototype.renderListEntry = function(event) {
         });
       }
 
-      if (_authMerker) rows.push("<a href=\"#\" id=\"attachFile" + event.id + "\" title=\"Datei zum Event anh&auml;ngen\">" +this.renderImage("paperclip")+"</a>&nbsp;");
+      if (_authMerker) rows.push("<a href='#' id='attachFile" + event.id + "' title='"+ _("privileges.servicefile.upload") +"'>" +this.renderImage("paperclip")+"</a>&nbsp;");
 
       if (event.services!=null)
-        rows.push("<a href=\"#\" id=\"mailEvent" + event.id + "\" title=\"Erstelle E-Mail an Personen des Events\">" +this.renderImage("email")+"</a>&nbsp;");
+        rows.push("<a href='#' id='mailEvent" + event.id + "' title='"+ _("email.to.selected.staff.members") +"'>" +this.renderImage("email")+"</a>&nbsp;");
       if (event.admin!=null)
         if (_bin_ich_admin)
-          rows.push("<a href=\"#\" id=\"filterMyAdmin" + event.id + "\" title=\"Du bist Admin!\">" +this.renderImage("person")+"</a>&nbsp;");
+          rows.push("<a href='#' id='filterMyAdmin" + event.id + "' title='" + _("you.are.admin") + "'>" +this.renderImage("person")+"</a>&nbsp;");
         else
-          rows.push(this.renderImage("person_sw",null,"Das Event hat einen Admin.")+"&nbsp;");
+          rows.push(this.renderImage("person_sw",null,_("event.has.admin"))+"&nbsp;");
 
       if (!event.agenda && user_access("edit agenda", event.category_id))
-        rows.push(form_renderImage({src:"agenda_plus.png", htmlclass:"show-agenda", link:true, label:"Ablaufplan zum Event hinzufügen", width:20}));
+        rows.push(form_renderImage({src:"agenda_plus.png", htmlclass:"show-agenda", link:true, label:_("create.new.agenda"), width:20}));
       else if (agendaview) {
         if (user_access("view agenda", event.category_id))
-          rows.push(form_renderImage({src:"agenda_call.png", htmlclass:"call-agenda", link:true, label:"Ablaufplan aufrufen", width:20}));
+          rows.push(form_renderImage({src:"agenda_call.png", htmlclass:"call-agenda", link:true, label:_("show.agenda"), width:20}));
         else
-          rows.push(form_renderImage({src:"agenda.png", htmlclass:"show-agenda", link:true, label:"Ablaufplan anzeigen", width:20}));
+          rows.push(form_renderImage({src:"agenda.png", htmlclass:"show-agenda", link:true, label:_("show.x", _("agenda")), width:20}));
       }
     }
   }
@@ -1133,8 +1128,8 @@ ListView.prototype.prepareCategoriesForSelect = function(multiselect) {
     if (multiselect)
       form_addEntryToSelectArray(data, -1 , '-', sortkey);
     else {
-      form_addEntryToSelectArray(data, -2 , '== Gruppenkalender ==', 0);
-      form_addEntryToSelectArray(data, -1 , '== Gemeindekalender == ', sortkey);
+      form_addEntryToSelectArray(data, -2 , '== ' + _("group.calendar") + ' ==', 0);
+      form_addEntryToSelectArray(data, -1 , '== ' + _("church.calendar") + ' == ', sortkey);
     }
     sortkey++;
   }
@@ -1182,7 +1177,7 @@ ListView.prototype.getListHeader = function() {
   if (this.filter["filterKategorien"]==null) {
     this_object.makeFilterCategories(masterData.settings.filterCategory);
     this.filter["filterKategorien"].setSelectedAsArrayString(masterData.settings.filterCategory);
-    this.filter["filterKategorien"].render2Div("filterKategorien", {label:"Kalender"});
+    this.filter["filterKategorien"].render2Div("filterKategorien", {label:_("category")});
   }
 
 /*  if ((masterData.settings.filterMeineFilter=="") || (masterData.settings.filterMeineFilter==null))
@@ -1192,7 +1187,7 @@ ListView.prototype.getListHeader = function() {
   */
   this.currentRenderDate=null;
 
-  tableHeader='<th><a href="#" id="sortdatum">Events</a>';
+  tableHeader='<th><a href="#" id="sortdatum">'+ _("events")+'</a>';
 
   if (this.filter["filterDienstgruppen"]==null) {
     each(this.sortMasterData(masterData.servicegroup), function(k,a) {
@@ -1294,13 +1289,14 @@ function _checkAbsagen(eventservice, manuelInput, editRights) {
 ListView.prototype._renderAuslastung = function (event_id, service_id) {
   if ($("#InputNameSelect").val()>0) {
     if ((masterData.auth.admin) || (masterData.auth.leaderservice[service_id])) {
-      $("#divauslastung").html('Auslastung: '+this_object.renderPersonAuslastung($("#InputNameSelect").val(), event_id, service_id, true));
+      $("#divauslastung").html(_("workload") + ': '+this_object.renderPersonAuslastung($("#InputNameSelect").val(), event_id, service_id, true));
       $("#divauslastung a").click(function() {
         if ($(this).attr("id")=="personHistory") {
           var rows = new Array();
           var p_id=$("#InputNameSelect").val();
 
-          rows.push('<table class="table table-condensed"><tr><th>Datum<th>Event<th>Service<th>Zugesagt<th>Notiz');
+          //rows.push('<table class="table table-condensed"><tr><th>Datum<th>Event<th>Service<th>Zugesagt<th>Notiz');
+          rows.push('<table class="table table-condensed"><tr><th>'+_("date")+"<th>"+_("event")+"<th>"+_("service")+"<th>"+_("confirmed")+"<th>"+_("note"));
           each(churchcore_sortData(allEvents,"startdate",true), function(k,a) {
             if (a.services!=null) {
               each(a.services, function(i,service) {
@@ -1310,14 +1306,15 @@ ListView.prototype._renderAuslastung = function (event_id, service_id) {
                   rows.push('<tr><td>'+a.startdate.toStringDe(true));
                   rows.push('<td>'+a.bezeichnung);
                   rows.push('<td>'+masterData.service[service.service_id].bezeichnung);
-                  rows.push('<td>'+(service.zugesagt_yn==1?"<font>ja":"<font style=color:red>nein")+"</font>");
+                  //rows.push('<td>'+(service.zugesagt_yn==1?"<font>ja":"<font style=color:red>nein")+"</font>");
+                  rows.push('<td>'+(service.zugesagt_yn==1?"<font>" + _("yes") :"<font style=color:red>" + _("no")) + "</font>");
                   rows.push('<td>'+(service.reason!=null?service.reason:""));
                 }
               });
             }
           });
           rows.push("</table>");
-          form_showOkDialog("Anzeige der Auslastung", rows.join(""), 600,600);
+          form_showOkDialog(_("show.workload"), rows.join(""), 600,600);
         }
       });
     }
@@ -1419,11 +1416,11 @@ ListView.prototype.selectPossiblePersonForService = function(persons, event_id, 
           if (wert==null) wert=0;
           if (personIsAbsent(person.id,event_date)!=null) {
             wert=wert-1000;
-            person.reason="Abwesend";
+            person.reason=_("absent");
           }
           else if (_checkWarSchonMal(person.id, allEvents[event_id].services, service_id, counter)) {
             wert=wert-500;
-            person.reason="War schon mal";
+            person.reason=_("service.person.assked.before");
           }
           else {
             var einsatz=t.getPersonAuslastung(person.id, service_id, event_date);
@@ -1435,21 +1432,21 @@ ListView.prototype.selectPossiblePersonForService = function(persons, event_id, 
               if ((einsatz.monate[0]!=null) && (weight.max_per_month!=null)
                     && (weight.max_per_month*1<=einsatz.monate[0].person*1)) {
                 wert=wert-100;
-                person.reason="Maximaler gew&uuml;nschter Einsatz erreicht";
+                person.reason=_("max.utilization.reached");
               }
               // Pr�fe auf morgens oder abends
               if (event_date.getHours()>=13) {
                 if (weight.morning_weight==1) wert=wert+10;
                 else if (weight.morning_weight>=2) {
                   wert=wert-100;
-                  person.reason="Einsatz nur morgens";
+                  person.reason=_("service.available.morning");
                 }
               }
               else {
                 if (weight.morning_weight==-1) wert=wert+10;
                 else if (weight.morning_weight<=-2) {
                   wert=wert-100;
-                  person.reason="Einsatz nur abends";
+                  person.reason=_("service.available.evening");
                 }
               }
               // Pr�fe auf Beziehung
@@ -1459,7 +1456,7 @@ ListView.prototype.selectPossiblePersonForService = function(persons, event_id, 
                      if ((weight.relation_weight==-1) && (rel.bewertet!=null)) {
                        if (rel.wert>-100) {
                          wert=wert-100;
-                         person.reason="Nicht mit Partner";
+                         person.reason=_("service.spouse.not");
                        }
                      }
                      else if ((weight.relation_weight==1) && (rel.bewertet!=null)) {
@@ -1477,14 +1474,14 @@ ListView.prototype.selectPossiblePersonForService = function(persons, event_id, 
             if (einsatz.letzter_einsatz_davor!=null) {
               if (einsatz.letzter_einsatz_davor.dayDiff(event_date)<7) {
                 wert=wert-50;
-                person.reason="letzter Einsatz <7 Tage";
+                person.reason=_("service.last.lessthan7");
               }
               else if (einsatz.letzter_einsatz_davor.dayDiff(event_date)<14)
                 wert=wert-10;
             }
             if (einsatz.naechster_einsatz_danach!=null) {
               if (einsatz.naechster_einsatz_danach.dayDiff(event_date)>-7) {
-                person.reason="n&auml;chster Einsatz <7 Tage";
+                person.reason=_("service.next.lessthen7");
                 wert=wert-50;
               }
               else if (einsatz.naechster_einsatz_danach.dayDiff(event_date)>-14)
@@ -1519,7 +1516,7 @@ ListView.prototype._renderInputName = function (manuelInput, eventservice, event
       rows.push("<input type=\"text\" id=\"InputName\" class=\"cdb-textfield\" size=\"30\" value=\"");
       rows.push(eventservice.name);
       rows.push("\"/>");
-      rows.push("<p style=\"color:gray\"><small><i>Person kann nicht automatisch benachrichtigt werden!</i></small><br/>");
+      rows.push("<p style=\"color:gray\"><small><i>" + _("person.cant.be.notified.automatically") + "</i></small><br/>");
     }
     // Die Person wurde vorher per Suche hinzugef�gt!
     else {
@@ -1530,7 +1527,7 @@ ListView.prototype._renderInputName = function (manuelInput, eventservice, event
   // SelectBox, da kein ManuelInput
   else {
     var klammer_person=false;
-    rows.push('<p>Person ausw&auml;hlen');
+    rows.push('<p>' + _("select.person"));
     rows.push('<p><select id="InputNameSelect" class="cdb-input">');
 //rows.push('<div class="" style="height:170px; width:250px; overflow-y:auto; overflow-x:auto"><ui class="ui-menu ui-widget ui-widget-content ui-corner-all" id="selectable">');
 
@@ -1553,7 +1550,7 @@ ListView.prototype._renderInputName = function (manuelInput, eventservice, event
             // Bei mehreren Gruppen wird der Name der Gruppe als Titel angezeigt
             if (!title) {
               title=true;
-              rows.push('<option value="-2"> == '+b.bezeichnung.trim(26)+" == ");
+              rows.push('<option value="-2"> == '+b.bezeichnung.trim(40)+" == ");
             }
 
             // warschonmal macht Klammern, also wenn die Person abwesend ist wird sie geklammert.
@@ -1584,14 +1581,14 @@ ListView.prototype._renderInputName = function (manuelInput, eventservice, event
       _leere_liste=false;
     }
     if (_leere_liste)
-      rows.push('<option value="-2">-- keine Person in der Liste --</option>');
+      rows.push('<option value="-2">-- ' + _("list.empty") + ' --</option>');
     if ((editRights) && (eventservice.name==null) && (masterData.auth.viewchurchdb))
-      rows.push('<option value="-1">... andere Person hinzuf&uuml;gen</option>');
+      rows.push('<option value="-1">... ' + _("add.another.person") + '</option>');
 
     rows.push("</Select>");
 //rows.push('</ul></div>');
     rows.push("<p><small>");
-    if (klammer_person) rows.push("() = Personen in Klammern wurden bereits f&uuml;r dieses Event angefragt. Eine weitere Anfrage ist hier u.U. nicht sinnvoll.<br/>");
+    if (klammer_person) rows.push("() = " + _("person.already.requested") + "<br/>");
     rows.push('</small></p>');
   }
   rows.push('<input type="hidden" id="nameofadditionperson" name="UserBrowser" value="'+eventservice.name+'"/>');
@@ -1647,13 +1644,13 @@ ListView.prototype.renderEditEventService = function(event_id, eventservice_id, 
            || (bin_ich_admin(allEvents[event_id].admin)));
   var amIChosen=((eventservice.cdb_person_id!=null) && (eventservice.cdb_person_id==masterData.user_pid));
 
-  rows.push("<legend>Dienst <i>");
+  rows.push("<legend>" + _("service") + " <i>");
   if (masterData.auth.editservice[service_id]) rows.push('<a href="#" id="editService"><font style="text-decoration:underline">');
   rows.push(masterData.service[service_id].bezeichnung);
   if (masterData.service[service_id].notiz!="")
     rows.push(" ("+masterData.service[service_id].notiz+")");
   if (masterData.auth.editservice[service_id]) rows.push('</font></a>');
-  rows.push("</i> besetzen:</legend>");
+  rows.push("</i> " + _("reserve") + ":</legend>");
 
   rows.push('<div id="in_edit"><div class="row-fluid">');
     rows.push('<div class="span5">');
@@ -1664,19 +1661,19 @@ ListView.prototype.renderEditEventService = function(event_id, eventservice_id, 
     rows.push("</div>");
 
     rows.push('');
-    rows.push('<span style="display:none" id="divvorschlagen"><input type="button" value="Vorschlagen" class="btn btn-warning" />&nbsp;</span>');
-    rows.push('<span style="display:none" id="divzusagen"><input type="button" value="Zusagen" class=\"btn btn-success\"/>&nbsp;</span>');
-    rows.push('<span style="display:none" id="divabsagen"><input type="button" value="Absagen" class=\"btn btn-danger\"/>&nbsp; </span>&nbsp;');
+    rows.push('<span style="display:none" id="divvorschlagen"><input type="button" value="' + _("suggest") + '" class="btn btn-warning" />&nbsp;</span>');
+    rows.push('<span style="display:none" id="divzusagen"><input type="button" value="' + _("confirm") + '" class=\"btn btn-success\"/>&nbsp;</span>');
+    rows.push('<span style="display:none" id="divabsagen"><input type="button" value="' + _("deny") + '" class=\"btn btn-danger\"/>&nbsp; </span>&nbsp;');
 
     rows.push('</div><div class="span1"></div><div class="span6">');
-      rows.push("<div class=\"well\"><h4>Infos zur Person</h4><p><span id=\"divauslastung\"></span>");
-        rows.push("<p><span id=\"divemail\"><a href=\"#\" title=\"Person eine E-Mail senden\" id=\"mailPerson\">" +this_object.renderImage("email")+"</a> <small>Web-EMail an ausgew&auml;hlte Person</small></span>&nbsp;");
+      rows.push("<div class=\"well\"><h4>" + _("person.infos") + "</h4><p><span id=\"divauslastung\"></span>");
+        rows.push("<p><span id=\"divemail\"><a href=\"#\" title=\"" + _("send.email") + "\" id=\"mailPerson\">" +this_object.renderImage("email")+"</a> <small>" + _("web.email.to.selected.person") + "</small></span>&nbsp;");
         rows.push("<div id=\"divkontakt\"></div>");
     rows.push('</div></div></div>');
 
     // Pr�fe, ob er die Histore sehen darf
     if (editRights) {
-      rows.push('<p><h4>Historie</h4>');
+      rows.push('<p><h4>' + _("view.history.churchservice") + '</h4>');
       rows.push(this_object.renderEntryHistory(event_id, eventservice.service_id, eventservice.counter, null, ((editRights) || (masterData.auth.admin) )));
     }
 
@@ -1684,10 +1681,10 @@ ListView.prototype.renderEditEventService = function(event_id, eventservice_id, 
 
   rows.push('</div>');
 
-  var elem = form_showCancelDialog("Anfrage "+
+  var elem = form_showCancelDialog(_("request") + " " +
        masterData.servicegroup[masterData.service[service_id].servicegroup_id].bezeichnung+
-       " für den "+allEvents[event_id].startdate.toStringDe(true),
-      rows.join(""), 550,450);
+       " " + _("for") + " " +allEvents[event_id].startdate.toStringDe(true),
+      rows.join(""), 650,550);
 
 
   var this_object=this;
@@ -1753,7 +1750,7 @@ ListView.prototype.renderEditEventService = function(event_id, eventservice_id, 
     if ($(this).attr("type")=="button") {
       if (((manuelInput) && ($("#InputName").val()=="")) ||
          ((!manuelInput) && ($("#InputNameSelect").val()=="")))
-        alert("Bitte erst einen Namen aussuchen");
+        alert(_("please.choose.name.first"));
       else {
         obj=new Object();
         obj.func="updateEventService";
@@ -1786,7 +1783,7 @@ ListView.prototype.renderEditEventService = function(event_id, eventservice_id, 
           if ($(this).val() == "Zusagen") {
             obj.zugesagt_yn=1;
             if (($("#InputNameSelect").val()==masterData.user_pid) & (masterData.service[service_id].allowtonotebyconfirmation_yn==1)) {
-              var res=prompt("Hiermit verbindlich zusagen? Hier kannst Du noch eine Info angeben.","");
+              var res=prompt(_("confirm.add.info"),"");
               if (res==null) return null;
               obj.reason=res;
             }
@@ -1805,7 +1802,7 @@ ListView.prototype.renderEditEventService = function(event_id, eventservice_id, 
           delete obj.cdb_person_id;
           obj.zugesagt_yn=0;
         }
-        elem.html("<p><br/><b>Daten werden gespeichert...</b><br/><br/>");
+        elem.html("<p><br/><b>"+_("data.are.being.stored")+"...</b><br/><br/>");
         churchInterface.jsendWrite(obj, function(ok, json) {
           elem.dialog("close");
           if (!json.result) {
@@ -1859,14 +1856,14 @@ ListView.prototype.showAuslastung = function() {
       });
     }
   });
-  rows.push("<h2>Dienste pro Event<h2/>");
+  rows.push("<h2>" + _("service.per.event") + "<h2/>");
   rows.push("<table>");
   each(churchcore_sortData(user, "counter", true, false), function(k,a) {
     rows.push("<tr><td>"+a.name+" ("+a.cdb_person_id+")<td>"+Math.round(a.counter/counter*100)+"%");
   });
   rows.push("</table>");
 
-  form_showOkDialog("Anzeige der Auslastung der Mitarbeiter", rows.join(""));
+  form_showOkDialog(_("show.workload.staff.members"), rows.join(""));
 };
 
 function renderPersonName(entry) {
@@ -1931,7 +1928,7 @@ ListView.prototype.renderEntryHistory = function(event_id, service_id, counter, 
   if (txt!="") {
 //    var txt2='<div style="clear:both"><small><br/><table class=\"table table-condensed\"><tr><th>Name<th>Wann<th>Von wem';
     var txt2='<div><small><table class=\"table table-condensed\"><tr><th>Name<th>Wann<th>Von wem';
-    if (_reasonAvailable) txt2=txt2+"<th>Notiz";
+    if (_reasonAvailable) txt2=txt2+"<th>" + _("note");
     txt=txt2+txt+"</table></small></div>";
   }
   return txt;
@@ -2058,18 +2055,18 @@ ListView.prototype.renderPersonAuslastung = function (cdb_user_id, event_id, ser
           if ((service.cdb_person_id!=null) && (service.cdb_person_id==cdb_user_id)) {
             // Nur andere Events untersuchen oder andere Dienste am gleichen Event
             if ((event.id!=event_id) || (service.service_id!=service_id)) {
-              if (txt3!="") txt3=txt3+" und ";
+              if (txt3!="") txt3=txt3+" "+_("and")+" ";
               txt3=txt3+" "+masterData.service[service.service_id].bezeichnung+" ";
               if ((service.zugesagt_yn==1) && (service.valid_yn==1))
-                txt3=txt3+"zugesagt";
+                txt3=txt3+_("confirmed");
               else if ((service.zugesagt_yn==0) && (service.valid_yn==1))
-                txt3=txt3+"angefragt";
+                txt3=txt3+_("requested");
               else {
-                txt3=txt3+"abgesagt";
+                txt3=txt3+_("declined");
                 var reason=tryToGetReason(event, service.service_id, service.id, cdb_user_id);
                 if (reason!=null) txt3=txt3+" (<i>"+reason+"</i>)";
               }
-              txt3=txt3+" f&uuml;r "+event.startdate.toStringDeTime()+" "+event.bezeichnung;
+              txt3=txt3+ " " + _("for") + " "+event.startdate.toStringDeTime()+" "+event.bezeichnung;
               //exit
               return false;
             }
@@ -2085,22 +2082,22 @@ ListView.prototype.renderPersonAuslastung = function (cdb_user_id, event_id, ser
     if (_percent>100) _percent=100;
     txt2=txt2+"&nbsp; ("+_percent+"%)";
     if (result.letzter_einsatz_davor!=null)
-      txt2=txt2+"<br/>Letzter Einsatz: "+result.letzter_einsatz_davor.toStringDe(true);
+      txt2=txt2+"<br/>" + _("last.assignment") + ": " +result.letzter_einsatz_davor.toStringDe(true);
     if (result.naechster_einsatz_danach!=null)
-      txt2=txt2+"<br/>N&auml;chster Einsatz: "+result.naechster_einsatz_danach.toStringDe(true);
+      txt2=txt2+"<br/>" + _("next.assignment") + ": " +result.naechster_einsatz_danach.toStringDe(true);
     if (txt3!="")
-      txt2=txt2+"<p><small>Andere Anfragen an diesem Tag:<br>"+txt3+"!</small>";
+      txt2=txt2+"<p><small>" + _("other.requests.on.day") + ":<br>"+txt3+"!</small>";
 
     var absent=personIsAbsent(cdb_user_id,now_date);
     if (absent!=null) {
-      txt2=txt2+"<p><small style=\"color:red\">Achtung: Person abwesend bis "+(absent.enddate.getHours()==0?absent.enddate.toStringDe(false):absent.enddate.toStringDe(true))+" ("+masterData.absent_reason[absent.absent_reason_id].bezeichnung;
+      txt2=txt2+"<p><small style=\"color:red\">" + _("person.absent.until") + " " +(absent.enddate.getHours()==0?absent.enddate.toStringDe(false):absent.enddate.toStringDe(true))+" ("+masterData.absent_reason[absent.absent_reason_id].bezeichnung;
       if (absent.bezeichnung!="")
         txt2=txt2+" - "+absent.bezeichnung;
       txt2=txt2+")</small>";
     }
 
 
-    return '<font title="Auslastung je Monat innerhalb der Dienstgruppe, aktueller Eventmonat ist mit <> markiert">'+txt2+'</font>';
+    return '<font title=' + _("utilization.per.month") + '>'+txt2+'</font>';
   }
   return "";
 };
@@ -2141,13 +2138,13 @@ ListView.prototype.renderTooltip = function(id, event_id, withLastDates, withHis
 
   if (withLastDates) {
     if (a.zugesagt_yn==1)
-      txt=txt+"<font style=\"color:green\">Zusage am "+a.datum.toDateEn().toStringDe()+"</font>";
+      txt=txt+"<font style=\"color:green\">" + _("confirmed.on", "") +a.datum.toDateEn().toStringDe()+"</font>";
     else if (a.name!=null)
-      txt=txt+"<font style=\"color:red\">Anfrage vom "+a.datum.toDateEn().toStringDe()+"</font>";
+      txt=txt+"<font style=\"color:red\">" + _("requested.on", "") +a.datum.toDateEn().toStringDe()+"</font>";
     else
-      txt=txt+"<font style=\"color:red\">Offen seit "+a.datum.toDateEn().toStringDe()+"</font>";
+      txt=txt+"<font style=\"color:red\">" + _("open.since", "") +a.datum.toDateEn().toStringDe()+"</font>";
     if (a.mailsenddate!=null)
-      txt=txt+'&nbsp;<span title="Letzte Erinnerung gesendet am '+a.mailsenddate.toDateEn(true).toStringDe(true)+'">'+form_renderImage({src:"email.png",width:12})+'</span>';
+      txt=txt+'&nbsp;<span title='+ _("reminder.send.on") +a.mailsenddate.toDateEn(true).toStringDe(true)+'>'+form_renderImage({src:"email.png",width:12})+'</span>';
     txt=txt+'<br/>';
   }
   //txt=txt+"</div>";
@@ -2158,18 +2155,18 @@ ListView.prototype.renderTooltip = function(id, event_id, withLastDates, withHis
   if (_editor) {
     var t2=this.renderPersonAuslastung(a.cdb_person_id, event_id, a.service_id);
     if (t2!="")
-      txt=txt+"Auslastung: "+t2;
+      txt=txt+ _("workload") + ": " +t2;
   }
   if (a.cdb_person_id!=null) {
     txt=txt+"<br/>";
     var txt2="";
     if (user_access("administer persons")) {
       txt2=txt2+'<br/><a href="#" class="simulate-person" data-id="'+a.cdb_person_id+'">'
-            +form_renderImage({src:"person_simulate.png",label:"Person simulieren", width:18})+'&nbsp;Simulieren</a>';
+            +form_renderImage({src:"person_simulate.png",label:_("simulate.user"), width:18})+'&nbsp;' + _("simulate") + '</a>';
     }
     if (info!=false && info.email!="") {
       txt2=txt2+'<br/><a href="#" class="email-person" data-id="'+a.cdb_person_id+'">'
-            +form_renderImage({src:"email.png",label:"Person eine E-Mail senden", width:18})+"&nbsp;E-Mail senden</a>";
+            +form_renderImage({src:"email.png",label:_("send.email"), width:18})+"&nbsp;" + _("email.send") + "</a>";
     }
     if (txt2!="") {
       txt=txt+txt2;
@@ -2201,7 +2198,7 @@ ListView.prototype.renderTooltip = function(id, event_id, withLastDates, withHis
       }
       title=title+'&nbsp; <span class="label '+(abonniert?"label-info":"")+'">';
       title=title+'<a href="#" class="edit-notification" data-domain-type="service" data-domain-id="'+a.service_id+'" '+'>'
-        +(abonniert?"abonniert":"abonnieren")+'</a></span>';
+        +(abonniert?_("subscribed"):_("subscribe"))+'</a></span>';
     }
 
     txt='<div style="min-width:250px; max-width:300px;">'+txt+'</div>';
@@ -2255,32 +2252,41 @@ ListView.prototype.editService = function(service_id, sg_id) {
   }
   else {
     var form = new CC_Form(null, arr);
-    form.addInput({label:"Bezeichnung",cssid:"bezeichnung",required:true});
-    form.addInput({label:"Notiz",cssid:"notiz",required:false});
-    form.addInput({label:"Ergänzung für Kalendertext", placeholder:"mit [Vorname]", cssid:"cal_text_template",required:false});
-    form.addSelect({label:"Servicegruppe", cssid:"servicegroup_id", data:masterData.servicegroup,
+    form.addInput({label:_("bezeichnung"),cssid:"bezeichnung",required:true});
+    form.addInput({label:_("note"),cssid:"notiz",required:false});
+    form.addInput({label:_("aditional.calendartext"), placeholder:_("with", '['+_("firstname")+']'), cssid:"cal_text_template",required:false});
+    form.addSelect({label:_("servicegroup"), cssid:"servicegroup_id", data:masterData.servicegroup,
       func: function(o) {return (masterData.auth.editgroup!=null) && (masterData.auth.editgroup[o.id]!=null);}
     });
 
 
-    form.addHtml('<div class="control-group"><label class="control-label">Gruppenzuordnungen</label>');
+    form.addHtml('<div class="control-group"><label class="control-label">'+ _("group.relation") + '</label>');
     form.addHtml('<div class="controls" id="gruppen">');
     form.addHtml('</div></div>');
 
     if (masterData.tags!=null) {
-      form.addHtml('<div class="control-group"><label class="control-label">Tag-Zuordnungen</label>');
+      form.addHtml('<div class="control-group"><label class="control-label">'+ _("day.relation") + '</label>');
       form.addHtml('<div class="controls" id="tags">');
       form.addHtml('</div></div>');
     }
 
+    //form.addCheckbox({controlgroup_start:true, label: _("send.service.request.email"), cssid: "send_service_request_emails"}); //240128-JT: Neu aus CT3-2263
+    form.addCheckbox({controlgroup_start:true, label:_("send.service.request.email"), cssid: "send_service_request_emails"}); //240128-JT: Neu aus CT3-2263
+    form.addCheckbox({controlgroup: false, label:_("service.edit.send.reminderemails"), cssid:"sendremindermails_yn"});
+    form.addCheckbox({controlgroup: false, label:_("service.request.can.be.commented.even.confirmed"), cssid:"allowtonotebyconfirmation_yn"});
+    //form.addCheckbox({label:_("hide.person.name"), cssid: "hidepersonname_yn"});
+    form.addCheckbox({controlgroup_end:true, label: _("service.edit.exchange.allowed"), cssid: "allow_exchange"});//240128-JT: Neu aus CT3-2280
+    //form.addCheckbox({controlgroup_end:true, cssid: "allow_exchange", label: _("service.edit.exchange.allowed")});//240128-JT: Neu aus CT3-2280
+    //form.addCheckbox({cssid: "allow_decline", label: _("service.edit.decline.allowed")});
+    //form.addCheckbox({cssid: "allow_control_liveagenda",label: _("privileges.liveagenda.control")});
 
-    form.addCheckbox({controlgroup_start:true, label:"Sende Dienstanfragen per E-Mail", cssid:"sendremindermails_yn"});
-    form.addCheckbox({controlgroup_end:true, label:"Die Dienstanfrage kann auch bei Zusage kommentiert werden", cssid:"allowtonotebyconfirmation_yn"});
-    form.addInput({label:"Sortierungsnummer (sortkey)",cssid:"sortkey",required:true});
+    //form.addInput({label:"Sortierungsnummer (sortkey)",cssid:"sortkey",required:true});
+    form.addInput({label:_("sortkey"),cssid:"sortkey",required:true});
+
     form.addHtml('<p class="pull-right"><small>Id: '+service_id);
 
-    var elem = form_showDialog((service_id!=null?"Service editieren":"Service erstellen"), form.render(false, "horizontal"), 600,550);
-    elem.dialog('addbutton', 'Speichern', function() {
+    var elem = form_showDialog((service_id!=null?_("edit.service") : _("create.service")), form.render(false, "horizontal"), 560,600);
+    elem.dialog('addbutton', _("save"), function() {
       obj=form.getAllValsAsObject();
       obj.cdb_gruppen_ids=arr.gruppen.join(",");
       obj.cdb_tag_ids=arr.tags.join(",");
@@ -2289,7 +2295,7 @@ ListView.prototype.editService = function(service_id, sg_id) {
       if (obj.cdb_tag_ids=="") delete obj.cdb_tag_ids;
 
       if ((obj.cdb_gruppen_ids==null) && (obj.cdb_tag_ids!=null)) {
-        alert("Es wurde mindestens ein Tag angegeben ohne eine Gruppe. Tags wirken nur innerhalb von Gruppen. Bitte erst Gruppe auswaehlen!");
+        alert(_("error.tag.has.no.group"));
         return false;
       }
 
@@ -2297,26 +2303,26 @@ ListView.prototype.editService = function(service_id, sg_id) {
       if (obj!=null) {
         obj.func="editService";
         churchInterface.jsendWrite(obj, function(ok, data) {
-          if (!ok) alert("Fehler beim Speichern: "+data);
+          if (!ok) alert(_("error.while.saving") + ": " +data);
           else window.location.reload();
         });
       }
     });
     if ((service_id!=null) && (masterData.auth.editgroup!=null) && (masterData.auth.editgroup[sg_id])) {
-      elem.dialog('addbutton', 'Löschen', function() {
-        if (confirm("Wirklich '"+masterData.service[service_id].bezeichnung+"' entfernen? Alle dazu vorhandenen Zuordnungen werden auch unwiderruflich entfernt!")) {
+      elem.dialog('addbutton', _("delete"), function() {
+        if (confirm(_("really.delete.service", masterData.service[service_id].bezeichnung))) {
           elem.dialog("close");
           churchInterface.jsendWrite({func:"deleteService", id:service_id}, function(ok, data) {
             if (ok) {
               window.location.reload();
             }
-            else alert("Fehler: "+data);
+            else alert(_("error") + ": " +data);
           });
         }
         return false;
       });
     }
-    elem.dialog('addbutton', 'Abbrechen', function() {
+    elem.dialog('addbutton', _("cancel"), function() {
       $(this).dialog("close");
     });
 
@@ -2330,7 +2336,7 @@ ListView.prototype.editService = function(service_id, sg_id) {
 ListView.prototype.renderAddServiceToServicegroup = function(event, sg_id, user_pid) {
   var rows=new Array();
   rows.push('<div id="in_edit" class="addService">');
-  rows.push('<div class="checkbox"><label for="cb_enableAll"><input type="checkbox" id="cb_enableAll"/> <b>Service</b></label>');
+  rows.push('<div class="checkbox"><label for="cb_enableAll"><input type="checkbox" id="cb_enableAll"/> <b>' + _("service") + '</b></label>');
   var _bin_ich_admin=bin_ich_admin(event.admin);
 
   each(this.getAdditionalServicesToServicegroup(event, sg_id, _bin_ich_admin), function(i,s) {
@@ -2346,13 +2352,13 @@ ListView.prototype.renderAddServiceToServicegroup = function(event, sg_id, user_
     }
   });
   if ((masterData.auth.editgroup!=null) && (masterData.auth.editgroup[sg_id])) {
-    rows.push('</div><div class="checkbox"><label><i><a href="#" class="newService">Neuen Service erstellen</a></i><span class="pull-right">'
+    rows.push('</div><div class="checkbox"><label><i><a href="#" class="newService">'+ _("create.new.service") +'</a></i><span class="pull-right">'
         +form_renderImage({cssid:"addService", src:"plus.png", width:20})+'</span>');
   }
   rows.push("</label></div></div>");
 
-  var elem = this.showDialog("Service zum Event hinzufügen oder entfernen", rows.join(""), 450, 500, {
-      "Speichern": function() {
+  var elem = this.showDialog(_("add.or.remove.service.to.event"), rows.join(""), 450, 500, {
+    [_("save")]: function() {
         obj=new Object();
         auto=new Array();
         obj.func="addOrRemoveServiceToEvent";
@@ -2371,10 +2377,10 @@ ListView.prototype.renderAddServiceToServicegroup = function(event, sg_id, user_
           }
         });
 
-        elem.html("<p><br/><b>Daten werden gespeichert...</b><br/><br/>");
+        elem.html("<p><br/><b>"+_("data.are.being.stored")+"</b><br/><br/>");
 
         churchInterface.jsendWrite(obj, function(ok, json) {
-          if (!ok) alert("Fehler beim Speichern: "+json);
+          if (!ok) alert(_("error.while.saving") + ": " +json);
           else {
             cs_loadEventData(event.id, function(){
               elem.dialog("close");
@@ -2383,7 +2389,7 @@ ListView.prototype.renderAddServiceToServicegroup = function(event, sg_id, user_
           }
         });
       },
-      "Abbrechen": function() {
+      [_("cancel")]: function() {
         $(this).dialog("close");
       }
     });
@@ -2421,7 +2427,7 @@ ListView.prototype.renderAddServiceToServicegroup = function(event, sg_id, user_
         var count=t.countActiveServices(event, id);
         if (count>0) {
           $(this).attr("checked",true);
-          alert("Service kann nicht entfernt werden, da noch Personen angefragt sind bzw. zugesagt haben.");
+          alert(_("error.delete.service.has.person"));
         }
         else
         {
@@ -2434,13 +2440,13 @@ ListView.prototype.renderAddServiceToServicegroup = function(event, sg_id, user_
   });
   elem.find("input:text").change(function(k,a) {
     if ((this.value==0)) {
-      alert("Es muss mindestens ein Services angegeben werden. Wenn der Dienst nicht notwendig ist, bitte mit der Checkbox ausschalten.");
+      alert(_("error.no.service.selectet"));
       this.value=1;
     } else {
       var counter=t.countActiveServices(event, $(this).attr("id").substr(8,99));
       if (counter>this.value) {
         this.value=counter;
-        alert("Es sind schon "+counter+" Personen angefragt! Bitte Anfragen absagen um den Wert hier zu reduzieren.");
+        alert(_("error.to.much.person.requested", counter));
       }
     }
   });
@@ -2476,10 +2482,10 @@ ListView.prototype.sendEMailToEvent = function(event) {
     }
   });
   if (_dienstgruppen.length==0)
-    alert("Um eine E-Mail zu senden, muss mindestens eine bekannte Person angefragt sein.");
+    alert(_("error.send.email.no.known.reciver"));
   else {
     rows.push('<form class="form-inline">');
-    rows.push('<div class="well">E-Mail an folgende Mitarbeiter senden:<br/><p><p>');
+    rows.push('<div class="well">'+ _("send.email.reciever.list") +':<br/><p><p>');
     var c=0;
     each(this_object.sortMasterData(masterData.servicegroup), function(k,a) {
       if (_dienstgruppen[a.id]) {
@@ -2511,7 +2517,8 @@ ListView.prototype.sendEMailToEvent = function(event) {
       }
       var a=churchInterface.views.AgendaView.getAgendaForEventIdIfOnline(event.id);
       if (a!=null)
-        txt=txt+'<br/><br/><a href="'+masterData.base_url+'?q=churchservice&view=AgendaView&id='+a.id+'" class="button">Ablauf aufrufen</a>';
+        //txt=txt+'Ihr Lieben,<br/>anbei findet Ihr das Programm.';
+        txt=txt+'<br/><br/><a href="'+masterData.base_url+'?q=churchservice&view=AgendaView&id='+a.id+'" class="button">'+_("show.agenda")+'</a>';
     }
 
     if (masterData.settings.signature!=null) txt=txt+masterData.settings.signature;
@@ -2520,13 +2527,13 @@ ListView.prototype.sendEMailToEvent = function(event) {
 
     if (masterData.settings.sendBCCMail==null)
       masterData.settings.sendBCCMail=1;
-    rows.push(form_renderCheckbox({label:"Eine Kopie an mich senden", cssid:"sendBCCMail",
+    rows.push(form_renderCheckbox({label:_("mail.send.me.copy"), cssid:"sendBCCMail",
       checked:masterData.settings.sendBCCMail==1}));
 
     rows.push("</form");
 
-    var elem=this_object.showDialog("E-Mail an ausgewählte Mitarbeiter",rows.join(""), 600,650, {
-        "Absenden": function() {
+    var elem=this_object.showDialog(_("email.to.selected.staff.members"),rows.join(""), 600,650, {
+        [_("submit")]: function() {
           var obj = new Object();
           var ids="";
           each(event.services, function(k,service) {
@@ -2535,7 +2542,7 @@ ListView.prototype.sendEMailToEvent = function(event) {
             }
           });
           if (ids=="")
-            alert("Bitte eine Dienstgruppe markieren!");
+            alert(_("please.mark.servicegroup"));
           else {
             masterData.settings.sendBCCMail=($("#sendBCCMail").attr("checked")?1:0);
             if (masterData.settings.sendBCCMail==1)
@@ -2548,13 +2555,13 @@ ListView.prototype.sendEMailToEvent = function(event) {
             obj.domain_id=event.id;
             obj.func="sendEMailToPersonIds";
             churchInterface.jsendWrite(obj, function(res, data) {
-              if (res) alert("EMail wurde gesendet. "+(data!=null?data:""));
-              else alert("Problem: "+data)
+              if (res) alert(_("x.mails.sent.y","","")+" "+(data!=null?data:""));
+              else alert(_("email.was.not.send")+": "+data)
             }, null, false);
             $(this).dialog("close");
           }
         },
-        "Abbrechen": function() {
+        [_("cancel")]: function() {
           $(this).dialog("close");
         }
     });
@@ -2573,9 +2580,9 @@ ListView.prototype.sendEMailToEvent = function(event) {
 ListView.prototype.editNote = function(event) {
   var this_object=this;
   var rows = new Array();
-  rows.push("<br/>"+this_object.renderTextarea("infos", "Weitere Infos zum Event:<br/>", event.special, 35, 8));
-  this_object.showDialog("Weitere Infos editieren",rows.join(""), 400,400, {
-    "Speichern": function() {
+  rows.push("<br/>"+this_object.renderTextarea("infos", _("additional.event.infos")+":<br/>", event.special, 40, 8));
+  this_object.showDialog(_("edit.additional.infos"),rows.join(""), 330,370, {
+    [_("save")]: function() {
       var obj = new Object();
       obj.func="saveNote";
       var txt=$("#infos").val();
@@ -2589,7 +2596,7 @@ ListView.prototype.editNote = function(event) {
       });
       $(this).dialog("close");
     },
-    "Abbrechen": function() {
+    [_("cancel")]: function() {
       $(this).dialog("close");
     }
   });
@@ -2616,7 +2623,7 @@ ListView.prototype.attachFile = function(event) {
     }
     var a=churchInterface.views.AgendaView.getAgendaForEventIdIfOnline(event.id);
     if (a!=null)
-      attachTxt = attachTxt+'<br/><br/><a href="'+masterData.base_url+'?q=churchservice&view=AgendaView&id='+a.id+'" class="button">Ablauf aufrufen</a>';
+      attachTxt = attachTxt+'<br/><br/><a href="'+masterData.base_url+'?q=churchservice&view=AgendaView&id='+a.id+'" class="button">'+_("show.agenda")+'</a>';
   }
 
 
@@ -2637,13 +2644,13 @@ ListView.prototype.attachFile = function(event) {
     }
   });
 
-  rows.push('<form class="form-inline"><legend>1. Option zum Hochladen der Datei</legend>');
+  rows.push('<form class="form-inline"><legend>1. '+_("file.upload.option")+'</legend>');
   if (eventIds.length>0) {
     checked=masterData.settings.file_attachToAllEvents==1;
     rows.push(form_renderCheckbox({
          cssid: "file_attachToAllEvents",
          checked:checked,
-         label:"Datei automatisch an alle Events des Tages mit gleicher Kategorie anh&auml;ngen"
+         label:_("auto.attach.file.all.events.same.category.this.day")
       }));
   }
 
@@ -2656,7 +2663,7 @@ ListView.prototype.attachFile = function(event) {
     });
   }
   if (_dienstgruppen.length>0) {
-    rows.push("<p>Folgende Dienstgruppen per E-Mail &uuml;ber die neue Datei informieren:<p>");
+    rows.push("<p>"+_("notify.following.service.groups.about.file.per.mail")+":<p>");
     each(this_object.sortMasterData(masterData.servicegroup), function(k,a) {
       if (_dienstgruppen[a.id]) {
         checked=masterData.settings["file_informServiceGroup"+a.id]==1;
@@ -2664,23 +2671,23 @@ ListView.prototype.attachFile = function(event) {
             cssid:"file_informServiceGroup"+a.id})+"&nbsp; &nbsp;");
       }
     });
-   rows.push('<p>Hier kann ein Kommentar angeben werden:<div class="well" contenteditable="true" id="editor">&nbsp;');
+   rows.push('<p>'+_("info.add.comment.optional")+':<div class="well" contenteditable="true" id="editor">&nbsp;');
    rows.push(attachTxt + '</div>');
 
   }
   if (rows.length==1) {
     rows = new Array();
-    rows.push('<legend>Datei ausw&auml;hlen</legend>');
+    rows.push('<legend>'+_("upload.file.for.event")+'</legend>');
   }
   else
-    rows.push('<legend>2. Datei ausw&auml;hlen</legend>');
+    rows.push('<legend>2. '+_("upload.file.for.event")+'</legend>');
 
-  rows.push("<p><div id=\"upload_button\">Nochmal bitte...</div><p>");
+  rows.push("<p><div id=\"upload_button\">"+_("again.please")+"</div><p>");
 
-  rows.push("<p><small>Sobald eine Datei hochgeladen wurde, werden alle angewählten Mitarbeiter per E-Mail informiert.</form>");
+  rows.push("<p><small>"+_("info.staff.email.if.file.uploaded")+"</form>");
 
-  var elem = form_showDialog("Datei zum Event "+event.bezeichnung+" hochladen",rows.join(""), 520, 500, {
-    "Abbrechen": function() {
+  var elem = form_showDialog(_("upload.file.for.event",event.bezeichnung),rows.join(""), 520, 500, {
+    [_("cancel")]: function() {
       $(this).dialog("close");
     }
   });
@@ -2712,7 +2719,7 @@ ListView.prototype.attachFile = function(event) {
           // Datei kopieren, wenn es sein soll
           if ((masterData.settings.file_attachToAllEvents==1) && (eventIds.length>0)) {
             churchInterface.jsendWrite({func:"copyFile", id:res.id, domain_id:eventIds.join(",")},function(ok, data) {
-              if (!ok) alert("Probleme beim Kopieren der Daten auf die anderen Events: "+data);
+              if (!ok) alert(_("Problem.copy.data.to.events")+": "+data);
             }, false);
           }
           // Mails schicken, wenn es sein soll
@@ -2741,9 +2748,9 @@ ListView.prototype.attachFile = function(event) {
                 });
                 if (mailPersons.length>0) {
                   obj.ids=mailPersons.join(",");
-                  obj.betreff="Neue Datei zum Event "+ev.bezeichnung+" "+ev.startdate.toStringDe(true);
-                  obj.inhalt="<h3>Hallo [Vorname]!</h3>"+
-                      "<p>f&uuml;r <i>"+ev.bezeichnung+"</i> wurde eine neue Datei hochgeladen. Du wirst informiert, da Du zum Dienst angefragt bist.";
+                  obj.betreff=_("new.file.attached.event")+" "+ev.bezeichnung+" "+ev.startdate.toStringDe(true);
+                  obj.inhalt="<h3>"+_("hello.name",[Vorname])+"</h3>"+
+                      "<p>"+_("new.file.attached.to.event.cause.you.are.requested.service","<i>"+ev.bezeichnung+"</i>");
                   if ((kommentar!=null) && (kommentar!=""))
                     obj.inhalt=obj.inhalt+'<p><i>'+kommentar+'</i></p>';
                   obj.inhalt=obj.inhalt+'<ul><li><a href="'+masterData.base_url+'?q=churchservice/filedownload&id='+res.id+'&filename='+res.filename+'">'+res.bezeichnung+'</a></ul>';
@@ -2751,8 +2758,8 @@ ListView.prototype.attachFile = function(event) {
                   obj.usetemplate="true";
                   obj.func="sendEMailToPersonIds";
                   churchInterface.jsendWrite(obj, function(ok, data) {
-                    if (ok) alert("E-Mail wurde gesendet. "+(data!=null?data:""));
-                    else alert("Problem beim Senden: "+data);
+                    if (ok) alert(_("email.was.sent")+" "+(data!=null?data:""));
+                    else alert(_("email.was.not.send")+": "+data);
                   }, null, false);
                 }
               }
@@ -2765,7 +2772,7 @@ ListView.prototype.attachFile = function(event) {
           });
         },100);
       }
-      else alert("Sorry, es ist ein Fehler beim Hochladen aufgetreten!");
+      else alert(_("could.not.save.file.upload.canceled.or.server.error"));
     }
   });
 };
@@ -2774,12 +2781,12 @@ ListView.prototype.renderFiles = function () {
   var t=this;
   if (allEvents!=null) {
     if ((masterData.auth.write)) { // TODO || (bin_ich_admin(a.admin))) {
-      t.renderFilelist("Dateien zum Event:", allEvents, null, function(id, domain_id) {
+      t.renderFilelist(_("files.attached.to.event") + ":", allEvents, null, function(id, domain_id) {
         delete allEvents[domain_id].files[id];
         t.renderList(allEvents[domain_id]);
       });
     }
-    else t.renderFilelist("Dateien zum Event:", allEvents);
+    else t.renderFilelist(_("files.attached.to.event") + ":", allEvents);
   }
 
   $("#cdb_content span.tooltip-file").each(function() {
@@ -2945,21 +2952,20 @@ ListView.prototype.addFurtherListCallbacks = function(cssid) {
 
 function ical_abo() {
   var rows=new Array();
-  rows.push('<legend>Dienstplan abonnieren</legend>Deine Termine dieses Kalenders k&ouml;nnen abonniert werden. Hierzu kann die Adresse anbei in einen beliebigen Kalender importiert werden,'+
-             ' der iCal unterst&uuml;tzt.<br><br>');
+  rows.push('<legend>'+_("subscribe.roster")+'</legend>'+_("info.subscribe.your.appointments.of.this.calendar")+'<br><br>');
   var id=$(this).attr("data-id");
   rows.push(form_renderInput({
         label:"<a href='"+settings.base_url+"?q=ical&id="+masterData.user_pid+"'>iCal-URL</a>"
         + " &nbsp;|&nbsp; <a target='_clean' href='"+settings.base_url.replace(/https|http/, "webcal")+"?q=ical&id="+masterData.user_pid+"'>WebCal-URL</a>",
 
         value:settings.base_url+"?q=ical&id="+masterData.user_pid, disable:true}));
-  form_showOkDialog("Kalender abonnieren", rows.join(""));
+  form_showOkDialog(_("subscribe.calendar"), rows.join(""));
 }
 
 ListView.prototype.addMoreCols = function() {
   var rows = new Array();
   var t=this;
-  rows.push("<legend>Auswahl der Servicegruppen</legend>");
+  rows.push("<legend>"+_("service.group.selection")+"</legend>");
   each(churchcore_sortData(masterData.servicegroup,"sortkey"), function(k,a) {
     if (masterData.auth.viewgroup[a.id]!=null) {
       rows.push(form_renderCheckbox({
@@ -2968,8 +2974,8 @@ ListView.prototype.addMoreCols = function() {
       }));
     }
   });
-  var elem = this.showDialog("Anpassen der Tabelle", rows.join(""), 400, 400, {
-    "Schliessen": function() {
+  var elem = this.showDialog(_("edit.table"), rows.join(""), 400, 400, {
+    [_("close")]: function() {
       $(this).dialog("close");
     }
   });
@@ -2994,11 +3000,11 @@ ListView.prototype.renderFilter = function() {
   form.addHtml("<div id=\"dp_currentdate\" style=\"\"></div>");
   rows.push("<div id=\"dp_currentdate\" style=\"\"></div>");
 
-  rows.push('<p> &nbsp; <small><img src="system/assets/img/red_dot.png"/> Abwesenheit  &nbsp; <img src="system/assets/img/yellow_dot.png"/> Angefragt  &nbsp; <img src="system/assets/img/green_dot.png"/> Zugesagt</small>');
+  rows.push('<p> &nbsp; <small><img src="system/assets/img/red_dot.png"/> '+_("absence2")+'  &nbsp; <img src="system/assets/img/yellow_dot.png"/> '+_("requested")+'  &nbsp; <img src="system/assets/img/green_dot.png"/> '+_("confirmed")+'</small>');
 //  form.addSeparator();
 
   var _meineDienste = new Array();
-  form_addEntryToSelectArray(_meineDienste, 1, "Meine Dienste filtern");
+  form_addEntryToSelectArray(_meineDienste, 1, _("filter.x",_("my.services")));
   _drin=false;
   if (allEvents!=null)
     each(allEvents, function(k,event) {
@@ -3009,7 +3015,7 @@ ListView.prototype.renderFilter = function() {
       }
     });
   if (_drin) {
-    form_addEntryToSelectArray(_meineDienste, 2, "Meine Events filtern");
+    form_addEntryToSelectArray(_meineDienste, 2, _("filter.x",_("module.cs.name")));
   }
 
   //form.addSelectFilter(_meineDienste,"Meine Filter",this.filter["filterMeine Filter"]);
@@ -3046,7 +3052,7 @@ ListView.prototype.renderFilter = function() {
     if (typeof(this.filter["filterKategorien"])=="string")
       this_object.makeFilterCategories(masterData.settings.filterCategory);
 
-    this.filter["filterKategorien"].render2Div("filterKategorien", {label:"Kalender"});
+    this.filter["filterKategorien"].render2Div("filterKategorien", {label:_("category")});
   }
 
   each(this.filter, function(k,a) {
@@ -3167,279 +3173,6 @@ ListView.prototype.addAbsentButton = function () {
   },1);
 };
 
-/*
-ListView.prototype.editAbsent = function(pid, name, fullday, currentAbsent) {
-  var this_object=this;
-  var rows = new Array();
-  if (currentAbsent==null) {
-    var currentAbsent=new Object();
-    if (fullday==null) fullday=true;
-
-    currentAbsent.startdate=this_object.currentDate.toStringDe(false).toDateDe(false);
-    currentAbsent.enddate=new Date(currentAbsent.startdate);
-    if (fullday)
-      currentAbsent.enddate.addDays(7);
-    else {
-      currentAbsent.startdate.setHours(10);
-      currentAbsent.enddate.setHours(20);
-    }
-  }
-  else
-    fullday=churchcore_isFullDay(currentAbsent.startdate, currentAbsent.enddate);
-
-  if (pid==null) {
-    pid=masterData.user_pid;
-    name=masterData.user_name;
-  }
-
-  if (allPersons[pid]==null)
-    allPersons[pid]=new Object();
-
-  var form = new CC_Form(_("new.absence.for", name));
-  if (masterData.auth.manageabsent)
-    form = new CC_Form(_("new.absence.for", '<a href="#" id="changePerson"><font style="text-decoration:underline">'+name+'</font> <small>('+_("change")+')</small></a>'));
-  form.addHtml("<table><tr><td>");
-  form.addInput({
-    cssid:"inputStartdate",
-    label:_("from"),
-    c_ontrolgroup:false,
-    separator:"&nbsp;",
-    value:currentAbsent.startdate.toStringDe(),
-    type:"small"
-  });
-  form.addHtml("<div id=\"dp_startdate\" style=\"position:absolute;background:#e7eef4;z-index:12001;\"/>");
-
-  if (fullday!=true) {
-    form.addHtml("<td>");
-    var hours=_getHoursArray();
-    form.addSelect({
-      data:hours,
-      cssid:"inputStarthour",
-      label:_("hour"),
-      selected:currentAbsent.startdate.getHours(),
-      htmlclass:"input-mini"
-    });
-    form.addHtml("<td>");
-
-    var minutes=_getMinutesArray();
-    form.addSelect({
-      data:minutes,
-      label:_("minutes"),
-      cssid:"inputStartminutes",
-      selected:currentAbsent.startdate.getMinutes(),
-      type:"mini"
-    });
-    form.addHtml("<td>");
-  }
-
-  form.addHtml("<td>");
-  form.addInput({
-    cssid:"inputEnddate",
-    label:_("until"),
-    c_ontrolgroup:false,
-    separator:"&nbsp;",
-    value:currentAbsent.enddate.toStringDe(),
-    type:"small"
-  });
-  form.addHtml("<div id=\"dp_enddate\" style=\"position:absolute;background:#e7eef4;z-index:12001;\"/>");
-  form.addHtml("<td>");
-
-  if (fullday!=true) {
-    form.addSelect({
-      data:hours,
-      cssid:"inputEndhour",
-      label:_("hour"),
-      selected:currentAbsent.enddate.getHours(),
-      htmlclass:"input-mini"
-    });
-    form.addHtml("<td>");
-
-    form.addSelect({
-      data:minutes,
-      label:_("minutes"),
-      cssid:"inputEndminutes",
-      selected:currentAbsent.enddate.getMinutes(),
-      type:"mini"
-    });
-    form.addHtml("<tr><td colspan=2>");
-
-  }
-
-  form.addSelect({
-    data:churchcore_sortData(masterData.absent_reason,"sortkey"),
-    label:_("reason"),
-    cssid:"inputAbsentReason",
-    type:"medium"
-  });
-  form.addHtml("<td colspan=2>");
-  form.addInput({
-    value:currentAbsent.bezeichnung,
-    label:_("comment"),
-    cssid:"inputBezeichnung",
-    type:"medium"
-  });
-  form.addHtml("<td>");
-  form.addHtml("<tr><td>");
-  form.addCheckbox({label:_("all.day"), checked:fullday, cssid:"wholeday"});
-  form.addHtml("<tr><td colspan=4>");
-  form.addLink("", "addabsent", _("save.absence"));
-  form.addHtml("</table>");
-
-  rows.push(form.render(false, "inline"));
-
-  if (allPersons[pid].absent!=null) {
-    rows.push('<legend>'+_("already.entered.absence")+'</legend>');
-    rows.push('<div style="max-height:180px; overflow-y:auto; overflow-x:auto">');
-    rows.push('<table class="table table-condensed"><tr><th>'+_("date")+'<th>'+_("reason")+'<th>'+_("comment")+'<th>');
-    var sum=new Object();
-    each(churchcore_sortData(allPersons[pid].absent, "startdate", true), function(k,a) {
-      if (currentAbsent.id!=a.id) {
-        if ((a.startdate.getHours()==0) && (a.enddate.getHours()==0))
-          rows.push('<tr><td>'+a.startdate.toStringDe(false)+" - "+a.enddate.toStringDe(false));
-        else
-          rows.push('<tr><td>'+a.startdate.toStringDe(true)+" - "+a.enddate.toStringDe(true));
-        rows.push("<td>"+masterData.absent_reason[a.absent_reason_id].bezeichnung);
-        rows.push("<td><small>"+(a.bezeichnung!=null?a.bezeichnung:"")+"</small>");
-        rows.push('<td><a href="#" id="editabsent_'+a.id+'">'+this_object.renderImage("options")+'</a>');
-        rows.push('<a href="#" id="delabsent_'+a.id+'">'+this_object.renderImage("trashbox")+'</a>');
-        if (sum[a.startdate.getFullYear()]==null)
-        sum[a.startdate.getFullYear()]=new Object();
-        if (sum[a.startdate.getFullYear()][a.absent_reason_id]==null)
-          sum[a.startdate.getFullYear()][a.absent_reason_id]=0;
-        sum[a.startdate.getFullYear()][a.absent_reason_id]=sum[a.startdate.getFullYear()][a.absent_reason_id]
-               +(a.enddate-a.startdate)/1000/24/60/60+1;
-      }
-    });
-    rows.push('</table>');
-    if (masterData.auth.manageabsent) {
-      rows.push("<p><small><i>Summe:</i><br/>");
-      each(sum, function(k,years) {
-        rows.push(k+": ");
-        each(years, function(i,sum) {
-          rows.push(masterData.absent_reason[i].bezeichnung+": "+sum+"  ");
-        });
-        rows.push("<br/>");
-      });
-      rows.push("</small></p>");
-    }
-    rows.push('</div>');
-  }
-
-  var elem=this.showDialog("Abwesenheiten bearbeiten", rows.join(""), 600, 580, {
-    "Schliessen": function() {
-      $(this).dialog("close");
-    }
-  });
-  $("#inputStartdate").click(function() {
-    this_object.implantDatePicker("startdate", currentAbsent.startdate.toStringDe(), function(dateText) {
-      currentAbsent.startdate=dateText.toDateDe();
-      $("#inputStartdate").val(dateText);
-      currentAbsent.enddate=new Date(currentAbsent.startdate);
-      currentAbsent.enddate.addDays(7);
-      $("#inputEnddate").val(currentAbsent.enddate.toStringDe());
-    });
-  });
-  $("#inputEnddate").click(function() {
-    this_object.implantDatePicker("enddate", currentAbsent.enddate.toStringDe(), function(dateText) {
-      currentAbsent.enddate=dateText.toDateDe();
-      $("#inputEnddate").val(dateText);
-    });
-  });
-  elem.find("#inputStarthour").change(function() {
-    elem.find("#inputEndhour").val($(this).val()+1);
-  });
-
-  elem.find("#wholeday").change(function() {
-    elem.dialog("close");
-    if ($(this).attr("checked")=="checked") {
-      currentAbsent.startdate=currentAbsent.startdate.toStringDe(false).toDateDe(false);
-      currentAbsent.enddate=currentAbsent.enddate.toStringDe(false).toDateDe(false);
-    }
-    else {
-      currentAbsent.startdate.setHours(10);
-      currentAbsent.enddate.setHours(12);
-    }
-    this_object.editAbsent(pid, name, $(this).attr("checked")=="checked", currentAbsent);
-  });
-  elem.find("a").click(function() {
-    if ($(this).attr("id").indexOf("addabsent")==0) {
-      var d=$("#inputStartdate").val();
-      currentAbsent.startdate=d.toDateDe(true);
-      var d=$("#inputEnddate").val();
-      currentAbsent.enddate=d.toDateDe(true);
-
-      currentAbsent.func="saveAbsent";
-      currentAbsent.person_id=pid;
-      currentAbsent.absent_reason_id=$("#inputAbsentReason").val();
-      currentAbsent.bezeichnung=$("#inputBezeichnung").val();
-      if (!fullday) {
-        currentAbsent.startdate.setHours($("#inputStarthour").val());
-        currentAbsent.startdate.setMinutes($("#inputStartminutes").val());
-        currentAbsent.enddate.setHours($("#inputEndhour").val());
-        currentAbsent.enddate.setMinutes($("#inputEndminutes").val());
-      }
-      elem.html(_("save.data"));
-      churchInterface.jsendWrite(currentAbsent, function(ok, data) {
-        if (ok) {
-          if (allPersons[pid].absent==null)
-            allPersons[pid].absent=new Array();
-          currentAbsent.id=data;
-          allPersons[pid].absent[data]=currentAbsent;
-          elem.dialog("close");
-          this_object.editAbsent(pid, name);
-          this_object.renderCalendar();
-        }
-        else alert("Fehler beim Speichern: "+data);
-      });
-    }
-    else if ($(this).attr("id").indexOf("delabsent")==0) {
-      if (confirm(_("really.delete.absence"))) {
-        var absent_id=$(this).attr("id").substr(10,99);
-        elem.html(_('save.data'));
-        churchInterface.jsendWrite({func:"delAbsent", id:absent_id}, function(ok, data) {
-          if (ok) {
-            each(allPersons[pid].absent, function(k,a) {
-              if ((a!=null) && (a.id==absent_id))
-                delete allPersons[pid].absent[k];
-            });
-            elem.dialog("close");
-            this_object.editAbsent(pid, name);
-            this_object.renderCalendar();
-          }
-          else alert("Fehler beim Entfernen: "+data);
-        });
-      }
-    }
-    else if ($(this).attr("id").indexOf("editabsent_")==0) {
-      var absent_id=$(this).attr("id").substr(11,99);
-      elem.dialog("close");
-      this_object.editAbsent(pid, name, false, $.extend({},allPersons[pid].absent[absent_id],true));
-    }
-    else if ($(this).attr("id").indexOf("changePerson")==0) {
-      var rows=new Array();
-      rows.push(form_renderInput({
-        label:_("name.of.person"),
-        cssid:"inputPerson"
-      }));
-      var elemPerson=this_object.showDialog(_("select.person.for.absence"), rows.join(""), 400, 400);
-      elemPerson.dialog("addbutton", _("cancel"), function() {
-        $(this).dialog("close");
-      });
-      this_object.autocompletePersonSelect("#inputPerson", false, function(divid, ui) {
-        elemPerson.dialog("close");
-        elem.dialog("close");
-        this_object.editAbsent(ui.item.value, ui.item.label);
-      });
-
-    }
-    return false;
-  });
-
-
-};
-*/
-
-
 ListView.prototype.amIInvolved = function(a) {
   if (a.services==null)
     return false;
@@ -3532,13 +3265,13 @@ ListView.prototype.renderEntryDetail = function (event_id) {
         agendaView.loadAgendaForEvent(event_id, function(data) {
           var rows=new Array();
           rows.push('<tr class="detail" id="detail'+event_id+'" data-id="'+event_id+'"><td colspan=20><div class="well">');
-          rows.push('<legend>Ablauf ');
+          rows.push('<legend>'+_("agenda")+' ');
           if (agendaView.currentAgenda!=null && agendaView.currentAgenda.final_yn==0)
-            rows.push(' ENTWURF');
+            rows.push(' '+ _("DRAFT"));
           rows.push('&nbsp;');
           if (user_access("view agenda", event.category_id))
-            rows.push(form_renderImage({src:"agenda_call.png", htmlclass:"call-agenda", data:[{name:"id", value:data.id}], link:true, label:"Ablaufplan aufrufen", width:20})+"&nbsp;");
-          rows.push(form_renderImage({src:"printer.png", htmlclass:"print-agenda", data:[{name:"id", value:data.id}], link:true, label:"Druckansicht", width:20}));
+            rows.push(form_renderImage({src:"agenda_call.png", htmlclass:"call-agenda", data:[{name:"id", value:data.id}], link:true, label:_("show.agenda"), width:20})+"&nbsp;");
+          rows.push(form_renderImage({src:"printer.png", htmlclass:"print-agenda", data:[{name:"id", value:data.id}], link:true, label:_("printview"), width:20}));
 
           rows.push('</legend>');
           rows.push('<table class="table table-mini AgendaView">');
@@ -3557,7 +3290,7 @@ ListView.prototype.renderEntryDetail = function (event_id) {
             return false;
           });
           elem.find("a.print-agenda").click(function() {
-            var win = window.open('?q=churchservice/printview&id='+$(this).attr("data-id")+'#AgendaView', "Druckansicht", "width=900,height=600,resizable=yes");
+            var win = window.open('?q=churchservice/printview&id='+$(this).attr("data-id")+'#AgendaView', _("printview"), "width=900,height=600,resizable=yes");
             win.focus();
 
             return false;

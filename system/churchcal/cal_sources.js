@@ -1,12 +1,12 @@
-
 // CalSourceType ist das Grund-Object. Es ist pro Quell-System einmal zu vererben.
 // Innerhalb des Objektes werden dann die Events gehalten separiert nach Kategorie
+
 function CalSourceType() {
-  var t=this;
+  //var t=this;
   // H�lt die Daten nach category_id auf
-  t.data = new Object();
+  this.data = new Object();
   // Timer zum Laden der Daten. Erst werden alle Categorien als "needData" markiert und dann l�dt er
-  t.timer=null;
+  this.timer=null;
 }
 
 CalSourceType.prototype.prepareCategory = function(category_id, refresh) {
@@ -98,8 +98,7 @@ CalSourceType.prototype.collectData = function() {
 CalSourceType.prototype.jsonCall = function(ids) {
   throw new Exception("Not implemented!");
 };
-CalSourceType.prototype.showEventsOnCal = function(category_id) {
-};
+CalSourceType.prototype.showEventsOnCal = function(category_id) {};
 
 function _getEventsFromDate(cs_events, start, end) {
   var go = start.format(DATEFORMAT_EN).toDateEn(false);
@@ -174,9 +173,11 @@ function mapEvents(allEvents) {
         each(churchcore_getAllDatesWithRepeats(a), function(k,d) {
           var o=Object();
           o.id= a.id;  // Id muss eindeutig sein, sonst macht er daraus einen Serientermin!
+          o.category_id= a.category_id; //240620-JT: Damit auch ein Asprung zum Termin möglich ist.
           o.title= '<span class="event-title">'+a.bezeichnung+'</span>';
           o.servicetext = "";//JT-200729
-		  if ((a.notizen!=null) && (a.notizen!="")) o.notizen=a.notizen;
+          o.ort = "";
+		      if ((a.notizen!=null) && (a.notizen!="")) o.notizen=a.notizen;
           if ((a.link!=null) && (a.link!="")) o.link=a.link;
           o.bezeichnung=a.bezeichnung;
           if ((a.ort!=null) && (a.ort!='')) o.ort=a.ort;	  
@@ -187,25 +188,31 @@ function mapEvents(allEvents) {
               if (typeof(e.startdate)=="string") e.startdate = e.startdate.toDateEn(true);
               if ((e.service_texts!=null) &&
                    (e.startdate.withoutTime().getTime()==d.startdate.withoutTime().getTime())) {
-				 o.servicetext=' [<span class="event-servicetext">'+e.service_texts.join(", ")+']</span>';//JT-200614//JT-200729
-                 o.title=o.title+o.servicetext;//JT-200729
+				            o.servicetext=' [<span class="event-servicetext">'+e.service_texts.join(", ")+']</span>';//JT-200614//JT-200729
+                    o.title=o.title+o.servicetext;//JT-200729
              }
             });
           }
           o.bezeichnungservicetext=o.bezeichnung+o.servicetext;//JT-200729
           if (a.bookings!=null && masterData.resources!=null) {
-            o.title=o.title+'<span class="event-resources">';
+            bookingsT = "";
+            bookingsT_br = "";
             each(a.bookings, function(i,e) {
               if (masterData.resources[e.resource_id]!=null) {
                 if (e.status_id != 99 && e.status_id != 3) {
-                  o.title=o.title+'<br/>'+masterData.resources[e.resource_id].bezeichnung.trim(20);
-                  if (e.status_id == 1) o.title = o.title + "?";
+                  if (e.status_id == 1) {
+                    bookingsT = bookingsT +'<font color="red">'+masterData.resources[e.resource_id].bezeichnung+'?, </font>';
+                    bookingsT_br = bookingsT_br +'<br/><font color="red">'+masterData.resources[e.resource_id].bezeichnung+'?</font>';
+                  }
+                  else {
+                    bookingsT = bookingsT +masterData.resources[e.resource_id].bezeichnung.join+", ";
+                    bookingsT_br = bookingsT_br +'<br/>'+masterData.resources[e.resource_id].bezeichnung;
+                  }
                 }
               }
-              else
-                o.title=o.title+'<br/><font color="red">Id:'+e.resource_id+'?</font>';
             });
-            o.title=o.title+'</span>';
+            o.bookings='<span class="event-resources">'+bookingsT+'</span>';            
+            o.title=o.title+'<span class="event-resources">'+bookingsT_br+'</span>';
           }
           o.start= d.startdate;
           o.end = d.enddate;
@@ -249,7 +256,8 @@ CalCCType.prototype.jsonCall = function(ids) {
         });
       }
     }
-    else alert("Fehler: "+status);
+    else $.alert(_("error") + ": " + status,{title: _('title.alert'), confirmButton: _('close')});
+    //else alert("Fehler: "+status);
   });
 };
 
@@ -291,11 +299,12 @@ CalBirthdayType.prototype.jsonCall = function(ids) {
         t.showEventsOnCal(id);
       }
     }
-    else alert("Fehler: "+status);
+    else $.alert(_("error") + ": " + status,{title: _('title.alert'), confirmButton: _('close')});
+    //else alert("Fehler: "+status);
   });
 };
 CalBirthdayType.prototype.getName = function(category_id) {
-  return "Geburtstage (Gruppe)";
+  return _("cal.name.birthday.group");
 };
 CalBirthdayType.prototype.showEventsOnCal = function(id) {
   var t=this;
@@ -346,11 +355,12 @@ CalAllBirthdayType.prototype.jsonCall = function(ids) {
         t.showEventsOnCal(id);
       }
     }
-    else alert("Fehler: "+status);
+    else $.alert(_("error") + ": " + status,{title: _('title.alert'), confirmButton: _('close')});
+    //else alert("Fehler: "+status);
   });
 };
 CalAllBirthdayType.prototype.getName = function(category_id) {
-  return "Geburtstage (Alle)";
+  return _("cal.name.birthday.all");
 };
 
 
@@ -376,7 +386,8 @@ CalMyServicesType.prototype.jsonCall = function(id) {
          t.showEventsOnCal(id);
        }
      }
-     else alert("Fehler: "+status);
+     else $.alert(_("error") + ": " + status,{title: _('title.alert'), confirmButton: _('close')});
+     //else alert("Fehler: "+status);
   });
 };
 
@@ -389,7 +400,7 @@ CalMyServicesType.prototype.showEventsOnCal = function(id) {
     if (a.zugesagt_yn==1)
       o.title=a.dienst+" ("+a.servicegroup+")";
     else
-      o.title="Anfrage: "+a.dienst+" ("+a.servicegroup+")";
+      o.title=_("request")+": "+a.dienst+" ("+a.servicegroup+")";
     o.id=a.id;
     o.title=o.title+" "+a.event;
     o.start=a.startdate.toDateEn(true);
@@ -409,7 +420,7 @@ CalMyServicesType.prototype.showEventsOnCal = function(id) {
 };
 
 CalMyServicesType.prototype.getName = function(category_id) {
-  return "Meine Dienste";
+  return _("my.services");
 };
 
 
@@ -427,6 +438,7 @@ var calAbsentsType = new CalAbsentsType();
 CalAbsentsType.prototype.jsonCall = function(id) {
   var t=this;
   var cals=churchcore_getArrStrAsArray(masterData.settings.filterGruppenKalender);
+  //??? 240526-JT: Check ob hier wirklich die length geprüft werden muss! Ist in CT3 nicht vorhanden! Z323
   if (cals.length>0) {
     var realIds = new Array();
     each(cals, function(k,a) {
@@ -440,7 +452,8 @@ CalAbsentsType.prototype.jsonCall = function(id) {
            t.showEventsOnCal(id);
          }
        }
-       else alert("Fehler: "+status);
+       else $.alert(_("error") + ": " + status,{title: _('title.alert'), confirmButton: _('close')});
+       //else alert("Fehler: "+status);
     });
   }
 };
@@ -484,7 +497,7 @@ CalAbsentsType.prototype.showEventsOnCal = function(id) {
 
 
 CalAbsentsType.prototype.getName = function(category_id) {
-return "Abwesenheiten ";
+return _("absence") + " ";
 };
 
 
@@ -509,12 +522,13 @@ CalMyAbsentsType.prototype.jsonCall = function(id) {
         t.showEventsOnCal(id);
       }
     }
-    else alert("Fehler: "+status);
+    else $.alert(_("error") + ": " + status,{title: _('title.alert'), confirmButton: _('close')});
+    //else alert("Fehler: "+status);
  });
 };
 
 CalMyAbsentsType.prototype.getName = function(category_id) {
-  return "Meine Abwesenheiten ";
+  return _("calendar.myabsence.name") + " ";
 };
 
 

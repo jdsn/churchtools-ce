@@ -40,7 +40,7 @@ function saveSplitCRSuccess(newEvent, pastEvent, originEvent) {
 }
 
 function cr_loadBookings(nextFunction) {
-  churchInterface.setStatus("Lade Buchungen...");
+  churchInterface.setStatus(_("loading.bookings"));
   churchInterface.jsendRead({func:"getBookings" }, function(ok, json) {
     each(json, function(k,a) {
       allBookings[a.id]=getCRBooking(a);

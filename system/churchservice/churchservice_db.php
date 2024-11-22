@@ -19,6 +19,7 @@ function churchservice_rebindServicesToNewEvent($oldEventId, $newEventId, $split
 }
 
 function churchservice_getEventChangeImpact($csparams) {
+  //echo "<script>console.log('welcheFunction',".json_encode($csparams).");</script>";
   $services = array();
   foreach ($csparams as $csparam) {
     if (isset($csparam["id"])) {
@@ -27,9 +28,12 @@ function churchservice_getEventChangeImpact($csparams) {
                        WHERE e.id = :id AND es.service_id = s.id
                        AND es.event_id = e.id AND es.valid_yn = 1 AND cdb_person_id is not null",
           array(":id" => $csparam["id"]));
+ 
       $param_startdate = new DateTime($csparam["startdate"]);
       foreach ($res as $es) {
+        //var_dump($es);   
         $orig_startdate = new DateTime($es->startdate);
+        //echo "<script>console.log('welcheFunction',".json_encode($orig_startdate).");</script>"; 
         if ((getVar("action", null, $csparam)!=null)
         || ($orig_startdate->getTimestamp()!=$param_startdate->getTimestamp())) {
           $services[] = array("date" => $es->startdate,

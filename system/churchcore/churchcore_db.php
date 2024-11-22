@@ -545,6 +545,8 @@ function ct_log($txt, $level = 3, $domainid = -1, $domaintype = CDB_LOG_PERSON, 
 }
 
 /**
+ * ToDo-JT: das Programm wird nicht mehr benötigt, da "mb_encode_mimeheader($mail->subject, 'UTF-8', 'Q', "\r\n");" genutz wird.
+ * 
  * FIXME: use this instead?
  * http://de2.php.net/manual/en/function.quoted-printable-decode.php
  *
@@ -554,15 +556,16 @@ function ct_log($txt, $level = 3, $domainid = -1, $domaintype = CDB_LOG_PERSON, 
  */
 function php_quot_print_encode($str) {
   $lp = 0;
-  $return = '';
+  $ret = '';
   $hex = "0123456789ABCDEF";
   $length = strlen($str);
   $str_index = 0;
+//          && (isset($str[$str_index]))
 
   while ($length--) {
     if ((($c = $str[$str_index++]) == "\015") && ($str[$str_index] == "\012") && $length > 0) {
-      $return .= "\015";
-      $return .= $str[$str_index++];
+      $ret .= "\015";
+      $ret .= $str[$str_index++];
       $length--;
       $lp = 0;
     }
@@ -572,30 +575,33 @@ function php_quot_print_encode($str) {
           || (ord($c) & 0x80)
           || ($c == '=')
           || (($c == ' ')
-          && (isset($str[$str_index]))
           && ($str[$str_index] == "\015"))) {
         if (($lp += 3) > PHP_QPRINT_MAXL) {
-          $return .= '=';
-          $return .= "\015";
-          $return .= "\012";
+          $ret .= '=';
+          $ret .= "\015";
+          $ret .= "\012";
           $lp = 3;
         }
-        $return .= '=';
-        $return .= $hex[ord($c) >> 4];
-        $return .= $hex[ord($c) & 0xf];
+        $ret .= '=';
+        $ret .= $hex[ord($c) >> 4];
+        $ret .= $hex[ord($c) & 0xf];
       }
       else {
         if ((++$lp) > PHP_QPRINT_MAXL) {
-          $return .= '=';
-          $return .= "\015";
-          $return .= "\012";
+          $ret .= '=';
+          $ret .= "\015";
+          $ret .= "\012";
           $lp = 1;
         }
-        $return .= $c;
+        $ret .= $c;
+        if($lp == 1 && $c == '.') {
+          $ret .= '.';
+          $lp++;
+        }
       }
     }
   }
-  return $return;
+  return $ret;
 }
 
 /**
@@ -777,6 +783,9 @@ function churchcore_sendMails_PHPMAIL($maxmails = MAX_MAILS) {
         // See churchtools.example.config for more details
         if (getConf("mail_with_user_from_address", "0") == "0") {
           $from = getConf('site_mail');
+          //var_dump("#from " . $from);
+          //var_dump("#sender " . $mail->sender);
+          //var_dump("#empfänger " . $mail->receiver);
 
           if (strpos($mail->sender, "<")>0 && strpos($from, "<")===false) {
             $from = "=?utf-8?B?" . base64_encode(substr($mail->sender, 0, strpos($mail->sender, "<")-1)) . "?= <" . $from . ">"; //JT-210123
@@ -793,6 +802,7 @@ function churchcore_sendMails_PHPMAIL($maxmails = MAX_MAILS) {
           $header.="Return-Path:" . $from_name . " " . $from_mail . "\r\n";  //JT-210123
         }
         else {
+          //var_dump("#senderx ".$mail->sender);
           $header.="From: <" . $mail->sender . ">\r\n";
           $header.="Reply-To: <" . $mail->sender . ">\r\n";  //JT-240703 auch Einbau der 
           $header.="Return-Path: ".$mail->sender."\r\n";  //JT-240703
@@ -802,7 +812,7 @@ function churchcore_sendMails_PHPMAIL($maxmails = MAX_MAILS) {
         $error = 0;
         $counter++;
         // if test is set, do not send real mails, only simulate it!
-       
+        
         //$subject = "=?utf-8?B?" . base64_encode($mail->subject) . "?=";
         //$subject = "=?utf-8?Q?" . $mail->subject . "?=\r\n";
         //$subject = "=?utf-8?Q?" . php_quot_print_encode($mail->subject) . "?=\r\n";
@@ -1753,7 +1763,7 @@ function churchcore_stringToDateDe($string, $withTime = true) {
   if (!$string) return null;
   if (!is_string($string)) {
     echo "churchcore_StringToDateDe() expected a String..<br/>";
-    print_r($string);
+    //print_r($string);
     return "-";
   }
 
@@ -1877,9 +1887,11 @@ function churchcore_getAge($date) {
  * @param object $r
  * @param int $_from; default: -1, days to add to fromDate
  * @param int $_to; default: 1, days to add to fromDate
+ * @param int $InOut; default: 'in', select days 'in', 'out', 'all' fromDate-timspan
+ * @param int $repeatEnd; default: 'true', select all days til repeat-enddate, if false then actDay + $_to
  * @return
  */
-function getAllDatesWithRepeats($r, $_from = -1, $_to = 1, $fromDate = null) {
+function getAllDatesWithRepeats($r, $_from = -1, $_to = 1, $fromDate = null, $InOut = 'in', $repeatEnd = true) {
   // $dates later will contain all date occurence.
   $dates = array ();
   // $max prevents an endless loop on erors
@@ -1891,19 +1903,21 @@ function getAllDatesWithRepeats($r, $_from = -1, $_to = 1, $fromDate = null) {
 
   $fromDate->modify("+$_from days");
   $to->modify("+$_to days");
+  //echo "<script>console.log('getAllDatesWithRepeats_to',".json_encode($to).");</script>";
 
   $r->startdate = new DateTime(($r->startdate instanceof DateTime ? $r->startdate->format('d.m.Y H:i') : $r->startdate));
   $d = clone $r->startdate;
   $r->enddate = new DateTime(($r->enddate instanceof DateTime ? $r->enddate->format('d.m.Y H:i') : $r->enddate));
   $e = clone $r->enddate;
+  //echo "<script>console.log('getAllDatesWithRepeats_d',".json_encode($d).");</script>";
 
   if (!isset($r->repeat_until)) $r->repeat_until = $d->format("d.m.Y H:i");
   $repeat_until = new DateTime($r->repeat_until);
   $repeat_until = $repeat_until->modify('+1 day'); // include given day!
-  if ($to < $repeat_until) $repeat_until = $to;
+  if (($to < $repeat_until) && $repeatEnd) $to = $repeat_until ; //240331-JT: Umgedreht, da hier $to bis Ende repeat sein sollte
 
   if (!empty($r->additions)) $additions = $r->additions;
-  else $additions = array ();
+  else $additions = array();
 
   // Add addition date for Start date, so we only need one foreach loop
   $my = new stdClass();
@@ -1911,9 +1925,7 @@ function getAllDatesWithRepeats($r, $_from = -1, $_to = 1, $fromDate = null) {
   $my->with_repeat_yn = 1;
 
   $additions[0] = $my;
-
-  // array_unshift($additions, $my);
-//  print_r($additions);
+    //echo "<script>console.log('getAllDatesWithRepeats_my',".json_encode($my).");</script>";
   foreach ($additions as $key => $add_unkownFormat) {
     $add = (object) $add_unkownFormat; // Parameter can be Arrays from HTTP Input or Objects from DB
     $d = new DateTime(substr($add->add_date, 0, 10) . " " . $d->format('H:i:s'));
@@ -1935,9 +1947,17 @@ function getAllDatesWithRepeats($r, $_from = -1, $_to = 1, $fromDate = null) {
         }
       }
       if (!$exception) { //why two ifs?
-        if (($d <= $fromDate && $e >= $fromDate) || ($e >= $fromDate && $e <= $to)) {
+        // 240208-JT: Herausgenommene Abfrage, da hier nicht die Zukünftigen Termine mit betrachet werden! Zusätzlich ein 'in/out/all'-Abfrage eingebaut
+        //if (($d <= $fromDate && $e >= $fromDate) || ($e >= $fromDate && $e <= $to)) { //alt!!
+        if (($fromDate <= $d && $d <= $to) && ($fromDate <= $e && $e <= $to) && $InOut == 'in') {
           $dates[] = new DateTime($d->format('Y-m-d H:i:s'));
         }
+        if (($fromDate >= $d && $d >= $to) && ($fromDate >= $e && $e >= $to) && $InOut == 'out') {
+          $dates[] = new DateTime($d->format('Y-m-d H:i:s'));
+        } 
+        if ($InOut == 'all') {
+          $dates[] = new DateTime($d->format('Y-m-d H:i:s'));
+        }       
       }
       // f.e. each second week is 7*2 => 14 days
       if ($r->repeat_id == 1 || $r->repeat_id == 7) {
@@ -2017,6 +2037,7 @@ function getAllDatesWithRepeats($r, $_from = -1, $_to = 1, $fromDate = null) {
     while (($d < $repeat_until) && ($add->with_repeat_yn == 1) && (isset($r->repeat_id)) && ($r->repeat_id > 0) &&
          (isset($r->repeat_frequence)) && ($r->repeat_frequence > 0));
   }
+  sort($dates); //240331-JT: Damit Daten sortiert werden. 
   return $dates;
 }
 
@@ -2084,8 +2105,6 @@ function array_in_array($array1, $in_array2) {
  * @return Ambigous <boolean, multitype:NULL , NULL>
  */
 function _implantAuth($auth_table, $IamAdmin, $res, $auth) {
-  $arr = [];
-  $arr2 = [];
   foreach ($res as $entry) {
     $auth_entry = null;
     if (isset($auth_table[$entry->auth_id])) {
@@ -2107,7 +2126,7 @@ function _implantAuth($auth_table, $IamAdmin, $res, $auth) {
           $auth[$auth_entry->modulename][$auth_entry->auth] = $auth2;
         }
         else {
-
+          $arr = array ();
           if (isset($auth[$auth_entry->modulename][$auth_entry->auth])) {
             $arr = $auth[$auth_entry->modulename][$auth_entry->auth];
             ## FIXME: TODO: JDSN: in some cases a scalar is returned instead of array - research where this value comes from
@@ -2115,7 +2134,6 @@ function _implantAuth($auth_table, $IamAdmin, $res, $auth) {
           }
           // Datenautorisierung nicht mit true, sondern mit [id]=id. 1. Implode geht und 2. Direkter Zugriff geht!
 
-          //241117-JT: ToDo: Hier scheint das Problem zu liegen !!!! Das muss anders gemacht werden!!
           $arr[$entry->daten_id] = $entry->daten_id;
           $auth[$auth_entry->modulename][$auth_entry->auth] = $arr;
         }

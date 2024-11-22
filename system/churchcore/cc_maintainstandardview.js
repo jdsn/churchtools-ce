@@ -349,7 +349,7 @@ MaintainStandardView.prototype.renderEditEntry = function (id, table_id) {
     }
   });
 
-  var elem = this.showDialog((id==null?_("add.new.entry"):_("change.of.dataset")), form.render(null, "horizontal"), 500, 450);
+  var elem = this.showDialog((id==null?_("add.new.entry"):_("change.of.dataset")), form.render(null, "horizontal"), 530, 500);
   elem.dialog("addsaveandcancelbutton", function() {
     var s = $(this).attr("id");
 

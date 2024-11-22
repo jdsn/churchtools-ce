@@ -1,4 +1,6 @@
 debug=false;
+debug_conflict=false;
+debug_renderField=false;
 lang=new Array();
 dayNames= ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 dayNamesShort = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -133,7 +135,7 @@ function each(obj, func) {
   if (obj===null || func===null || obj==="") return null;
   if (obj instanceof Array) {
     var i=0;
-    for ( ; i < obj.length; i++ ) {
+    for (i ; i < obj.length; i++ ) {
       if (func(i, obj [i])===false) break;
     }
   }
@@ -621,7 +623,7 @@ Date.prototype.toStringDe = function (withTime) {
   if (this==0) return "Kein Datum";
   if ((withTime!=null) && (withTime==true)) {
    if (this.getHours()<10) //JT
-     withTime=" 0"+this.getHours();//JT
+     withTime=" 0"+this.getHours()+":";//231101-JT
     else withTime=" "+this.getHours()+":";//JT
  //JT    withTime=" "+this.getHours()+":";
     if (this.getMinutes()<10)
@@ -787,7 +789,7 @@ function churchcore_datesInConflict(startdate, enddate, startdate2, enddate2) {
       || ((startdate2<=startdate) && (_enddate2>=_enddate))
       // oder Datum2 komplett innerhalb 1
       || ((startdate2>=startdate) && (_enddate2<=_enddate))) {
-    if (debug) {
+    if (debug_conflict) {
       console.log("DateConflict! Datum1:"+startdate.toStringDe(true)+"=>"+_enddate.toStringDe(true)+"   -    "+
         "Datum2:"+startdate2.toStringDe(true)+" "+_enddate2.toStringDe(true));
     }
@@ -1390,7 +1392,7 @@ $(document).ready(function() {
                 {id:"fr", bezeichnung:"français"}];
     form.addHtml('<p><p>');
     form.addSelect({data:data, label:_("please.select.your.language"), htmlclass:"language"});
-    var elem=form_showDialog(_("select.language"), form.render(null, "vertical"), 300, 300).
+    var elem=form_showDialog(_("select.language"), form.render(null, "vertical"), 350, 250).
       dialog("addbutton", _("save"), function() {
         churchInterface.jsendWrite({func:"setLanguage", "language": elem.find("select.language").val()}, function() {
           location.reload(true);

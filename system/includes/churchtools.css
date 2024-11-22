@@ -48,6 +48,10 @@ span.error {
   text-decoration:line-through;
 }
 
+span.conflicts {
+  color: red;
+}
+
 span.old {
   text-decoration:line-through;
   color: grey;
@@ -81,7 +85,7 @@ a.ui-state-checkin {
 }
 
 .popover {
-  width:auto;
+  width:400px;
 }
 
 p small {
@@ -324,14 +328,15 @@ img.small {
   min-width:250px;
 }
 #tooltip_inner.WeekView {
-  width:250px;
+  width:380px;
 }
 #tooltip_inner.CalView {
-  width:200px;
+  width:380px;
 }
 
 div.popover-inner {
-  width:auto;
+  padding:0px;
+  width:3000px;
 }
 
 div.tooltip_foto {

@@ -1,4 +1,5 @@
 <?php
+//include_once (CHURCHCORE . "/churchcore_db.php"); // warum eigentlich als CR?
 include_once ('./' . CHURCHRESOURCE . '/../churchcore/churchcore_db.php');
 
 
@@ -12,33 +13,44 @@ include_once ('./' . CHURCHRESOURCE . '/../churchcore/churchcore_db.php');
  * @param [type] $originEvent
  * @param [type] $newEvent
  */
-function churchresource_getEventChangeImpact($newEvent, $pastEvent, $originEvent) {
+
+function churchresource_getEventChangeImpact($newEvent, $originEvent, $pastEvent) {
   $changes = array ();
+  $otherID = false; // 240120-JT
   $addCRChange = function (&$changes, $booking, $status, $startdate = null, $change = null) {
     $resource = churchcore_getTableData("cr_resource", null, "id = " . $booking["resource_id"]);
     $booking["resource"] = $resource[$booking["resource_id"]]->bezeichnung;
-    $changes[] = array("booking" => $booking, "status" => $status, "startdate" => $startdate,
-          "changes" => $change);
+    $changes[] = array("booking" => $booking, "status" => $status, "startdate" => $startdate, "changes" => $change);
   };
-//    $changes[] = array("booking" => $booking, "status" => $status, "startdate" => $startdate->format("Y-m-d"), //JT-210418: Format erzeugt Fehler, da hier die Umsetzung nicht klappt, warum auch ohne Uhrzeit?!
-
+   //    $changes[] = array("booking" => $booking, "status" => $status, "startdate" => $startdate->format("Y-m-d"), //JT-210418: Format erzeugt Fehler, da hier die Umsetzung nicht klappt, warum auch ohne Uhrzeit?!
+  //var_dump('0');
   $splitDate = new DateTime($newEvent["startdate"]);
+  $durationMinutes = (strtotime($newEvent["enddate"]) - strtotime($newEvent["startdate"]))/60; //240417-JT: zum Addieren für die End-Uhrzeit
 
+  $newID = (isset($newEvent["id"])) ?  $newEvent["id"] : $newEvent["old_id"]; //240214-JT: Damit bei Seriensplitt der neue Termin vorab separiert wird.
+  //if ($newID != $originEvent["id"]) $otherID = true;  // 240120-JT: prüfen ob gleiches Event.
+  if ($newEvent["id"] != $originEvent["id"]) $otherID = true;  // 240120-JT: prüfen ob gleiches Event.
   // 1. Get all Dates for the origin Event
   if ($originEvent!=null) {
-    $ds = getAllDatesWithRepeats((object) $originEvent, 0, 9999, $splitDate);
+    $ds = getAllDatesWithRepeats((object) $originEvent, 0, 9999, $splitDate, 'all');
+    //echo "<script>console.log('getAllDatesWithRepeats_Ausgabe',".json_encode($ds).");</script>";
     if ($ds) foreach ($ds as $d) {
-      if (!dateInCCEvent($d, $newEvent)) { // 1. Date is not in newEvent
+      if (!dateInCCEvent($d, $newEvent) && $otherID) { // 1. Date is not in newEvent // 240120-JT: und nicht gleiches Event 
         if (dateInCCEvent($d, $pastEvent)) {
           // 2a. in past Event, everything fine. Nothing to check, because in past is no changes in bookings!
           if (isset($originEvent["bookings"])) foreach ($originEvent["bookings"] as $booking) {
             //$addCRChange($changes, $booking, "no.change", $d);
+            //echo "<script>console.log('1-true',".json_encode($booking).");</script>";
+          }
+          else {
           }
         }
         else {
           // 2b. Deleted! Now for each booking make change entry
           if (isset($originEvent["bookings"])) foreach ($originEvent["bookings"] as $booking) {
             $addCRChange($changes, $booking, "deleted", $d);
+          }
+          else {   
           }
         }
       }
@@ -51,35 +63,71 @@ function churchresource_getEventChangeImpact($newEvent, $pastEvent, $originEvent
             $newBooking = findBookingInNewEvent($booking, $newEvent);
             if ($newBooking != null) {
               $change = makeBookingDiff($booking, $newBooking, getOneEventOutOfSeries($originEvent, $d), getOneEventOutOfSeries($newEvent, $d));
-              if ($change != null) $addCRChange($changes, $booking, "updated", $d, $change);
-              //else $addCRChange($changes, $booking, "no.changes", $d, $change);
+              if ($change != null) {
+                $addCRChange($changes, $booking, "updated", $d, $change);
+              }
+              else {
+              }
+            }
+            else {
             }
             // This is currently not supported, cause delete is not possible. Only set Status to deleted.
             //else $addCRChange($changes, $booking, "error", $d, $change);
           }
         }
-        // Perhaps new resource in booking
+         // Perhaps new resource in booking
         if (isset($newEvent["bookings"])) foreach ($newEvent["bookings"] as $booking) {
           $originBooking = findBookingInOriginEvent($booking, $originEvent);
           if ($originBooking == null) {
-            $addCRChange($changes, $booking, "new", $d);
+            $chx = array ();
+            $chx["start.date"] = array ("new" => _shiftDate($d->format('Y-m-d H:i:s'), -$booking["minpre"], 'd.m.Y H:i'));
+            $chx["end.date"] = array ("new" => _shiftDate($d->format('Y-m-d H:i:s'), $durationMinutes + $booking["minpost"], 'd.m.Y H:i'));
+            $addCRChange($changes, $booking, "new", $d, $chx);
           }
+          else {
+          }          
         }
       }
     }
   }
-  // Now do 4.
-  if (isset($newEvent["bookings"])) {
-    $ds = getAllDatesWithRepeats((object) $newEvent, 0, 9999, $splitDate);
-    if ($ds) foreach ($ds as $d) {
-      if (!dateInCCEvent($d, $originEvent)) {
+  else {
+    // Now do 4.
+    //echo "<script>console.log('churchresource_getEventChangeImpact - wann tauch das auf?',".json_encode($newEvent).");</script>";
+    if (isset($newEvent["bookings"])) {
+      $ds = getAllDatesWithRepeats((object) $newEvent, 0, 9999, $splitDate, 'all');
+      if ($ds) foreach ($ds as $d) {
         if (isset($newEvent["bookings"])) foreach ($newEvent["bookings"] as $booking) {
+          //echo "<script>console.log('originEvent=null',".json_encode($booking).");</script>";
           $addCRChange($changes, $booking, "new", $d);
         }
       }
     }
   }
   return $changes;
+}
+
+/**
+ * Extracts one date out of a series. Make event single day event
+ * Critical situations:
+ * - when date is longer than one day, so we take difference between start and end
+ * @param [type] $originEvent
+ * @param [type] $d Which day to take (time will be ignored)
+ */
+function getOneEventOutOfSeries($originEventX, $d) {
+  if ($originEventX["repeat_id"] != 0){ //240217-JT: Damit nur die Serien-Termine das SplitDatum erhalten
+    $originEventX["repeat_id"] = 0;
+    $ds = new DateTime($originEventX["startdate"]);
+    $de = new DateTime($originEventX["enddate"]);
+    // Take date from $d and time from $ds
+    $originEventX["startdate"] = $d->format('Y-m-d') . " " . $ds->format('H:i');
+    $enddate = clone $d;
+    // Set Hours and Minutes from startdate
+    $enddate->setTime($ds->format('H'), $ds->format('i'), 0);
+    // Add difference from origin end to start date
+    $enddate->modify("+" . ($de->getTimestamp() - $ds->getTimestamp()) . " seconds");
+    $originEventX["enddate"] = $enddate->format('Y-m-d H:i');
+  }
+  return $originEventX;
 }
 
 
@@ -107,7 +155,8 @@ function findBookingInOriginEvent($booking, $originEvent) {
 }
 
 function makeBookingDiff($booking, $newBooking, $originEvent, $newEvent) {
-  if ($booking == null || $newBooking == null) return null;
+  if ($booking == null || $newBooking == null || $booking["status_id"] == 99) return null;
+  //echo "<script>console.log('makeBookingDiff',".json_encode($booking).",".json_encode($newBooking).",".json_encode($originEvent).",".json_encode($newEvent).");</script>";
   $ret = array ();
   foreach ($newBooking as $key=>$newEntry) {
     if ($key != "old_id" && $newEntry != $booking[$key]) {
@@ -133,15 +182,17 @@ function makeBookingDiff($booking, $newBooking, $originEvent, $newEvent) {
     }
   }
   if (churchcore_stringToDateDe($originEvent["startdate"]) != churchcore_stringToDateDe($newEvent["startdate"])) {
-    $ret["start.date"] = array ("old" => _shiftDate($originEvent["startdate"], $booking["minpre"], 'd.m.Y H:i'),
-                                "new" => _shiftDate($newEvent["startdate"], $booking["minpre"], 'd.m.Y H:i'));
+    $ret["start.date"] = array ("old" => _shiftDate($originEvent["startdate"], -$booking["minpre"], 'd.m.Y H:i'),
+                                "new" => _shiftDate($newEvent["startdate"], -$booking["minpre"], 'd.m.Y H:i'));
   }
   if (churchcore_stringToDateDe($originEvent["enddate"]) != churchcore_stringToDateDe($newEvent["enddate"])) {
-    $ret["end.date"] = array ("old" => _shiftDate($originEvent["enddate"], $booking["minpre"], 'd.m.Y H:i'),
-                                "new" => _shiftDate($newEvent["enddate"], $booking["minpre"], 'd.m.Y H:i'));
+    $ret["end.date"] = array ("old" => _shiftDate($originEvent["enddate"], $booking["minpost"], 'd.m.Y H:i'),
+                                "new" => _shiftDate($newEvent["enddate"], $booking["minpost"], 'd.m.Y H:i'));
   }
   return $ret;
 }
+
+
 
 /**
  *
@@ -182,7 +233,7 @@ function churchresource_createBooking($params, $sendEMails = true) {
 
   $exceptions = "";
   if (isset($params["exceptions"])) foreach ($params["exceptions"] as $exception) {
-    addException($booking->id, $exception["except_date_start"], $exception["except_date_end"], $user->id);
+    addBookingException($booking->id, $exception["except_date_start"], $exception["except_date_end"], $user->id);
     $exceptions .= churchcore_stringToDateDe($exception["except_date_start"], false) + " &nbsp;";
   }
   $additions = "";
@@ -374,7 +425,7 @@ function churchresource_updateBooking($params, $sendEMails = true) {
                                ":start" => $exc["except_date_start"],
                         ))->fetch();
         if (!$db) {
-          $id = addException($params["id"], $exc["except_date_start"], $exc["except_date_end"], $user->id);
+          $id = addBookingException($params["id"], $exc["except_date_start"], $exc["except_date_end"], $user->id);
           if (isset($exc["id"])) $res_exceptions[$exc["id"]] = $id;
           $days[] = $exc["except_date_start"];
         }
@@ -506,12 +557,14 @@ function churchresource_deleteResourcesFromChurchCal($params, $source=null) {
                   array (":cal_id" => $params["cal_id"]));
 
   foreach ($db as $b) {
-    cr_log("UPDATE BOOKING\n" . "Set status=99 from source " . $source, 3, $b->id);
-
-    db_update("cr_booking")
-      ->fields(array ("status_id" => CR_DELETED, "repeat_id" => 0))
-      ->condition("id", $b->id, "=")
-      ->execute();
+    //231029-JT: Anstatt auf 99 zu setzen direkt löschen, da Cal auch gelöscht ist
+    $param_res["id"] = $b->id;
+    churchresource_delBooking($param_res);    
+    //cr_log("UPDATE BOOKING\n" . "Set status=99 from source " . $source, 3, $b->id);
+    //db_update("cr_booking")
+    //  ->fields(array ("status_id" => CR_DELETED, "repeat_id" => 0))
+    //  ->condition("id", $b->id, "=")
+    //  ->execute();
   }
 }
 
@@ -546,9 +599,17 @@ function churchresource_operateResourcesFromChurchCal($params) {
       $save = copyTypicalDateFields($params);
       foreach ($params["bookings"][$booking->id] as $key=>$val) $save[$key] = $val;
       $save["cc_cal_id"] = $params["id"];
-
+      
       if (!isset($params["bookings"][$booking->id]["status_id"])) $save["status_id"] = $newbookingstatus;
-      else $save["status_id"] = $params["bookings"][$booking->id]["status_id"];
+      else {
+
+        if($params["bookings"][$booking->id]["status_id"]==CR_CANCELED){
+          $save["status_id"] = CR_DELETED;
+          //var_dump($params["bookings"][$booking->id]["status_id"]);
+        }
+        else
+          $save["status_id"] = $params["bookings"][$booking->id]["status_id"];
+       }
 
       $save["id"] = $booking->id;
       if (!empty($params["modified_pid"])) $save["person_id"] = $params["modified_pid"];
@@ -598,9 +659,11 @@ function churchresource_operateResourcesFromChurchCal($params) {
       $save["text"]       = $params["bezeichnung"];
       $save["startdate"]  = _shiftDate($save["startdate"], -$booking["minpre"]);
       $save["enddate"]    = _shiftDate($save["enddate"], $booking["minpost"]);
-
-      $arr = churchresource_createBooking($save, false);
-      $newIds[$oldbookingid] = $arr["id"];
+      // 231101-JT:durch Konflikte abgelehnte Einträge dürfen nicht gespeichert werden.
+      if($save["status_id"]!= CR_CANCELED){
+        $arr = churchresource_createBooking($save, false);
+        $newIds[$oldbookingid] = $arr["id"];
+      }
     }
   }
   return $newIds;
@@ -623,7 +686,7 @@ function churchresource_getLastLogId() {
  * @param string $date_end
  * @param int $pid
  */
-function addException($booking_id, $date_start, $date_end, $pid) {
+function addBookingException($booking_id, $date_start, $date_end, $pid) {
   $dt = new DateTime();
   $res = db_insert("cr_exception")
     ->fields(array(
@@ -775,6 +838,7 @@ function getBooking($id) {
  */
 function churchresource_delBooking($params) {
   $id = $params["id"];
+  $res = db_query("DELETE FROM {cr_log} where booking_id=" . $id);  //231029-JT: Neu, da die Logs auch nicht unnütz befüllt wird.
   $res = db_query("DELETE FROM {cr_exception} where booking_id=" . $id);
   $res = db_query("DELETE FROM {cr_addition} where booking_id=" . $id);
   $res = db_query("DELETE FROM {cr_booking} where id=" . $id);

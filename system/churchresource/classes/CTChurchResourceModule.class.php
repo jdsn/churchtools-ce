@@ -16,7 +16,7 @@ class CTChurchResourceModule extends CTAbstractModule {
     $res = array ();
     $res[1] = churchcore_getMasterDataEntry(1, "Ressource", "resources", "cr_resource", "resourcetype_id,sortkey,bezeichnung");
     $res[2] = churchcore_getMasterDataEntry(2, "Ressourcen-Typ", "resourceTypes", "cr_resourcetype");
-    $res[3] = churchcore_getMasterDataEntry(3, "Status", "status", "cr_status");
+    //$res[3] = churchcore_getMasterDataEntry(3, "Status", "status", "cr_status"); //240224-JT: Soll nur über Programmcode anpassbar sein!
     return $res;
   }
 

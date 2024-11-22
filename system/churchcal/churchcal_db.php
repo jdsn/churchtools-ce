@@ -1,6 +1,8 @@
 <?php
 
 include_once (CHURCHCORE . "/churchcore_db.php");
+include_once (CHURCHRESOURCE . '/churchresource.php'); //240418-JT: Wird benötigt
+include_once (CHURCHRESOURCE . '/churchresource_db.php'); //231029-JT: Wird für die Ressourcenlöschung benötigt
 
 /**
  * TODO: i would rename category to calendar for it beeing different calendars in churchcal, not categories
@@ -199,23 +201,22 @@ function churchcal_createEvent($params, $callCS=true, $withoutPerm = false) {
 
   // Do Notification (abo)
   $data = db_query("select * from {cc_calcategory} where id=:id", array(":id"=>$params["category_id"]))->fetch();
-  $txt = $user->vorname . " " . $user->name . " hat im Kalender ";
   $category = ""; //211101-JT: 
-  if ($data!=false){
-    $txt .= $data->bezeichnung;
-    $category = $data->bezeichnung; //211101-JT: 
-	}
+  $userVornameName = ""; 
+  if ($data!=false)
+   $category = $data->bezeichnung; //211101-JT: 
   else
-    $txt .= $params["category_id"];
-  $txt .= " einen neuen Termin angelegt:<br>";
+    $category = $params["category_id"];
+  $userVornameName = $user->vorname . " " . $user->name;
+  $txt = t('x.has.created.a.new.event.in.calendar',$userVornameName,$category);
+  $txt .= "<br>";
   $txt .= churchcore_CCEventData2String($params);
   ct_notify("category", $params["category_id"], $txt);
   // Inform creator when I am allowed and when it is not me!
   if ($callCS) {
-//    if (((getVar("informMe", "true") == "true"))
-//           || ((getVar("informCreator", "true") == "true")
-//               && !empty($params["modified_pid"]) && $params["modified_pid"]!=$user->id)) { 
-// 220107-JT:Anpassung der If-Clause, damit auch User-Abweichende Nachrichten heraus gehen
+      //if (((getVar("informMe", "true") == "true")) || ((getVar("informCreator", "true") == "true")
+      //   && !empty($params["modified_pid"]) && $params["modified_pid"]!=$user->id)) { 
+      //220107-JT:Anpassung der If-Clause, damit immer auch User-Abweichende Nachrichten heraus gehen
     if (((getVar("informMe", "true") == "true"))
            || (!empty($params["modified_pid"]) && $params["modified_pid"]!=$user->id)) {
       if (empty($params["modified_pid"])) $params["modified_pid"] = $user->id;
@@ -411,32 +412,32 @@ function churchcal_updateEvent($params, $callCS = true, $withoutPerm = false) {
   // Inform creator when I am allowed and when it is not me!
   
   //220107-JT:Anpassung der If-Clause, damit auch User-Abweichende Nachrichten heraus gehen
-//  if ($callCS && getVar("informCreator", "true")=="true" && $originEvent["modified_pid"]!=$user->id) {  
+  //  if ($callCS && getVar("informCreator", "true")=="true" && $originEvent["modified_pid"]!=$user->id) {  
   if ($callCS) {
-	if (getVar("informCreator", "true")=="true" && $originEvent["modified_pid"]!=$user->id) {
-		$data = (array) churchcal_getEventChangeImpact(array ("newEvent" => $params, "originEvent" => $originEvent, "pastEvent" => null));
-		if (!empty($data["bookings"]) || !empty($data["cal"])) {
-		  $data["new"]       = false;
-		  $data["caption"]   = $params["bezeichnung"];
-		  $data["category"] = $category;  //211101-JT: um auch die Kalenderbezeichnung zu haben
-		  $data["changer"] = $user->vorname . " " . $user->name ;  //211101-JT: um auch den Änderer zu haben  
-		  $data["startdate"] = churchcore_stringToDateDe($params["startdate"]);
-		  $data["eventUrl"]  = $base_url . "?q=churchcal&category_id="
-								. $params["category_id"] . "&id=" . $params["id"];
-		  $p = db_query("SELECT name, vorname, IF(spitzname, spitzname, vorname) AS nickname
-						  FROM {cdb_person}
-						  WHERE id=:id",
-						  array(":id" => $originEvent["modified_pid"]))
-						  ->fetch();
-		  $data["p"] = $p;
+    if (getVar("informCreator", "true")=="true" && $originEvent["modified_pid"]!=$user->id) {
+      $data = (array) churchcal_getEventChangeImpact(array ("newEvent" => $params, "originEvent" => $originEvent, "pastEvent" => null));
+      if (!empty($data["bookings"]) || !empty($data["cal"])) {
+        $data["new"]       = false;
+        $data["caption"]   = $params["bezeichnung"];
+        $data["category"] = $category;  //211101-JT: um auch die Kalenderbezeichnung zu haben
+        $data["changer"] = $user->vorname . " " . $user->name ;  //211101-JT: um auch den Änderer zu haben  
+        $data["startdate"] = churchcore_stringToDateDe($params["startdate"]);
+        $data["eventUrl"]  = $base_url . "?q=churchcal&category_id="
+                  . $params["category_id"] . "&id=" . $params["id"];
+        $p = db_query("SELECT name, vorname, IF(spitzname, spitzname, vorname) AS nickname
+                FROM {cdb_person}
+                WHERE id=:id",
+                array(":id" => $originEvent["modified_pid"]))
+                ->fetch();
+        $data["p"] = $p;
 
-		  // get populated template and send email
+        // get populated template and send email
 
-		  $lang = getUserLanguage($originEvent["modified_pid"]); //211108-JT:umgestellt auf originEvent
-		  $content = getTemplateContent('email/informCreator', 'churchcal', $data, null, $lang);
-		  churchcore_sendEMailToPersonIDs($originEvent["modified_pid"], "[" . getConf('site_name') . "] " . t2($lang, 'information.for.your.event'), $content, null, true);
-		}
-	}
+        $lang = getUserLanguage($originEvent["modified_pid"]); //211108-JT:umgestellt auf originEvent
+        $content = getTemplateContent('email/informCreator', 'churchcal', $data, null, $lang);
+        churchcore_sendEMailToPersonIDs($originEvent["modified_pid"], "[" . getConf('site_name') . "] " . t2($lang, 'information.for.your.event'), $content, null, true);
+      }
+    }
   }
 
   return array("cseventIds" => $newCSIds, "bookingIds" => $newBookingIds);
@@ -505,77 +506,36 @@ function churchcal_saveSplittedEvent($params) {
     $content = getTemplateContent('email/informCreator', 'churchcal', $data, null, $lang);
     churchcore_sendEMailToPersonIDs($originEvent["modified_pid"], "[" . getConf('site_name') . "] " . t2($lang, 'information.for.your.event'), $content, null, true);
   }
-
-
   return array("id" => $newEventId, "bookingIds" => $res["bookingIds"]);
 }
 
-/*
-* Get Event changes
-* Origin Event: Like it was before. PastEvent: New event for the past. NewEvent: NewEvent for splitDate
-* 1. Check from originEvent if this is in newEvent
-* 2a. If it is not in newEvent, if it is in pastEvent, everything fine. Nothing changed
-* 2b. If it is not in newEvent but not in pastEvent, then it was deleted!
-* 3. If is in newEvent, then diff the changes
-* 4. Check if newEvent is not in originEvent, then there is something new
-*/
-function churchcal_getCCEventChangeImpact($newEvent, $pastEvent, $originEvent) {
+
+function churchcal_getCCEventChangeImpact($newEvent, $originEvent, $pastEvent) {
   $changes = array ();
   $addCalChange = function (&$changes, $status, $startdate = null, $change = null) {
     $changes[] = array("status" => $status, "startdate" => $startdate->format("Y-m-d"), "changes" => $change);
   };
-
   $splitDate = new DateTime($newEvent["startdate"]);
-  // 1. Get all Dates for the origin Event
+  $originEventDate = new DateTime($originEvent["startdate"]);
   if ($originEvent != null) {
-    $ds = getAllDatesWithRepeats((object) $originEvent, 0, 9999, $splitDate);
-    if ($ds) foreach ($ds as $d) {
-      if (!dateInCCEvent($d, $newEvent)) { // 1. Date is not in newEvent
-        if (!dateInCCEvent($d, $pastEvent)) {
-          // 2b. Deleted! Now for each booking make change entry
-          $addCalChange($changes, "deleted", $d);
-        }
-      }
-      else { // 3. event is in newEvent, now check bookings!
-        $change = makeCCEventDiff(getOneEventOutOfSeries($originEvent, $d), getOneEventOutOfSeries($newEvent, $d));
-        if ($change != null) $addCalChange($changes, "updated", $d, $change);
-      }
-    }
+      $change = makeCCEventDiff($newEvent, $originEvent, $originEventDate);
+      if ($change != null) $addCalChange($changes, "updated", $originEventDate, $change);
   }
-  // Now do 4.
-  $ds = getAllDatesWithRepeats((object) $newEvent, 0, 9999, $splitDate);
-  if ($ds) foreach ($ds as $d) {
-    if (!dateInCCEvent($d, $originEvent)) {
-      $change = makeCCEventDiff(null, $newEvent, $d);
-      $addCalChange($changes, "new", $d, $change);
-    }
+  else {
+    $change = makeCCEventDiff($newEvent, null, $splitDate);
+    $addCalChange($changes, "new", $splitDate, $change);
+  }
+  if ($changes != null) {
+    $sortArray = array_column($changes,'startdate');
+    array_multisort($sortArray, SORT_ASC, $changes);
   }
   return $changes;
 }
 
-/**
- * Extracts one date out of a series. Make event single day event
- * Critical situations:
- * - when date is longer than one day, so we take difference between start and end
- * @param [type] $originEvent
- * @param [type] $d Which day to take (time will be ignored)
- */
-function getOneEventOutOfSeries($originEvent, $d) {
-  $originEvent["repeat_id"] = 0;
-  $ds = new DateTime($originEvent["startdate"]);
-  $de = new DateTime($originEvent["enddate"]);
-  // Take date from $d and time from $ds
-  $originEvent["startdate"] = $d->format('Y-m-d') . " " . $ds->format('H:i');
-  $enddate = clone $d;
-  // Set Hours and Minutes from startdate
-  $enddate->setTime($ds->format('H'), $ds->format('i'), 0);
-  // Add difference from origin end to start date
-  $enddate->modify("+" . ($de->getTimestamp() - $ds->getTimestamp()) . " seconds");
-  $originEvent["enddate"] = $enddate->format('Y-m-d H:i');
-  return $originEvent;
-}
 
-function makeCCEventDiff($originEvent, $newEvent) {
+
+function makeCCEventDiff($newEvent, $originEvent, $splitDate) {
+
   $ret = array ();
 
   $internFields = array();
@@ -597,10 +557,10 @@ function makeCCEventDiff($originEvent, $newEvent) {
   $internFields[] = "copychurchservice";
   $internFields[] = "newCSEventId";
   $internFields[] = "exceptionids";
-  $internFields[] = "exceptions";
-  $internFields[] = "additions";
+  //$internFields[] = "exceptions"; //230314-JT: Soll mit angezeigt werden
+  //$internFields[] = "additions"; //230314-JT: Soll mit angezeigt werden
   $internFields[] = "meetingRequest";
-
+  $internFields[] = "intern_yn"; //230314-JT: Soll nicht mehr gezeigt werden.
 
   // From CR
   $internFields[] = "cc_cal_id";
@@ -623,6 +583,13 @@ function makeCCEventDiff($originEvent, $newEvent) {
         $new = $newEntry;
         if ($key == "startdate") $k ="start.date";
         else if ($key == "enddate") $k = "end.date";
+        else if ($key == "category_id") {
+          if ($old!=null) {
+            $k = "category";
+            $old = churchcal_getCategory($old)->bezeichnung;
+            $new = churchcal_getCategory($new)->bezeichnung;
+          }
+        }
         else if ($key == "repeat_id") {
           $repeat_types = churchcore_getTableData("cc_repeat");
           $k = "repeat.type";
@@ -630,18 +597,60 @@ function makeCCEventDiff($originEvent, $newEvent) {
           $new = $repeat_types[$new]->bezeichnung;
         }
         else if ($key == "repeat_until") {
-          if ($old!=null) $old = substr($old, 0, 10);
-          $new = substr($old, 0, 10);
-          $k = "repeat.to";
+          if ($old!=null && $old!='0000-00-00 0:00' && $old!='1899-11-30 0:00') //240318-JT: Da im Feld irgend wo im Program Daten hinterlegt werden!
+            $old = substr(churchcore_stringToDateDe($old,false), 0, 10);
+          else $old=null;
+          if ($new!=null && $new!='0000-00-00 0:00' && $new!='1899-11-30 0:00'){
+            $new = substr(churchcore_stringToDateDe($new,false),0,10); //240225-JT: war auf $old eingestellt
+            $k = "repeat.to";
+          }
+          else $new=null;
+
         }
-        else if ($key == "modified_name") $k = "creator";
-        else if ($key == "category_id") {
-          $k = "category";
-          if ($old!=null) $old = churchcal_getCategory($old)->bezeichnung;
-          $new = churchcal_getCategory($new)->bezeichnung;
+        else if ($key == "additions") {
+          $old = "";
+          if (isset($originEvent["additions"])) {
+            foreach ($originEvent["additions"] as $additions) {
+              $old .= churchcore_stringToDateDe(substr($additions->add_date,0,10),false);
+              //$old .= churchcore_stringToDateDe(substr($additions["add_date"],0,10),false);
+              $old .= " | ";  //&nbsp;
+            }
+            $old = substr($old, 0, -3);
+          }
+          $new = "";
+          if (isset($newEvent["additions"])) {
+            foreach ($newEvent["additions"] as $additions) {
+              $new .= churchcore_stringToDateDe(substr($additions["add_date"],0,10),false);
+              $new .= " | ";  //&nbsp;
+            }
+            $new = substr($new, 0, -3);
+          }
+        }
+        else if ($key == "exceptions") {
+          $old = "";
+          if (isset($originEvent["exceptions"])) {
+            foreach ($originEvent["exceptions"] as $exceptions) {
+              $old .= churchcore_stringToDateDe(substr($exceptions->except_date_start,0,10),false);
+              //$old .= churchcore_stringToDateDe(substr($exceptions["except_date_start"],0,10),false);
+              $old .= " | ";  //&nbsp;
+            }
+            $old = substr($old, 0, -3);
+          }
+          $new = "";
+          if (isset($newEvent["exceptions"])) {
+            foreach ($newEvent["exceptions"] as $exceptions) {
+              $new .= churchcore_stringToDateDe(substr($exceptions["except_date_start"],0,10),false);
+              $new .= " | ";  //&nbsp;
+            }
+            $new = substr($new, 0, -3);
+          }
         }
         else if ($key == "notizen") $k = "more.information";
         else if ($key == "ort") $k = "note";
+        else if ($key == "modified_name") $k = "creator";
+        else if ($key == "modified_date") {
+          $k = "modified.date";
+        }
         else if ($key == "intern_yn") {
           $k = "only.intern.visible";
           if ($old!=null) {
@@ -649,10 +658,7 @@ function makeCCEventDiff($originEvent, $newEvent) {
           }
           if ($new==1) $new = t("yes"); else $new = t("no");
         }
-        else if ($key == "modified_date") {
-          $k = "modified.date";
-        }
-        if (strpos($key, "date") !== false || $key == "repeat_until") {
+        if (strpos($key, "date") !== false) {
            if ($old!=null && $old != "") $old = churchcore_stringToDateDe($old);
            if ($new != "") $new = churchcore_stringToDateDe($new);
         }
@@ -662,7 +668,59 @@ function makeCCEventDiff($originEvent, $newEvent) {
       }
     }
   }
+  // 240324-JT: Damit die Termine alle ausgegben werden.
+  if ($newEvent["repeat_id"]!='0') {
+    $_doE = "";
+    if ($originEvent != null) {
+      $doE = getAllDatesWithRepeats((object) $originEvent, 0, 0, $splitDate, 'all');
+      if ($doE) foreach ($doE as $key=>$o) {
+        $_doE .= churchcore_stringToDateDe(substr($o->format('Y-m-d'),0,10),false);
+        $_doE .= " | ";  //&nbsp;
+      }
+      $_doE = substr($_doE, 0, -3);
+    }
+    $_dnE = "";
+    $dnE = getAllDatesWithRepeats((object) $newEvent, 0, 0, $splitDate, 'all');
+    if ($dnE) foreach ($dnE as $key=>$n) {
+      $_dnE .= churchcore_stringToDateDe(substr($n->format('Y-m-d'),0,10),false);
+      $_dnE .= " | ";  //&nbsp;
+    }
+    $_dnE = substr($_dnE, 0, -3);
+
+    $k = "repeats.dates";
+    $ret[$k] = array ("old" => null, "new" => $_dnE);
+    
+    if ($_doE!=$_dnE && $_doE!="") {
+      $k = "repeat.dates.change";
+      $ret[$k] = array ("old" => $_doE, "new" => $_dnE);
+    }
+  }
+
+  //Array sortieren für die Ausgabe
+    $sortedKeys = array('name',
+    'category',
+    'start.date',
+    'end.date',
+    'repeat.type',
+    'repeat.to',
+    'additions',
+    'exceptions',
+    'repeats.dates',
+    'repeat.dates.change',
+    'more.information',
+    'note',
+    'creator',
+    'modified.date'
+    );
+    $ret = array_sub_sort($ret, $sortedKeys);
+
+    //echo "<script>console.log('getAllDatesWithRepeats',".json_encode($ret).");</script>";
   return $ret;
+}
+
+function array_sub_sort(array $values, array $keys){
+  $keys = array_flip($keys);
+  return array_merge(array_intersect_key($keys, $values), array_intersect_key($values, $keys));
 }
 
 function churchcal_getCategory($id) {
@@ -692,7 +750,7 @@ function dateInCCEvent($date, $event) {
  */
 function churchcal_getEventChangeImpact($params) {
   $res = new stdClass();
-
+  //echo "<script>console.log('churchcal_getEventChangeImpact_params',".json_encode($params).");</script>";
   // pastEvent and originEvent may be undefined
   $pastEvent = null;
   if (isset($params["pastEvent"])) $pastEvent = $params["pastEvent"];
@@ -700,7 +758,7 @@ function churchcal_getEventChangeImpact($params) {
   $originEvent = null;
   if (isset($params["originEvent"])) $originEvent = $params["originEvent"];
 
-  $res->cal = churchcal_getCCEventChangeImpact( $params["newEvent"], $pastEvent, $originEvent);
+  $res->cal = churchcal_getCCEventChangeImpact( $params["newEvent"], $originEvent, $pastEvent);
 
   // Get ChurchService impact
   if (churchcore_isModuleActivated("churchservice") && isset($params["newEvent"]["csevents"])) {
@@ -713,9 +771,7 @@ function churchcal_getEventChangeImpact($params) {
   if (churchcore_isModuleActivated("churchresource")) {
     // Get dependencies from CR
     include_once ('./' . CHURCHRESOURCE . '/churchresource_db.php');
-    $res->bookings = churchresource_getEventChangeImpact(
-                       $params["newEvent"], $pastEvent, $originEvent
-                     );
+    $res->bookings = churchresource_getEventChangeImpact($params["newEvent"], $originEvent, $pastEvent);
   }
   return $res;
 }
@@ -737,6 +793,8 @@ function churchcal_getAuthForAjax() {
     }
   }
   if (user_access("view", "churchservice"))                 $ret["view churchservice"] = true;
+  if (user_access("edit events", "churchservice"))          $ret["edit churchservice"] = true; //220501-JT
+
   if (user_access("view", "churchdb")) {
     $ret["view churchdb"] = true;
     if (user_access("view alldata", "churchdb"))            $ret["view alldata"] = true;
@@ -835,9 +893,10 @@ function churchcal_getCalPerCategory($params, $withIntern = null) {
           "resource_id" => $arr->booking_resource_id,
           "status_id" => $arr->booking_status_id,
           "location" => $arr->booking_location,
-          "note" => $arr->booking_note
-      );
-      unset($arr->booking_id); unset($arr->booking_startdate); unset($arr->booking_enddate);
+          "note" => $arr->booking_note   
+        );
+      //unset($arr->booking_id); 
+      unset($arr->booking_startdate); unset($arr->booking_enddate);
       unset($arr->booking_resource_id); unset($arr->booking_status_id);
       unset($arr->booking_location); unset($arr->booking_note);
     }
@@ -908,6 +967,34 @@ function churchcal_getCalPerCategory($params, $withIntern = null) {
       $data[$e->cal_id]->additions[$e->id]->with_repeat_yn = $e->with_repeat_yn;
     }
   }
+
+      //241031-JT: for bookingexceptions
+    /*
+      $bookingexceptions = churchcore_getTableData("cr_exception");
+      if ($bookingexceptions) foreach ($bookingexceptions as $e) {
+        // there may be exceptions without event
+        if (isset($data[$e->booking_id])) {
+          if (!isset($data[$e->booking_id]->bookingexceptions)) $data[$e->cal_id]->bookingexceptions = array();
+          $data[$e->booking_id]->bookingexceptions[$e->id] = new stdClass();
+          $data[$e->booking_id]->bookingexceptions[$e->id]->id = $e->id;
+          $data[$e->booking_id]->bookingexceptions[$e->id]->except_date_start = $e->except_date_start;
+          $data[$e->booking_id]->bookingexceptions[$e->id]->except_date_end = $e->except_date_end;
+        }
+      }
+    */
+    /*$bookingadditions = churchcore_getTableData("cr_addition");
+    if ($bookingadditions) foreach ($bookingadditions as $e) {
+      // there may be additions without event
+      if (isset($data[$e->booking_id])) {
+        if (!isset($data[$e->booking_id]->bookingadditions)) $data[$e->booking_id]->bookingadditions = array();
+        $data[$e->booking_id]->bookingadditions[$e->id] = new stdClass();
+        $data[$e->booking_id]->bookingadditions[$e->id]->id = $e->id;
+        $data[$e->booking_id]->bookingadditions[$e->id]->add_date = $e->add_date;
+        $data[$e->booking_id]->bookingadditions[$e->id]->with_repeat_yn = $e->with_repeat_yn;
+      }
+    }
+      */
+
   $ret = array ();
   foreach ($params["category_ids"] as $cat) {
     $ret[$cat] = array();
