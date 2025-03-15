@@ -821,7 +821,7 @@ WeekView.prototype.calcConflicts = function(new_b, resource_id, withoutEvent) {
     });
   }, null, null, "churchresource");  
   var t=this;
-  console.log("calcConflicts_t", t);
+  //console.log("calcConflicts_t", t);
   // Put txt in objects, so that no repeat conflicts will be shown through
   // Dates with conflicts over more days
   var rows = new Object();
@@ -831,7 +831,7 @@ WeekView.prototype.calcConflicts = function(new_b, resource_id, withoutEvent) {
       var e = new Date(ds.enddate.getTime()); e.addDays(1); // Add 1 day of full day dates
       each(t.getIndexedBookings(ds.startdate, e), function(i,conflict) {
         var booking=allBookings[conflict.id];
-        console.log("booking",booking); //Zur Infoausgabe!
+        //console.log("booking",booking); //Zur Infoausgabe!
         //console.log("resource_id", resource_id); //Zur Infoausgabe!
         //console.log("withoutEvent", withoutEvent); //Zur Infoausgabe!
 

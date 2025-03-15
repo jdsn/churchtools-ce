@@ -7,7 +7,7 @@
 function confirmImpactOfEventChange(data, func) {
   var rows = new Array();
   var showConfirm = false;
-  console.log("confirmImpactOfEventChange", data);
+  //console.log("confirmImpactOfEventChange", data);
   if (data.hint!=null) {
     rows.push('<p>' + data.hint);
     showConfirm = true;
@@ -60,18 +60,15 @@ function confirmImpactOfEventChange(data, func) {
               var fields = new Array();
               each(b.changes, function(j, c) {
                 showConfirm = true;
-                //console.log("c",c);
-                //if ((j == 'status') || (b.booking.conflicts != null)) {
                 if ((j == 'status')) {
-                  fields.push('<b><span >'+_(j) + ': ' + c["new"] + '</span></b>');
+                  fields.push('<b><span >'+_(j) + ': </span>');
+                  fields.push('<span class="red" style="color: red;">' + c["new"] + '</span></b>');
                   if (c["old"] != null) fields.push(' <b><span class="old">' + c["old"] + '</span></b><br>') 
-                  else fields.push('<br>');
+                  else fields.push('<br>');                
                 }
-                //else if (j == 'conflicts') fields.push('<ul><b><span style="color:red">'+_(j) + ': ' + $n +'</span></b></ul>');
-                else if (j == 'conflicts') fields.push('<span class="conflicts"><ul><b>'+_(j) + ': ' + c["new"] +'</b></ul></span>');
+                else if (j == 'conflicts') fields.push('<span class="conflicts"><ul><b>'+_(j) + ': ' + c +'</b></ul></span>');
                 else if (c["old"] == null) fields.push(_(j) + ': ' + c["new"] + '<br>'); //240217-JT: bei neuer Ressurce wird nun auch das Begin/Ende-Datum mit gezeigt.
                 else fields.push(_(j) + ': ' + c["new"] + ' <span class="old">' + c["old"] + '</span><br>');
-                //if (b.booking.conflicts != '') fields.push('<ul><b><span style="color:red">'+_(j) + ": " + c["new"]+'</span></b></ul>');
               });
               rows_cr.push(fields.join(""));
               rows_cr.push('<br>');
@@ -92,7 +89,7 @@ function confirmImpactOfEventChange(data, func) {
   // Render impact of services
   if (churchcore_countObjectElements(data.services)>0) {
     showConfirm=true;
-    console.log("churchcore_countObjectElements",data.services);
+    //console.log("churchcore_countObjectElements",data.services);
     rows.push('<h4>'+ _("impact.on.x", masterData.churchservice_name)+'</h4>');
     rows.push('<ul>');
     each(data.services, function(k,a) {
@@ -231,7 +228,7 @@ CCEvent.prototype.addException = function (date, deleteCS) {
 //240907-JT: Übernahme aus cr_weekview.js
 CCEvent.prototype.addBookingsException = function(date, booking) {
   var t = this;
-    console.log("Events_addBookingException",date, booking);
+    //console.log("Events_addBookingException",date, booking);
     if (t.exceptions==null) t.exceptions=new Object();
     else if (t.exceptions instanceof Array) {
       // Change array to object, for adding -1 etc.
@@ -251,7 +248,7 @@ CCEvent.prototype.addBookingsException = function(date, booking) {
 /*
 CCEvent.prototype.addBookingsException = function(booking, date) {
 
-  console.log("Events_addBookingException",date);
+  //console.log("Events_addBookingException",date);
   if (booking.exceptions==null) booking.exceptions=new Object();
   else if (booking.exceptions instanceof Array) {
     // Change array to object, for adding -1 etc.
@@ -410,7 +407,7 @@ CCEvent.prototype.doSplit = function (splitDate, untilEnd, func) {
       delete newEvent.repeat_until;
       delete newEvent.exceptions;
       delete newEvent.additions;
-      console.log('doSplit',newEvent,pastEvent);
+      //console.log('doSplit',newEvent,pastEvent);
       func(newEvent, pastEvent);
     }
     else {  // Split until end
@@ -425,7 +422,7 @@ CCEvent.prototype.doSplit = function (splitDate, untilEnd, func) {
         d.addDays(-1);
         pastEvent.repeat_until = d;
         deleteNewerExceptionsAndAdditions(pastEvent, splitDate, true);
-        console.log('doSplitMoreDays',newEvent,pastEvent);
+        //console.log('doSplitMoreDays',newEvent,pastEvent);
         func(newEvent, pastEvent);
       }
     }
@@ -599,7 +596,7 @@ CCEvent.prototype.prooveEventChangeImpact = function (newEvent, pastEvent, split
   o.originEvent = t;
   o.splitDate = splitDate;
   o.untilEnd_yn = (untilEnd ? 1 : 0);
-  console.log("getEventChangeImpact", o); 
+  //console.log("getEventChangeImpact", o); 
   
   churchInterface.jsendWrite(o, function(ok, data) {
     if (!ok) {

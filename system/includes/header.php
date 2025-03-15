@@ -76,12 +76,11 @@
     <div class="btn-group pull-right">
 
       <?php if (user_access("administer persons", "churchcore")): ?>
-
         <a href="#" id="simulate_person" title="<?=t("simulate.user")?>"><img src="<?=CHURCHCORE?>/images/person_simulate.png" style="max-width:16px;margin-right: 10px;"/></a>
-        <a href="#" id="email_admin" title="<?=t("write.email.to.admin")?>"><img src="<?=CHURCHCORE?>/images/email.png" style="max-width:16px;margin-right: 10px;"/></a>
-        <a href="#" id="language_selector" title="<?=t("please.select.your.language")?>"><img src="<?=CHURCHCORE?>/images/flag_<?=$lang?>.png" style="max-width:16px;margin-right: 10px;"/></a>
       <?php endif; ?>
 
+      <a href="#" id="email_admin" title="<?=t("write.email.to.admin")?>"><img src="<?=CHURCHCORE?>/images/email.png" style="max-width:16px;margin-right: 10px;"/></a>
+      <a href="#" id="language_selector" title="<?=t("please.select.your.language")?>"><img src="<?=CHURCHCORE?>/images/flag_<?=$lang?>.png" style="max-width:16px;margin-right: 10px;"/></a>
 
       <?php if ($simulate) :?><a class="btn" href="?q=simulate&link=<?= $q ?>"><?= t('exit.simulation') ?></a><?php endif; ?>
 
@@ -171,7 +170,7 @@
 
     <div class="container-fluid" id="page">
     <?php if (getConf("cronjob_delay") > 0): ?>
-      <img width="0" height="0" src="?q=cron&standby=true" />
+      <img alt="" width="0" height="0" src="?q=cron&standby=true" />
     <?php endif; ?>
   <?php else: ?>
       <body style="background:none">

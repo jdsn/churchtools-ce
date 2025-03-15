@@ -4,7 +4,7 @@
  */
 // To prevent Browser caching old versions of JS and CSS Files 
 // Und für PNG-Bilder unter churchcore/churchforms.js die Neuerungen hochzählen
-define('JS_VERSION',     '25722');
+define('JS_VERSION',     '26000');
 
 //TODO: next two maybe not needed?
 define('SITES',          'sites');
@@ -33,7 +33,7 @@ define('BR',        "<br/>" . NL); //html new line
 
 define('DEFAULT_LANGUAGE', 'de'); // When user not have language selected
 
-define('PHP_QPRINT_MAXL', 75);
+define('PHP_QPRINT_MAXL', 50); // Wie lang daf die Mail-Überschrift in der Übertragung sein. Meist 75, aber hier sicherheitshalber heruntergesetzt.
 define('MAX_MAILS', 10);
 
 // speaking constants

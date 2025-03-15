@@ -139,3 +139,25 @@ function YearCalendar(element, options, eventSources) {
     },10);
   }
 }
+
+
+/*
+//https://fullcalendar.io/docs/multimonth-grid
+
+$.fn.yearCalendar = function(options) {
+
+	document.addEventListener('DOMContentLoaded', function() {
+	  var calendarEl = document.getElementById('calendar');
+
+	  var calendar = new FullCalendar.Calendar(calendarEl, {
+		timeZone: 'UTC',
+		initialView: 'multiMonthYear',
+		editable: true,
+		events: 
+		//events: 'https://fullcalendar.io/api/demo-feeds/events.json'
+	  });
+
+	  calendar.render();
+	});
+}
+*/

@@ -1810,6 +1810,7 @@ function run_db_updates($db_version) {
       ) ENGINE=MyISAM DEFAULT CHARSET=utf8;");
 
       set_version("2.48");
+
     case "2.48":
       db_query("ALTER TABLE {cs_event_fact} CHANGE value value VARCHAR( 11 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL");
       db_query("ALTER TABLE {cs_song_arrangement} CHANGE  note  note text");
@@ -1968,6 +1969,296 @@ function run_db_updates($db_version) {
     }
     set_version("2.58");
 
+  case '2.58':
+    //Info: Tabelle cc_auth wird nicht mehr genutzt, sondern über das Programm ermittelt. Siehe function $module."_getAuth" und function getAuthTable() 
+    //ab hier sind die Anpassungen nicht mehr aus der Community entstanden
+	
+    db_query("DROP TABLE IF EXISTS {cdb_zuabdurch}");
+    db_query("CREATE TABLE IF NOT EXISTS {cdb_zuabdurch} (
+      id int(11) NOT NULL,
+      bezeichnung varchar(30) NOT NULL,
+      sortkey int(11) NOT NULL DEFAULT 0,
+      PRIMARY KEY (id) USING BTREE,
+      UNIQUE KEY ZuAbDurch (bezeichnung) USING BTREE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+    
+    db_query("INSERT INTO {cdb_zuabdurch} (id, bezeichnung, sortkey) VALUES
+      (0, '', 0),
+      (1, 'ungü', 16),
+      (2, 'unbekannt', 1),
+      (3, 'Neubekehrt', 3),
+      (4, 'Kinder von uns', 4),
+      (5, 'andere FeG', 5),
+      (6, 'acKrs', 6),
+      (7, 'ev. LK', 7),
+      (8, 'rk. LK', 8),
+      (9, 'EFG', 9),
+      (10, 'EmK', 10),
+      (11, 'PfG', 11),
+      (12, 'Brdg', 12),
+      (13, 'Skt', 13),
+      (14, 'and', 14),
+      (15, 'ohne', 15)
+        ");
+    
+    db_query("DROP TABLE IF EXISTS {cdb_austrittsgrund}");
+    db_query("CREATE TABLE IF NOT EXISTS {cdb_austrittsgrund} (
+      id int(11) NOT NULL,
+      bezeichnung varchar(30) NOT NULL,
+      sortkey int(11) NOT NULL DEFAULT 0,
+      PRIMARY KEY (`id`)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+  
+    db_query("INSERT INTO {cdb_austrittsgrund} (id, bezeichnung, sortkey) VALUES
+      (0, '', 0),
+      (1, 'ungü', 1),
+      (2, 'Wohnortwechsel', 3),
+      (3, 'Ausschluss', 4),
+      (4, 'Ende der Mitgliedschaft', 5),
+      (5, 'Streichung', 6),
+      (6, 'Tod', 7),
+      (7, 'Überweisung', 2),
+      (8, 'Sonstiges', 8)
+        ");	
+    
+    db_query("DROP TABLE IF EXISTS {cdb_keyYN}");
+    db_query("CREATE TABLE IF NOT EXISTS {cdb_keyYN} (
+      id int(11) NOT NULL,
+      bezeichnung varchar(2) NOT NULL,
+      sortkey int(1) DEFAULT NULL,
+      UNIQUE KEY id (id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+    
+    db_query("INSERT INTO {cdb_keyYN} (id, bezeichnung, sortkey) VALUES
+      (0, '', 0),
+      (1, 'Ja', 1)
+      ");	
+
+    db_query("ALTER TABLE {cdb_gruppe} CHANGE notiz notiz VARCHAR( 16250 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL");
+    db_query("ALTER TABLE {cdb_gruppe} CHANGE zielgruppe zielgruppe VARCHAR( 100 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL");
+ 
+    
+    db_query("ALTER TABLE {cdb_person} ADD COLUMN IF NOT EXISTS sortiername varchar( 50 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER spitzname");
+    db_query("ALTER TABLE {cdb_person} ADD COLUMN IF NOT EXISTS firma VARCHAR( 255 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER titel");
+    db_query("ALTER TABLE {cdb_person} ADD COLUMN IF NOT EXISTS position VARCHAR( 255 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER firma");	
+    db_query("ALTER TABLE {cdb_person} ADD COLUMN IF NOT EXISTS pers_ext_db_id int( 11 ) NOT NULL COMMENT 'externe_DB_Anbindung' AFTER aenderunguser");
+      
+    db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE beruf beruf VARCHAR(100) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL");   
+
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS gestorbendatum date DEFAULT NULL AFTER geburtsort");
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS trauungsdatum date DEFAULT NULL AFTER hochzeitsdatum");
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS trauungdurch varchar( 50 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER trauungsdatum");
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS trauungtext varchar( 50 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER trauungdurch");
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS trauungvorort_yn int( 1 ) DEFAULT NULL AFTER trauungtext");
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS doppelmitglied_yn tinyint( 1 ) DEFAULT NULL AFTER zugehoerig");
+    
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS zugangdurch_id int( 11 ) DEFAULT NULL AFTER eintrittsdatum");
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS ueberwiesenvon varchar( 30 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER zugangdurch_id");
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS zugangsvers varchar( 50 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER ueberwiesenvon");
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS zugangsbemerkung VARCHAR( 255 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER zugangsvers");
+    
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS austrittsgrund_id int( 11 ) DEFAULT NULL AFTER austrittsdatum");
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS ueberwiesennach varchar( 30 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER austrittsgrund_id");
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS abgangsbemerkung VARCHAR( 255 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER ueberwiesennach");
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS gtpersbibelwort varchar( 50 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER getauftdurch");
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS kindertaufe_yn tinyint( 1 ) DEFAULT NULL AFTER gtpersbibelwort");
+  
+    db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE imageurl imageurl VARCHAR( 250 ) CHARACTER SET utf8 COLLATE utf8_general_ci DEFAULT NULL");
+
+    // Das Feld aenderunguser ist mit Zeichen (20 Zeichen) eingestellt. Da das Feld bei Änderungen vom Feld cmsuserid (50) übertragen wird, müssen diese gleiche länge haben!
+    db_query("ALTER TABLE {cdb_person} CHANGE aenderunguser aenderunguser VARCHAR( 50 ) CHARACTER SET utf8 COLLATE utf8_general_ci NULL DEFAULT NULL");
+    db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE aenderunguser aenderunguser VARCHAR( 50 ) CHARACTER SET utf8 COLLATE utf8_general_ci NULL DEFAULT NULL");
+    db_query("ALTER TABLE {cdb_gemeindeperson_gruppe} CHANGE aenderunguser aenderunguser VARCHAR( 50 ) CHARACTER SET utf8 COLLATE utf8_general_ci NULL DEFAULT NULL");
+    db_query("ALTER TABLE {cdb_gemeindeperson_gruppe_archive} CHANGE aenderunguser aenderunguser VARCHAR( 50 ) CHARACTER SET utf8 COLLATE utf8_general_ci NULL DEFAULT NULL");	
+
+    //Datumswerte von datetime auf date umstellen!
+    db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE geburtsdatum geburtsdatum DATE DEFAULT NULL");
+    db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE hochzeitsdatum hochzeitsdatum DATE DEFAULT NULL");
+    db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE erstkontakt erstkontakt DATE DEFAULT NULL");
+    db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE zugehoerig zugehoerig DATE DEFAULT NULL");
+    db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE eintrittsdatum eintrittsdatum DATE DEFAULT NULL");
+    db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE austrittsdatum austrittsdatum DATE DEFAULT NULL");
+    db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE taufdatum taufdatum DATE DEFAULT NULL");
+  
+    //Das Feld "Nationalität" in der "cdb_gemeindeperson" ist überflüssig, da es mit Version 2.17 das Feld "nationalitaet_id" gibt.
+    db_query("ALTER TABLE {cdb_gemeindeperson} DROP COLUMN IF EXISTS nationalitaet");    
+    db_query("ALTER TABLE {cdb_gemeindeperson} DROP COLUMN IF EXISTS austrittsgrund");  
+
+	  //Nur kurzfristig, da ich das gelöscht hatte
+	  db_query("DELETE FROM {cdb_feld} where db_spalte='zugehoerig'");  
+    db_query("INSERT INTO {cdb_feld} VALUES (NULL, 3, 3, 'zugehoerig', NULL, 1, 0, 'Zugeh&ouml;rig', 'Zugeh&ouml;rig', '<br/>', 'admingroups', 0, 3, 0)");
+ 
+    db_query("DELETE FROM {cdb_feld} where id='-1'");
+    db_query("DELETE FROM {cdb_feld} where db_spalte='fu_nachfolge_gruppenteilnehmerstatus_id'");
+    db_query("DELETE FROM {cdb_feld} where db_spalte='gtpersbibelwort'");
+    db_query("DELETE FROM {cdb_feld} where db_spalte='kindertaufe_yn'");	  
+    db_query("DELETE FROM {cdb_feld} where db_spalte='trauungsdatum'");
+    db_query("DELETE FROM {cdb_feld} where db_spalte='trauungdurch'");
+    db_query("DELETE FROM {cdb_feld} where db_spalte='trauungtext'");
+    db_query("DELETE FROM {cdb_feld} where db_spalte='trauungvorort_yn'");
+    db_query("DELETE FROM {cdb_feld} where db_spalte='gestorbendatum'");
+    db_query("DELETE FROM {cdb_feld} where db_spalte='zugangdurch_id'");
+    db_query("DELETE FROM {cdb_feld} where db_spalte='austrittsgrund_id'");
+    db_query("DELETE FROM {cdb_feld} where db_spalte='zugangsbemerkung'");
+    db_query("DELETE FROM {cdb_feld} where db_spalte='abgangsbemerkung'");
+    db_query("DELETE FROM {cdb_feld} where db_spalte='doppelmitglied_yn'");
+    db_query("DELETE FROM {cdb_feld} where db_spalte='imageurl'");
+    db_query("DELETE FROM {cdb_feld} where db_spalte='sortiername'");
+    db_query("DELETE FROM {cdb_feld} where db_spalte='zugangsvers'");
+    db_query("DELETE FROM {cdb_feld} where db_spalte='firma'");
+    db_query("DELETE FROM {cdb_feld} where db_spalte='position'");  
+    db_query("INSERT INTO {cdb_feld} VALUES (NULL, 4, 2, 'fu_nachfolge_gruppenteilnehmerstatus_id', 'groupMemberTypes', 1, 0, 'Followup-Nachfolger-Teilnehmerstatus', 'Followup-Nachfolger-Teilnehmerstatus', '<br/>', 'admingroups', 11, 5, 0)");
+    db_query("INSERT INTO {cdb_feld} VALUES (NULL, 2, 1, 'gtpersbibelwort', NULL, 1, 0, 'Gt.-Pers. Bibelwort', 'Gt.-Bibelwort', '<br/>', 'viewalldetails', 50, 15, 0)");
+    db_query("INSERT INTO {cdb_feld} VALUES (NULL, 2, 4, 'kindertaufe_yn', NULL, 1, 0, 'Als Kind getauft?', 'Kindertaufe', '<br/>', 'viewalldetails', 4, 18, 0)");
+    db_query("INSERT INTO {cdb_feld} VALUES (NULL, 2, 3, 'trauungsdatum', NULL, 1, 0, 'Trauungstag', 'Trauungstag', '<br/>', 'viewalldetails', 0, 8, 0)");
+    db_query("INSERT INTO {cdb_feld} VALUES (NULL, 2, 1, 'trauungdurch', NULL, 1, 0, 'Getraut durch', 'Getraut durch', '<br/><br/>', 'viewalldetails', 50, 12, 0)");
+    db_query("INSERT INTO {cdb_feld} VALUES (NULL, 2, 3, 'hochzeitsdatum', NULL, 1, 0, 'Hochzeitstag (Standesamt)', 'Hochzeitstag', '<br/>', 'viewalldetails', 0, 7, 0)");
+    db_query("INSERT INTO {cdb_feld} VALUES (NULL, 2, 1, 'trauungtext', NULL, 1, 0, 'Trauungstext', 'Trauungstext', '<br/>', 'viewalldetails', 50, 9, 0)");
+    db_query("INSERT INTO {cdb_feld} VALUES (NULL, 2, 4, 'trauungvorort_yn', NULL, 1, 0, 'Trauung vor Ort', 'Trauung vor Ort', '<br/>', 'viewalldetails', 1, 11, 0)");
+    db_query("INSERT INTO {cdb_feld} VALUES (NULL, 3, 3, 'gestorbendatum', NULL, 1, 0, 'Gestorben am', 'Gestorben am', '<br/>', 'viewalldetails||admin', 0, 3, 0)");
+    db_query("INSERT INTO {cdb_feld} VALUES (NULL, 3, 2, 'zugangdurch_id', 'zuabdurch', 1, 0, 'Zugang von', 'Zugang von', '<br/>', 'viewalldetails', 11, 7, 0)");
+    db_query("INSERT INTO {cdb_feld} VALUES (NULL, 3, 2, 'austrittsgrund_id', 'austrittsgrund', 1, 0, 'Abgangsgrund', 'Abgangsgrund', '<br/>', 'viewalldetails', 11, 12, 0)");
+    db_query("INSERT INTO {cdb_feld} VALUES (NULL, 3, 1, 'zugangsbemerkung', NULL, 1, 0, 'Zugangsbemerkung', 'Zugangsbemerkung', '<br/><br/>', 'viewalldetails', 255, 10, 0)");
+    db_query("INSERT INTO {cdb_feld} VALUES (NULL, 3, 1, 'abgangsbemerkung', NULL, 1, 0, 'Abgangsbemerkung', 'Abgangsbemerkung', '<br/>', 'viewalldetails', 255, 14, 0)");
+    db_query("INSERT INTO {cdb_feld} VALUES (NULL, 3, 2, 'doppelmitglied_yn', 'keyYN', 1, 0, 'Doppelmitgliedschaft', 'Doppelmitgliedschaft', '<br/>', 'viewalldetails', 0, 5, 0)");
+    db_query("INSERT INTO {cdb_feld} VALUES (NULL, 2, 1, 'imageurl', NULL, 1, 0, 'Image-URL', 'Image-URL', '<br/>', 'admin', 50, 20, 0)");
+    db_query("INSERT INTO {cdb_feld} VALUES (NULL, 1, 1, 'sortiername', NULL, 1, 0, 'SortierName', 'SortierName', '<br/>', 'viewalldetails', 50, 8, 0)");
+    db_query("INSERT INTO {cdb_feld} VALUES (NULL, 3, 1, 'zugangsvers', NULL, 1, 0, 'Zugangs-Bibelwort', 'Zugangs-Bibelwort', '<br/>', 'viewalldetails', 50, 7, 0)");
+    db_query("INSERT INTO {cdb_feld} VALUES (NULL, 1, 1, 'firma', NULL, 1, 0, 'Firma', 'Firma', '<br/>', 'viewalldetails', 255, 1, 0)");
+    db_query("INSERT INTO {cdb_feld} VALUES (NULL, 1, 1, 'position', NULL, 1, 0, 'Position', 'Position', '<br/><br/>', 'viewalldetails', 255, 2, 0)");
+
+    
+    db_query("UPDATE {cdb_feld} set feldkategorie_id=3 where db_spalte in ('erstkontakt', 'zugehoerig', 'eintrittsdatum', 'ueberwiesenvon', 'austrittsdatum', 'ueberwiesennach')");	
+    db_query("UPDATE {cdb_feld} set inneuerstellen_yn=1 where db_spalte in ('geschlecht_no', 'telefonprivat', 'telefonhandy', 'geburtsdatum')");
+    db_query("UPDATE {cdb_feld} set inneuerstellen_yn=0 where db_spalte in ('email')");
+
+    db_query("UPDATE {cdb_feld} SET langtext='Hochzeitstag (Standesamt)' WHERE db_spalte='hochzeitsdatum'");
+    db_query("UPDATE {cdb_feld} SET langtext='Mitgliedsabgang am' WHERE db_spalte='austrittsdatum'");
+    db_query("UPDATE {cdb_feld} SET kurztext='Mitgliedsabgang am' WHERE db_spalte='austrittsdatum'");
+    db_query("UPDATE {cdb_feld} SET langtext='Glaubenstaufe-Datum' WHERE db_spalte='taufdatum'");
+    db_query("UPDATE {cdb_feld} SET kurztext='Glaubenstaufe-Datum' WHERE db_spalte='taufdatum'");
+    db_query("UPDATE {cdb_feld} SET langtext='Glaubenstaufe-Ort' WHERE db_spalte='taufort'");
+    db_query("UPDATE {cdb_feld} SET kurztext='Glaubenstaufe-Ort' WHERE db_spalte='taufort'");
+    db_query("UPDATE {cdb_feld} SET langtext='Gt.-Getauft durch' WHERE db_spalte='getauftdurch'");
+    db_query("UPDATE {cdb_feld} SET kurztext='Gt.-Getauft durch' WHERE db_spalte='getauftdurch'");
+    
+    db_query("UPDATE {cdb_feld} set zeilenende='<br/><br/>' where db_spalte in ('familienstand_no', 'erstkontakt', 'status_id')");	
+    db_query("UPDATE {cdb_feld} set zeilenende='<br/>' where db_spalte in ('hochzeitsdatum', 'ueberwiesennach')");	
+
+    db_query("UPDATE {cdb_feld} set autorisierung='viewaddress||viewalldetails||leader||changeownaddress' where db_spalte in ('strasse', 'zusatz')");	
+    db_query("UPDATE {cdb_feld} set autorisierung='viewalldetails||changeownaddress' where db_spalte in ('cmsuserid', 'beruf')");	
+    db_query("UPDATE {cdb_feld} set autorisierung='viewalldetails||leader' where db_spalte in ('geburtsdatum')");	
+    db_query("UPDATE {cdb_feld} set autorisierung='admingroups||superleader' where db_spalte in ('followup_typ_id', 'fu_nachfolge_typ_id', 'fu_nachfolge_objekt_id', 'versteckt_yn')");	
+    db_query("UPDATE {cdb_feld} set autorisierung='admingroups||superleader' where db_spalte in ('treffen_yn', 'oeffentlich_yn', 'mail_an_leiter_yn', 'fu_nachfolge_gruppenteilnehmerstatus_id')");	
+
+    db_query("UPDATE {cdb_feld} set autorisierung='viewalldetails' where db_spalte in ('geburtsname', 'geburtsort', 'nationalitaet_id', 'familienstand_no', 'hochzeitsdatum', 'erstkontakt')");	
+    db_query("UPDATE {cdb_feld} set autorisierung='viewalldetails' where db_spalte in ('eintrittsdatum', 'ueberwiesenvon', 'austrittsdatum', 'ueberwiesennach', 'taufdatum', 'taufort', 'getauftdurch')");	
+
+    db_query("UPDATE {cdb_feld} set laenge='100' WHERE db_spalte='bezeichnung'");
+    db_query("UPDATE {cdb_feld} set laenge='50' WHERE db_spalte='optigem_nr'");
+    db_query("UPDATE {cdb_feld} set laenge='16250' WHERE db_spalte='notiz'");
+
+    //Damit die Sortierung und Anzeige besser strukturiert ist.
+    //feldkategorie_id=1
+    db_query("UPDATE {cdb_feld} set sortkey=1 where db_spalte='firma'");
+    db_query("UPDATE {cdb_feld} set sortkey=2 where db_spalte='position'");
+    db_query("UPDATE {cdb_feld} set sortkey=3 where db_spalte='titel'");
+    db_query("UPDATE {cdb_feld} set sortkey=4 where db_spalte='vorname'");
+    db_query("UPDATE {cdb_feld} set sortkey=5 where db_spalte='spitzname'");
+    db_query("UPDATE {cdb_feld} set sortkey=6 where db_spalte='name'");
+    db_query("UPDATE {cdb_feld} set sortkey=7 where db_spalte='sortiername'");
+    db_query("UPDATE {cdb_feld} set sortkey=8 where db_spalte='strasse'");
+    db_query("UPDATE {cdb_feld} set sortkey=9 where db_spalte='zusatz'");
+    db_query("UPDATE {cdb_feld} set sortkey=10 where db_spalte='plz'");
+    db_query("UPDATE {cdb_feld} set sortkey=11 where db_spalte='ort'");
+    db_query("UPDATE {cdb_feld} set sortkey=12 where db_spalte='land'");
+    db_query("UPDATE {cdb_feld} set sortkey=13 where db_spalte='geschlecht_no'");
+    db_query("UPDATE {cdb_feld} set sortkey=14 where db_spalte='telefonprivat'");
+    db_query("UPDATE {cdb_feld} set sortkey=15 where db_spalte='telefongeschaeftlich'");
+    db_query("UPDATE {cdb_feld} set sortkey=16 where db_spalte='telefonhandy'");
+    db_query("UPDATE {cdb_feld} set sortkey=17 where db_spalte='fax'");
+    db_query("UPDATE {cdb_feld} set sortkey=18 where db_spalte='email'");
+    db_query("UPDATE {cdb_feld} set sortkey=19 where db_spalte='cmsuserid'");
+    db_query("UPDATE {cdb_feld} set sortkey=20 where db_spalte='optigem_nr'");
+    //feldkategorie_id=2
+    db_query("UPDATE {cdb_feld} set sortkey=1 where db_spalte='geburtsdatum'");
+    db_query("UPDATE {cdb_feld} set sortkey=2 where db_spalte='geburtsname'");
+    db_query("UPDATE {cdb_feld} set sortkey=3 where db_spalte='geburtsort'");
+    db_query("UPDATE {cdb_feld} set sortkey=4 where db_spalte='beruf'");
+    db_query("UPDATE {cdb_feld} set sortkey=5 where db_spalte='nationalitaet_id'");
+    db_query("UPDATE {cdb_feld} set sortkey=6 where db_spalte='familienstand_no'");
+    db_query("UPDATE {cdb_feld} set sortkey=7 where db_spalte='hochzeitsdatum'");
+    db_query("UPDATE {cdb_feld} set sortkey=8 where db_spalte='trauungsdatum'");
+    db_query("UPDATE {cdb_feld} set sortkey=9 where db_spalte='trauungtext'");
+    db_query("UPDATE {cdb_feld} set sortkey=11 where db_spalte='trauungvorort_yn'");
+    db_query("UPDATE {cdb_feld} set sortkey=12 where db_spalte='trauungdurch'");	
+    db_query("UPDATE {cdb_feld} set sortkey=14 where db_spalte='taufdatum'");
+    db_query("UPDATE {cdb_feld} set sortkey=15 where db_spalte='gtpersbibelwort'");	
+    db_query("UPDATE {cdb_feld} set sortkey=16 where db_spalte='taufort'");
+    db_query("UPDATE {cdb_feld} set sortkey=17 where db_spalte='getauftdurch'");
+    db_query("UPDATE {cdb_feld} set sortkey=18 where db_spalte='kindertaufe_yn'");	
+    db_query("UPDATE {cdb_feld} set sortkey=20 where db_spalte='imageurl'");
+    //feldkategorie_id=3
+    db_query("UPDATE {cdb_feld} set sortkey=1 where db_spalte='station_id'");
+    db_query("UPDATE {cdb_feld} set sortkey=2 where db_spalte='erstkontakt'");
+    db_query("UPDATE {cdb_feld} set sortkey=3 where db_spalte='zugehoerig'");
+    db_query("UPDATE {cdb_feld} set sortkey=4 where db_spalte='gestorbendatum'");	
+    db_query("UPDATE {cdb_feld} set sortkey=5 where db_spalte='status_id'");
+    db_query("UPDATE {cdb_feld} set sortkey=6 where db_spalte='doppelmitglied_yn'");	
+    db_query("UPDATE {cdb_feld} set sortkey=7 where db_spalte='eintrittsdatum'");
+    db_query("UPDATE {cdb_feld} set sortkey=8 where db_spalte='zugangdurch_id'");	
+    db_query("UPDATE {cdb_feld} set sortkey=9 where db_spalte='zugangsvers'");	
+    db_query("UPDATE {cdb_feld} set sortkey=10 where db_spalte='ueberwiesenvon'");
+    db_query("UPDATE {cdb_feld} set sortkey=11 where db_spalte='zugangsbemerkung'");
+    db_query("UPDATE {cdb_feld} set sortkey=12 where db_spalte='austrittsdatum'");
+    db_query("UPDATE {cdb_feld} set sortkey=13 where db_spalte='austrittsgrund_id'");	
+    db_query("UPDATE {cdb_feld} set sortkey=14 where db_spalte='ueberwiesennach'");
+    db_query("UPDATE {cdb_feld} set sortkey=15 where db_spalte='abgangsbemerkung'");
+    //feldkategorie_id=4
+    db_query("UPDATE {cdb_feld} set sortkey=1 where db_spalte='bezeichnung'");
+    db_query("UPDATE {cdb_feld} set sortkey=2 where db_spalte='distrikt_id'");
+    db_query("UPDATE {cdb_feld} set sortkey=3 where db_spalte='gruppentyp_id'");
+    db_query("UPDATE {cdb_feld} set sortkey=4 where db_spalte='gruendungsdatum'");
+    db_query("UPDATE {cdb_feld} set sortkey=5 where db_spalte='abschlussdatum'");
+    db_query("UPDATE {cdb_feld} set sortkey=6 where db_spalte='max_teilnehmer'");
+    db_query("UPDATE {cdb_feld} set sortkey=7 where db_spalte='treffzeit'");
+    db_query("UPDATE {cdb_feld} set sortkey=8 where db_spalte='treffpunkt'");
+    db_query("UPDATE {cdb_feld} set sortkey=9 where db_spalte='treffname'");
+    db_query("UPDATE {cdb_feld} set sortkey=10 where db_spalte='zielgruppe'");
+    db_query("UPDATE {cdb_feld} set sortkey=11 where db_spalte='notiz'");
+    db_query("UPDATE {cdb_feld} set sortkey=21 where db_spalte='followup_typ_id'");
+    db_query("UPDATE {cdb_feld} set sortkey=22 where db_spalte='fu_nachfolge_typ_id'");
+    db_query("UPDATE {cdb_feld} set sortkey=23 where db_spalte='fu_nachfolge_objekt_id'");
+    db_query("UPDATE {cdb_feld} set sortkey=24 where db_spalte='fu_nachfolge_gruppenteilnehmerstatus_id'");
+    db_query("UPDATE {cdb_feld} set sortkey=30 where db_spalte='valid_yn'");
+    db_query("UPDATE {cdb_feld} set sortkey=31 where db_spalte='versteckt_yn'");
+    db_query("UPDATE {cdb_feld} set sortkey=32 where db_spalte='instatistik_yn'");
+    db_query("UPDATE {cdb_feld} set sortkey=33 where db_spalte='treffen_yn'");
+    db_query("UPDATE {cdb_feld} set sortkey=34 where db_spalte='oeffentlich_yn'");
+    db_query("UPDATE {cdb_feld} set sortkey=35 where db_spalte='offen_yn'");
+    db_query("UPDATE {cdb_feld} set sortkey=36 where db_spalte='mail_an_leiter_yn'");
+    db_query("UPDATE {cdb_feld} set sortkey=37 where db_spalte='members_allowedmail_eachother_yn'");
+
+    set_version("2.59");
+	
+	case '2.59':
+    $a=db_query("select * from {cc_config} where name='button_churchstructure_name'",null,false);
+    if ($a->num_rows = 0) db_query("insert into {cc_config} values ('button_churchstructure_name', 'Gemeindestruktur')");
+    $a=db_query("select * from {cc_config} where name='button_churchstructure_link'",null,false);
+    if ($a->num_rows = 0) db_query("insert into {cc_config} values ('button_churchstructure_link', 'https://')");
+
+    db_query("ALTER TABLE {cr_booking} CHANGE repeat_frequence repeat_frequence INT(11) NULL DEFAULT NULL"); // Angleichung zu cc_cal
+    db_query("ALTER TABLE {cr_booking} CHANGE repeat_until repeat_until DATETIME NULL DEFAULT NULL"); // Angleichung zu cc_cal
+    db_query("ALTER TABLE {cr_log} CHANGE userid userid VARCHAR(20) NULL DEFAULT NULL"); // um SQL-Fehler zu vermeiden. warum überhaupt diese Spalte?
+
+    db_query("ALTER TABLE {cs_eventservice} DROP COLUMN IF EXISTS modifieduser");  
+
+    db_query("ALTER TABLE {cc_reminder} CHANGE id id INT( 11 ) NOT NULL AUTO_INCREMENT");
+    db_query("ALTER TABLE {cc_reminder} CHANGE mailsenddate mailsenddate DATETIME NULL DEFAULT NULL");
+
+    set_version("2.60");
+	
+
   } //end switch
 
   $a=db_query("select * from {cc_config} where name='version'",null,false);
@@ -1979,7 +2270,7 @@ function run_db_updates($db_version) {
     addInfoMessage("Datenbankupdates ausgef&uuml;hrt auf v$software_version.");
   else
     addInfoMessage("Datenbankupdates ausgef&uuml;hrt von <I>".getConf("site_name")."</i>. Versionswechsel von $db_version auf $software_version. $link");
-  cleandir("$files_dir/files/messages/"); //delete temporal i18n files
+  // cleandir("$files_dir/files/messages/"); //delete temporal i18n files -- 250208-JT: ToDo: Warum wird hier gelöscht?
   $sitename=$config["site_name"];
   if (isset($config["site_mail"])) {
     churchcore_systemmail($config["site_mail"], "Neue Version auf ".$config["site_name"],

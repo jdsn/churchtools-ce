@@ -235,7 +235,7 @@ StatisticView.prototype.renderList = function() {
     rows.push('<div id="statsfilterStation" name="station_id" arr="'+2+'"/>');
   rows.push('<div id="statsfilterGeschlecht" name="geschlecht_no" arr="'+4+'"/>');
   rows.push('<div id="statsfilterFamilienstatus" name="familienstand_no" arr="'+6+'"/>');
-  rows.push('<div id="statsfilterNationalitaet" name="nationalitaet_id" arr="'+13+'"/>');
+  //rows.push('<div id="statsfilterNationalitaet" name="nationalitaet_id" arr="'+13+'"/>');
 
   if (this.getFilter("showTables")==1) {
     rows.push(this.renderAgeGroups());

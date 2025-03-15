@@ -195,7 +195,7 @@ ListView.prototype.showLastChanges = function() {
   // Variablen vorbereiten
   if (masterData.settings.lastVisited!=null) {
     var _lastVisited=masterData.settings.lastVisited.toDateEn();
-//    var test="2011-04-28 01:01"; _lastVisited=test.toDateEn();
+  //    var test="2011-04-28 01:01"; _lastVisited=test.toDateEn();
   }
   else
     _lastVisited=_d.toStringEn(true);
@@ -2270,12 +2270,15 @@ ListView.prototype.editService = function(service_id, sg_id) {
       form.addHtml('</div></div>');
     }
 
+    form.addCheckbox({controlgroup_start: false, label:_("service.edit.send.reminderemails"), cssid:"sendremindermails_yn"});
+    form.addCheckbox({controlgroup_end: false, label:_("service.request.can.be.commented.even.confirmed"), cssid:"allowtonotebyconfirmation_yn"});
+    
     //form.addCheckbox({controlgroup_start:true, label: _("send.service.request.email"), cssid: "send_service_request_emails"}); //240128-JT: Neu aus CT3-2263
-    form.addCheckbox({controlgroup_start:true, label:_("send.service.request.email"), cssid: "send_service_request_emails"}); //240128-JT: Neu aus CT3-2263
-    form.addCheckbox({controlgroup: false, label:_("service.edit.send.reminderemails"), cssid:"sendremindermails_yn"});
-    form.addCheckbox({controlgroup: false, label:_("service.request.can.be.commented.even.confirmed"), cssid:"allowtonotebyconfirmation_yn"});
+    //form.addCheckbox({controlgroup: false, label:_("service.edit.send.reminderemails"), cssid:"sendremindermails_yn"});
+    //form.addCheckbox({controlgroup: false, label:_("service.request.can.be.commented.even.confirmed"), cssid:"allowtonotebyconfirmation_yn"});
     //form.addCheckbox({label:_("hide.person.name"), cssid: "hidepersonname_yn"});
-    form.addCheckbox({controlgroup_end:true, label: _("service.edit.exchange.allowed"), cssid: "allow_exchange"});//240128-JT: Neu aus CT3-2280
+    //form.addCheckbox({controlgroup_end:true, label: _("service.edit.exchange.allowed"), cssid: "allow_exchange"});//240128-JT: Neu aus CT3-2280
+    
     //form.addCheckbox({controlgroup_end:true, cssid: "allow_exchange", label: _("service.edit.exchange.allowed")});//240128-JT: Neu aus CT3-2280
     //form.addCheckbox({cssid: "allow_decline", label: _("service.edit.decline.allowed")});
     //form.addCheckbox({cssid: "allow_control_liveagenda",label: _("privileges.liveagenda.control")});

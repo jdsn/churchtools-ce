@@ -8,7 +8,8 @@ include_once("churchdb_db.php");
  */
 function getSearchableData() {
   $persons = churchdb_getAllowedPersonData('', 'person_id p_id, person_id id, familienstand_no, geschlecht_no, hochzeitsdatum, nationalitaet_id, zugangdurch_id,
-              erstkontakt, zugehoerig, eintrittsdatum, austrittsdatum, austrittsgrund_id, taufdatum, doppelmitglied_yn, kindertaufe_yn, plz, geburtsort, imageurl, cmsuserid, lastlogin');
+              erstkontakt, zugehoerig, eintrittsdatum, austrittsdatum, austrittsgrund_id, taufdatum, doppelmitglied_yn, kindertaufe_yn, 
+              plz, geburtsort, imageurl, cmsuserid, lastlogin, acceptedsecurity');
   foreach ($persons as $arr) {
     unset($persons[$arr->id]->p_id);
     $persons[$arr->id]->auth = getAuthForPerson($arr->id);
@@ -181,7 +182,7 @@ function saveDataArray($fields, $primary_key, $data_arr) {
   else if ($fields["tablename"]== "cdb_gruppe") {
     $myGroups = churchdb_getMyGroups($user->id, true, false, true);
     if (count($myGroups)) {
-	  $auth["superleader"] = true;
+	    $auth["superleader"] = true;
       $auth["leader"] = true;
     }
     else {
@@ -205,9 +206,15 @@ function saveDataArray($fields, $primary_key, $data_arr) {
             else $sql .= $fields["fields"][$key]["sql"]. "=". $param. ", ";
             break;
           case "textarea":
-          case "text":
-          case "select":
             $sql .= $fields["fields"][$key]["sql"]. "='". $param. "', ";
+            break;
+          case "text":
+            $sql .= $fields["fields"][$key]["sql"]. "='". $param. "', ";
+            break;
+          case "select":
+            //$sql .= $fields["fields"][$key]["sql"]. "='". $param. "', "; //250313-JT: Führte zu Fehlern, da z.B. fu_nachfolge_objekt_id ohne Wert war.
+            if (($param!= "")&& ($param!= "null")) $sql .= $fields["fields"][$key]["sql"]. "='". $param. "', ";
+            else $sql .= $fields["fields"][$key]["sql"]. "=null, ";
             break;
           case "checkbox":
             $sql .= $fields["fields"][$key]["sql"]. "=". $param. ", ";
@@ -869,6 +876,7 @@ function churchdb_getMasterDataTablenames() {
   $res[16] = churchcore_getMasterDataEntry(16, "keyYN", "keyYN", "cdb_keyYN", "id");
   $res[17] = churchcore_getMasterDataEntry(17, "Kommentare-Editor", "comment_editor", "cdb_comment_viewer", "bezeichnung"); //231022-JT:add
   $res[18] = churchcore_getMasterDataEntry(18, "TAGS-Editor", "tags_editor", "cdb_tag", "bezeichnung"); //231027-JT:add
+  //$res[19] = churchcore_getMasterDataEntry(19, "Datenbank-Felder", "felds_editor", "cdb_feld", "id"); 
   // $res[14]=churchcore_getMasterDataEntry(14, "Newsletter", "newsletter", "cdb_newsletter");
 
   return $res;

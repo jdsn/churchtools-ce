@@ -77,14 +77,17 @@ AgendaView.prototype.renderMenu = function() {
 
   menu = new CC_Menu(_("menu"));
 
-//  if (masterData.auth.write)
-//    menu.addEntry("Neues Event anlegen", "anewentry", "star");
-//  menu.addEntry("Fakten exportieren", "aexport", "share");
+  //  if (masterData.auth.write) {
+  //  menu.addEntry("Neues Event anlegen", "anewentry", "star");
+  //  menu.addEntry("Fakten exportieren", "aexport", "share");
+  //}
   if (user_access("edit agenda templates"))
     menu.addEntry("Neue Vorlage erstellen", "anewtemplate", "star");
-    menu.addEntry("Druckansicht", "aprintview", "print");
-	  menu.addEntry("Exportieren zu Songbeamer", "aexportsb", "share"); 
-//	  menu.addEntry("Exportieren zu ProPresenter5", "aexportpp", "share"); //JT200821: wir brauchen den ProPresenter nicht.
+ 
+  menu.addEntry("Druckansicht", "aprintview", "print");
+  
+  if (masterData.agenta_to_songbeamer==1) menu.addEntry("Exportieren zu Songbeamer", "aexportsb", "share"); 
+  if (masterData.agenta_to_propresenter5==1) menu.addEntry("Exportieren zu ProPresenter5", "aexportpp", "share");
 //	  menu.addEntry(_("help"), "ahelp", "question-sign"); //JT210805: ist nicht im Help bei uns enthalten
 
   if (!menu.renderDiv("cdb_menu",churchcore_handyformat()))
@@ -104,6 +107,7 @@ AgendaView.prototype.renderMenu = function() {
         t.exportCurrentAgendaToProPresenter();
       }
       else if ($(this).attr("id")=="aprintview") {
+        fenster = window.onbeforeprint = function() {location.reload();};
         fenster = window.open('?q=churchservice/printview&id='+t.currentAgenda.id+'#AgendaView', "Druckansicht", "width=900,height=600,resizable=yes");
         fenster.focus();
         return false;
@@ -225,7 +229,7 @@ AgendaView.prototype.editAgenda = function(agenda, template) {
     form.addCheckbox({label:"Kopie als Template speichern", cssid:"copy_as_template"});
   }
 
-  var elem = form_showDialog((agenda==null?"Neuen Ablaufplan erstellen":"Ablaufplan editieren"), form.render(false, "horizontal"), 500, 400, {
+  var elem = form_showDialog((agenda==null?"Neuen Ablaufplan erstellen":"Ablaufplan editieren"), form.render(false, "horizontal"), 550, 450, {
     "Speichern": function() {
       var obj=form.getAllValsAsObject(true);
       // If copy or copy as template I have to delete ids, so it will be copied!
@@ -1238,7 +1242,8 @@ AgendaView.prototype.getListHeader = function () {
       form.addButton({label:"Zum Event gehen", htmlclass:"go-to-event"});
       form.addHtml("&nbsp;");
     }
-    if (t.currentAgenda.template_yn==0) {
+    //250116-JT: Hier muss bereits die Berechtigung abgefragt werden und nicht erst bei der Öffnungsabfrage - Button soll dan nicht mehr gezeigt werden.
+    if ((t.currentAgenda.template_yn==0) && (user_access("edit agenda", t.currentAgenda.calcategory_id))) {
       if (t.currentAgenda.final_yn==0) {
         form.addButton({label:"Als abgeschlossen markieren", htmlclass:"send-agenda"});
       }

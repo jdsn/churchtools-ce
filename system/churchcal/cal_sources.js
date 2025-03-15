@@ -174,6 +174,8 @@ function mapEvents(allEvents) {
           var o=Object();
           o.id= a.id;  // Id muss eindeutig sein, sonst macht er daraus einen Serientermin!
           o.category_id= a.category_id; //240620-JT: Damit auch ein Asprung zum Termin möglich ist.
+          o.modified_pid= a.modified_pid; //240620-JT: Damit auch ein Asprung zum Termin möglich ist.
+          o.repeat_id= a.repeat_id; //250119-JT: Damit ein Serientermin in der Listausgabe ersichtlich ist.
           o.title= '<span class="event-title">'+a.bezeichnung+'</span>';
           o.servicetext = "";//JT-200729
           o.ort = "";

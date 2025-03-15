@@ -2112,7 +2112,7 @@ function _implantAuth($auth_table, $IamAdmin, $res, $auth) {
     }
     // Only when I am not admin or I am admin and admindarfsehen = false otherwise already set!
     if ($auth_entry != null && (!$IamAdmin || $auth_entry->admindarfsehen_yn == 0)) {
-      if ($entry->daten_id == null) {
+      if ($entry->daten_id === null) {
         $auth[$auth_entry->modulename][$auth_entry->auth] = true;
       }
       else {
@@ -2126,7 +2126,7 @@ function _implantAuth($auth_table, $IamAdmin, $res, $auth) {
           $auth[$auth_entry->modulename][$auth_entry->auth] = $auth2;
         }
         else {
-          $arr = array ();
+          $arr = [];
           if (isset($auth[$auth_entry->modulename][$auth_entry->auth])) {
             $arr = $auth[$auth_entry->modulename][$auth_entry->auth];
             ## FIXME: TODO: JDSN: in some cases a scalar is returned instead of array - research where this value comes from
@@ -2734,6 +2734,7 @@ class db_execute {
   }
 
   function execute($print_error = true) {
+    //echo "<script>console.log('execute',".json_encode($this->sql).");</script>";
     db_query($this->sql, null, $print_error);
     $return = db_query("SELECT LAST_INSERT_ID( ) as a", null, $print_error)->fetch()->a;
     return $return;

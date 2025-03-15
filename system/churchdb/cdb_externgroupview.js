@@ -51,21 +51,29 @@ function editGroup(a) {
   if (g.offen_yn==1) {
     form.addHtml('<legend>Anmeldung zur Gruppe: <br/>'+g.bezeichnung+'</legend>');
     form.addHtml('<p><div class="well">'+title+'</div>');
-    form.addInput({label:"Vorname",required:true});
+    form.addHtml('<p><small>Wenn Vorname, Nachname und E-Mail-Adresse dem System bekannt sind, wird die Teilnahme automatisch beantragt. Andernfalls wird der Leiter per E-Mail informiert.</small>');
+	form.addInput({label:"Vorname",required:true});
     form.addInput({label:"Nachname",required:true});
     form.addInput({label:"E-Mail-Adresse",required:true});
     form.addInput({label:"Adresse"});
     form.addInput({label:"Telefon"});
     form.addTextarea({label:"Kommentar", rows:2, maxlength:250});
     form.addHidden({name:"g_id", value:a});
-    form.addHtml('<p><small>Die Daten werden f&uuml;r interne Zwecke gespeichert. <br/>Wenn Vorname, Name und E-Mail dem System bekannt sind, wird die Teilnahme automatisch beantragt. Andernfalls wird der Leiter per E-Mail informiert.</small>');
-    var elem = form_showDialog("Teilnahmeantrag", form.render(null, "horizontal"), 500, 750, {
+//	form.addCheckbox({label:"Hiermit willige ich nach Art.7 DS-GVO ein, dass meine Daten für Gemeinde-interne Zwecke in der Gemeindedatenbank ChurchTools gespeichert und elektronisch verarbeitet werden.", checked:false, required:true});
+    form.addHtml('<p><small><b>Die Daten werden f&uuml;r interne Zwecke gespeichert.</b></small>');
+//    form.addHtml('<p><small><b>Die Daten werden f&uuml;r interne Zwecke gespeichert. <br/>Wenn Vorname, Name und E-Mail dem System bekannt sind, wird die Teilnahme automatisch beantragt. Andernfalls wird der Leiter per E-Mail informiert.</b></small>');
+    var elem = form_showDialog("Teilnahmeantrag", form.render(null, "horizontal"), 600, 750, {
       "Absenden": function() {
          var obj=form.getAllValsAsObject();
          obj.func="sendEMail";
-
          churchInterface.jsendWrite(obj, function(ok, data) {
            if (ok) {
+			   
+			   
+//				if (masterData.vorname==)		 
+
+			   
+			   
              elem.dialog("close");
              alert(data);
            }
@@ -179,7 +187,7 @@ jQuery(document).ready(function() {
 					});
 				  }
 				}
-				else {
+				else {	  
 				  editGroup(gid);
 				}
 			}	

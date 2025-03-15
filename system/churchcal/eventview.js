@@ -34,6 +34,13 @@ $.fn.eventCalendar = function(options) {
   return this;
 };
 
+function openLinkEvent(id) {
+
+
+
+  alert("Die Funktion wurde ausgeführt!"+id);
+  //editEvent('+a.id+')
+}
 
 //Dateninput kommt vom cal_sources.js > function mapEvents
 function eventCalendar(element, options, eventSources) {
@@ -101,7 +108,7 @@ function eventCalendar(element, options, eventSources) {
           }
         }
       });
-      		
+      
       function _render() {
         var rows = new Array();     		
         rows.push('<table class="table table-condensed">');
@@ -129,12 +136,25 @@ function eventCalendar(element, options, eventSources) {
                 rows.push('<td>' + a.start.toStringDeTime() + '</td>'); 
                 rows.push('<td>' + a.end.toStringDeTime()+ '</td>');
                 //rows.push('<td>' + a.bezeichnungservicetext + '</td>');
+                rows.push('<td>');
+                if(a.repeat_id>0) rows.push(form_renderImage({src:"recurring.png",width:16})+" ");
+                /*
                 if (eventEditable(a.id, a.category_id, a.modified_pid)) {
-                    rows.push('<td><a href="?q=churchcal&category_id='+a.category_id+'&id='+a.id+'">'+a.bezeichnungservicetext+'</a>&nbsp;</td>');
-                  }
+                  if(a.repeat_id>0)  {
+                    rows.push('<a href="?q=churchcal&category_id='+a.category_id+'&id='+a.id+'">'+a.bezeichnungservicetext+'</a>&nbsp;');
+                  } 
                   else {
-                    rows.push('<td>' + a.bezeichnungservicetext + '</td>');
+                    //console.log("evenview_klick_a", a); 
+                    //rows.push('<a href="?q=churchcal&category_id='+a.category_id+'&id='+a.id+'">'+a.bezeichnungservicetext+'</a>&nbsp;');                      
+                    //rows.push('<a href="#" onclick="openLinkEvent('+a.id+')">'+a.bezeichnungservicetext+'</a>&nbsp;');                      
                   }
+                }
+                else {
+                  rows.push(a.bezeichnungservicetext);
+                }
+                */
+                rows.push(a.bezeichnungservicetext);
+                rows.push('</td>');
                 a.ort!=null ? rows.push('<td>' + a.ort + '</td>') : rows.push('<td> </td>') ;
                 a.notizen!=null ? rows.push('<td>' + a.notizen.trim(250) + '</td>') : rows.push('<td> </td>');
                 rows.push('</tr>');

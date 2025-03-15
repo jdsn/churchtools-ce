@@ -80,7 +80,7 @@ function churchdb_getAllowedPersonData($cond = '', $fields = "p.id p_id, gp.id g
     foreach ($res as $p) {
       if (!isset($allPersons[$p->p_id])) {
         if (isset($departments[$p->p_id])) $p->access = $departments[$p->p_id];
-        if (isset($arrGroups[$p->gp_id])) $p->groups = $arrGroups[$p->gp_id];
+        if (isset($p->gp_id) && isset($arrGroups[$p->gp_id])) $p->groups = $arrGroups[$p->gp_id];
         $allPersons[$p->p_id] = $p;
       }
     }
@@ -153,11 +153,10 @@ function getAuthForDomain($id, $domain_type) {
   $arr_auth = null;
   $arr = [];
   foreach ($res as $p) {
-    if ($p->daten_id == null) $arr_auth[$p->auth_id] = $p->auth_id;
+    if ($p->daten_id === null) $arr_auth[$p->auth_id] = $p->auth_id;
     else {
       $arr = isset($arr_auth[$p->auth_id]) ? $arr_auth[$p->auth_id] : array();
       if (! is_array($arr) ) { $arr = array($arr); }
-      //241117-JT: ToDo: Hier scheint das Problem zu liegen !!!! Das muss anders gemacht werden!!
       $arr[$p->daten_id] = $p->daten_id;
       $arr_auth[$p->auth_id] = $arr;
     }
@@ -372,6 +371,9 @@ function _checkPersonAuthorisation($authorisation, $userIsLeader, $userIsSuperLe
     $auth = trim($auth);
     if ($auth == "admin") {
       if (user_access('edit masterdata', "churchdb")) $ret = true;
+    }
+    else if ($auth == "admingroups") {
+      if (user_access('administer groups', "churchdb")) $ret = true;
     }
     else if ($auth == "viewalldetails") {
       if (user_access('view alldetails', "churchdb")) $ret = true;

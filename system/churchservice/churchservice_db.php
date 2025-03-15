@@ -151,7 +151,7 @@ function churchservice_copyEventByCalId($orig_cal_id, $new_cal_id, $new_startdat
         // not set, so a new request will be send for the other date
         // $fields["mailsenddate"]=$s->mailsenddate;
         $fields["modified_date"] = $s->modified_date;
-        $fields["modifieduser"] = $s->modifieduser;
+        //$fields["modifieduser"] = $s->modifieduser;
         $fields["modified_pid"] = $s->modified_pid;
 
         $ids[] = db_insert("cs_eventservice")
@@ -356,6 +356,7 @@ function churchservice_createEvent($params, $csevent) {
                     array (':eventtemplate_id' => $csevent["eventTemplate"]));
     foreach ($db as $d) {
       $fields["service_id"] = $d->service_id;
+//            echo "<script>console.log('churchservice_createEvent',".json_encode($fields).");</script>"; 
       if ($d->count == 1) {
         $fields["counter"] = null;
         db_insert("cs_eventservice")

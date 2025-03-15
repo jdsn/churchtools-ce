@@ -666,3 +666,103 @@ div.editable:hover {
 		display: none!important;
 	}
 }
+
+/*JT-250106 */
+
+.fc-toolbar{
+  display:inline-block;
+  position:relative;
+  width: 94vw;
+  left: -23vw;
+  right: 10px;
+  margin-top: -40px;
+  margin-right: -1200px;
+  margin-bottom: 0;
+  @media(max-width:767px) and (max-width:979px) {
+    left: 0;
+    margin-top: -50px;
+  }
+}
+
+.fc-view-container {
+  position: relative;
+  width: 94vw;
+  left: -23vw;
+  *right: 100px;
+  transition: 0.3s;
+  @media(max-width:767px) and (max-width:979px){
+    left: 0;
+  } 
+}
+ 
+.fc-view-container.is-active{
+  left: 0;
+  width: 71vw;
+  @media(max-width:767px){
+    padding-left: 23vw;
+  }
+  @media(max-width:979px){
+    left: 0px;
+    width: 71vw;
+  }
+} 
+ 
+.well.filterCalender {
+  box-sizing: border-box;
+  position: absolute;
+  width: 23vw;
+  margin-top: 40px;
+  left: -23vw;
+  transition: left 0.3s ease-in-out;
+}
+
+.well.filterCalender.is-active{
+  left: 10px;
+  height: auto; 
+  @media(max-width:767px) {
+    box-sizing: content-box;
+    margin-top: 40px;
+    width: 23vw;
+    z-index: 1000;
+  }
+   @media(max-width:979px) {
+     box-sizing: content-box;      
+     margin-top: 60px;
+     width: 250px; 
+     z-index: 1000;
+  }
+}
+
+.hamburger {
+	position: relative;
+	display: block;
+	width: 40px;
+	cursor: pointer;
+	appearance: none;
+	background: none;
+	outline: none;
+	border: none;
+}
+
+.hamburger .bar, .hamburger:after, .hamburger:before {
+	content: '';
+	display: block;
+	width: 100%;
+	height: 4px;
+	background-color: black;
+  *background-color: #FFF;
+	margin: 4px 0px;
+	transition: 0.4s;
+}
+
+.hamburger.is-active:before {
+	transform: rotate(-45deg) translate(-6px, 5px);
+}
+
+.hamburger.is-active:after {
+	transform: rotate(45deg) translate(-6px, -5px);
+}
+
+.hamburger.is-active .bar {
+	opacity: 0;
+}

@@ -142,6 +142,7 @@ function churchcal_getMyMeetingRequest() {
 function churchcal_createEvent($params, $callCS=true, $withoutPerm = false) {
   global $user, $base_url;
   // if source is another module rights are already checked
+  //echo "<script>console.log('churchcal_createEvent',".json_encode($params).");</script>";
   if (!$withoutPerm && !churchcal_isAllowedToEditCategory($params["category_id"])) {
     throw new CTNoPermission(t('no.create.right.for.cal.id.x', $params["category_id"]), "churchcal");
   }
@@ -151,15 +152,22 @@ function churchcal_createEvent($params, $callCS=true, $withoutPerm = false) {
   $i->setParam("bezeichnung");
   $i->setParam("category_id");
   $i->setParam("repeat_id");
-  $i->setParam("repeat_until", false);
-  $i->setParam("repeat_frequence", false);
-  $i->setParam("repeat_option_id", false);
+  if ($params["repeat_id"]!='0' && $params["repeat_id"]!='999') $i->setParam("repeat_until", false);
+  if ($params["repeat_id"]!='0' && $params["repeat_id"]!='999') $i->setParam("repeat_frequence", false);
+  if ($params["repeat_id"]=='32') $i->setParam("repeat_option_id", false); //Nur bei Monatlich nach Wochentag
   $i->setParam("intern_yn");
   $i->setParam("notizen");
   $i->setParam("link");
   $i->setParam("ort");
-  $i->addModifiedParams();
+  if (!empty($params["copyevent"])) {
+      if ($params["copyevent"]==true) {
+      $i->setParam("modified_date", false);
+      $i->setParam("modified_pid", false);
+    }
+  }
+  else $i->addModifiedParams();
 
+  //echo "<script>console.log('churchcal_createEvent_felds',".json_encode($i).");</script>";
   $params["id"] = db_insert("cc_cal")
     ->fields($i->getDBInsertArrayFromParams($params))
     ->execute(false);
@@ -281,6 +289,7 @@ function churchcal_isAllowedToViewCategory($categoryId) {
  * @param string $sourc; controls cooperation between modules if event comes from another modulee
  * @param boolean $withoutPerm If permission will be checked.
  */
+// Ebenfalls muss ein Check auf repeat_id='0'/'999' gemacht werden, da ansosnten SQL-Fehler bei repeat_until='' passiert.
 function churchcal_updateEvent($params, $callCS = true, $withoutPerm = false) {
   global $user, $base_url;
   $changes = array ();
@@ -314,9 +323,9 @@ function churchcal_updateEvent($params, $callCS = true, $withoutPerm = false) {
   $i->setParam("intern_yn", false);
   $i->setParam("link", false);
   $i->setParam("repeat_id", false);
-  $i->setParam("repeat_until", false);
-  $i->setParam("repeat_frequence", false);
-  $i->setParam("repeat_option_id", false);
+  if ($params["repeat_id"]!='0' && $params["repeat_id"]!='999') $i->setParam("repeat_until", false);
+  if ($params["repeat_id"]!='0' && $params["repeat_id"]!='999') $i->setParam("repeat_frequence", false);
+  if ($params["repeat_id"]=='32') $i->setParam("repeat_option_id", false); //Nur bei Monatlich nach Wochentag
   if (isset($params["modified_pid"])) $i->setParam("modified_pid"); // not with ", false" cause this cause an update
 
   $f = $i->getDBInsertArrayFromParams($params);
@@ -407,7 +416,8 @@ function churchcal_updateEvent($params, $callCS = true, $withoutPerm = false) {
 
   $txt .= " auf:<br>";
   $txt .= churchcore_CCEventData2String($params);
-  ct_notify("category", $params["category_id"], $txt);
+  ct_notify("cal", $params["id"], $txt);
+  //ct_notify("category", $params["category_id"], $txt);
 
   // Inform creator when I am allowed and when it is not me!
   
@@ -515,11 +525,12 @@ function churchcal_getCCEventChangeImpact($newEvent, $originEvent, $pastEvent) {
   $addCalChange = function (&$changes, $status, $startdate = null, $change = null) {
     $changes[] = array("status" => $status, "startdate" => $startdate->format("Y-m-d"), "changes" => $change);
   };
+  //echo "<script>console.log('churchcal_getCCEventChangeImpact_originEvent',".json_encode($originEvent).");</script>";
   $splitDate = new DateTime($newEvent["startdate"]);
-  $originEventDate = new DateTime($originEvent["startdate"]);
   if ($originEvent != null) {
-      $change = makeCCEventDiff($newEvent, $originEvent, $originEventDate);
-      if ($change != null) $addCalChange($changes, "updated", $originEventDate, $change);
+    $originEventDate = new DateTime($originEvent["startdate"]);
+    $change = makeCCEventDiff($newEvent, $originEvent, $originEventDate);
+    if ($change != null) $addCalChange($changes, "updated", $originEventDate, $change);
   }
   else {
     $change = makeCCEventDiff($newEvent, null, $splitDate);
@@ -611,8 +622,8 @@ function makeCCEventDiff($newEvent, $originEvent, $splitDate) {
           $old = "";
           if (isset($originEvent["additions"])) {
             foreach ($originEvent["additions"] as $additions) {
-              $old .= churchcore_stringToDateDe(substr($additions->add_date,0,10),false);
-              //$old .= churchcore_stringToDateDe(substr($additions["add_date"],0,10),false);
+              //$old .= churchcore_stringToDateDe(substr($additions->add_date,0,10),false);
+              $old .= churchcore_stringToDateDe(substr($additions["add_date"],0,10),false);
               $old .= " | ";  //&nbsp;
             }
             $old = substr($old, 0, -3);
@@ -630,8 +641,8 @@ function makeCCEventDiff($newEvent, $originEvent, $splitDate) {
           $old = "";
           if (isset($originEvent["exceptions"])) {
             foreach ($originEvent["exceptions"] as $exceptions) {
-              $old .= churchcore_stringToDateDe(substr($exceptions->except_date_start,0,10),false);
-              //$old .= churchcore_stringToDateDe(substr($exceptions["except_date_start"],0,10),false);
+              //$old .= churchcore_stringToDateDe(substr($exceptions->except_date_start,0,10),false);
+              $old .= churchcore_stringToDateDe(substr($exceptions["except_date_start"],0,10),false);
               $old .= " | ";  //&nbsp;
             }
             $old = substr($old, 0, -3);
@@ -761,7 +772,7 @@ function churchcal_getEventChangeImpact($params) {
   $res->cal = churchcal_getCCEventChangeImpact( $params["newEvent"], $originEvent, $pastEvent);
 
   // Get ChurchService impact
-  if (churchcore_isModuleActivated("churchservice") && isset($params["newEvent"]["csevents"])) {
+  if (churchcore_isModuleActivated("churchservice") && isset($params["newEvent"]["csevents"]) && $params["newEvent"]["csevents"] !=="") {
     // Get dependencies from CS
     include_once ('./' . CHURCHSERVICE . '/churchservice_db.php');
     $res->services = churchservice_getEventChangeImpact($params["newEvent"]["csevents"]);

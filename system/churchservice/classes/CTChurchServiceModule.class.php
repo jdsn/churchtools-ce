@@ -47,6 +47,8 @@ class CTChurchServiceModule extends CTAbstractModule {
     $res["eventtemplate_services"] = churchservice_getEventtemplateServices($auth);
     $res["churchcal_name"] = $config["churchcal_name"];
     $res["churchservice_name"] = $config["churchservice_name"];
+    $res["agenta_to_songbeamer"] = getConf("churchservice_agenta_to_songbeamer", "1");
+    $res["agenta_to_propresenter5"] = getConf("churchservice_agenta_to_propresenter5", "0");
     $res["songwithcategoryasdir"] = getConf("churchservice_songwithcategoryasdir", "0");
     $res["songcategory"] = churchcore_getTableData("cs_songcategory", "sortkey");
     $res["views"] = array("ListView" => array("filename"=>"cs_listview"),
@@ -447,6 +449,9 @@ class CTChurchServiceModule extends CTAbstractModule {
     if ($agenda[$params["agenda_id"]]->template_yn == 1) {
       $this->checkPerm("edit agenda templates", null, $agenda[$params["agenda_id"]]->calcategory_id);
     }
+    if($params["arrangement_id"]=="") $params["arrangement_id"] = null; //250308-JT: Weil manchmal Leerzeichen anstatt Null hinterlegt ist. Aber das Feld eine Num benötigt.
+    
+    //echo "<script>console.log('churchservice_saveItem',".json_encode($params).");</script>";
 
     $i = new CTInterface();
     $i->setParam("agenda_id");
@@ -459,7 +464,7 @@ class CTChurchServiceModule extends CTAbstractModule {
     $i->setParam("duration");
     $i->setParam("preservice_yn");
     $i->addModifiedParams();
-
+    
     if (empty($params["id"])) {
       $params["id"] = db_insert("cs_item")
         ->fields($i->getDBInsertArrayFromParams($params))
@@ -503,12 +508,18 @@ class CTChurchServiceModule extends CTAbstractModule {
     if (isset($params["id"]) && churchservice_isAgendaTemplate($params["id"])) {
       $this->checkPerm("edit agenda templates", null, $params["calcategory_id"]);
     }
+    global $user;
+    $dt = new DateTime();
+    $params["modified_date"] = $dt->format('Y-m-d H:i:s'); //250308-JT: Damit auch endlich die cs_agenda befüllt wird.
+    $params["modified_pid"] = $user->id;
+ 
     $i = new CTInterface();
     $i->setParam("calcategory_id");
     $i->setParam("bezeichnung");
     $i->setParam("template_yn");
     $i->setParam("series");
     $i->setParam("final_yn", false);
+    $i->addModifiedParams();
 
     if (!isset($params["id"])) {
       $params["id"] = db_insert("cs_agenda")

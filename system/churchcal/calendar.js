@@ -172,7 +172,7 @@ function doEventChanges(event, delta, jsEvent, func) {
     func(false);
   }
   else {
-    console.log("doEventChanges", originEvent); 
+    //console.log("doEventChanges", originEvent); 
     //240114-JT: Neue Prüfung, ob es der eigene Termin ist.
     if ((originEvent!=null) && (eventEditable(originEvent.id, originEvent.category_id, originEvent.modified_pid))
       && (!masterData.category[originEvent.category_id].ical_source_url)) {
@@ -186,7 +186,7 @@ function doEventChanges(event, delta, jsEvent, func) {
             newEvent = func(true, newEvent);
             //console.log("_doEventChanges",newEvent, pastEvent, splitDate, untilEnd);
             conflictCheckingBookings(newEvent); //240120-JT: Neue Prüfung eingebaut
-            console.log("doEventChanges_prooveEventChangeImpact",newEvent, pastEvent, splitDate, untilEnd);
+            //console.log("doEventChanges_prooveEventChangeImpact",newEvent, pastEvent, splitDate, untilEnd);
             originEvent.prooveEventChangeImpact(newEvent, pastEvent, splitDate, untilEnd, function(ok) {
               if (!ok) {
                 //console.log("_prooveEventChangeImpact - Abbruch");   
@@ -236,7 +236,7 @@ function editEvent(myEvent, viewname = "month", currentDate, jsEvent) {
 // 240120-JT: Neue TeilFunktion um auch vor allen prooveEventChangeImpact die Konflick-Checks und Ressourcenstatus umzustellen.
 // 240407-JT: Holt nun auch die allBookings ab. Prüfen, ob immer aktuell geholt werden muss.
 function conflictCheckingBookings(newEvent) {
-  console.log("conflictCheckingBookings__newEvent.bookings", newEvent.bookings);
+  //console.log("conflictCheckingBookings__newEvent.bookings", newEvent.bookings);
 
   this.allBookings = cc_getAllBookings();
   this.datesIndex = cc_buildDates();
@@ -252,7 +252,7 @@ function conflictCheckingBookings(newEvent) {
       c.id=a.id;  
       //if(c.copyevent) a.old_id = -1; // 240828-JT: a ist booking und nicht c.copyevent : 241103-JT: Problem sind dann aber noch die Seriensplits!
       var woID = a.id != null && !c.copyevent ? a.id : a.old_id;
-      console.log("conflictCheckingBookings",c, a.resource_id, a.old_id, woID);
+      //console.log("conflictCheckingBookings",c, a.resource_id, a.old_id, woID);
       conflicts=newEvent.cc_calcConflicts(c, a.resource_id, woID);
       //console.log("conflictCheckingBookings_calcConflictsCR",conflicts);
       if (conflicts!="") a.conflicts = conflicts; //240121-JT: Damit der Konflikt auch ausgegeben werden kann.    
@@ -309,9 +309,9 @@ function _eventDrop(event, delta, revertFunc, jsEvent, ui, view ) {
           newEvent.enddate.setMinutes(newEvent.enddate.getMinutes()+90);
 
         // Add changes to csevents
-        //each (newEvent.csevents, function(k, a) {
-        //  a.startdate = new Date (a.startdate.getTime() + delta.asMilliseconds());
-        //});
+        each (newEvent.csevents, function(k, a) {
+          a.startdate = new Date (a.startdate.getTime() + delta.asMilliseconds());
+        });
       }
       return newEvent;
     }
@@ -360,7 +360,7 @@ function _renderViewChurchResource(elem) {
   var arr=new Array();
   var sortkey=0;
   each(churchcore_sortMasterData(masterData.resourceTypes, "sortkey"), function(k,a) {
-    arr.push({id:"", bezeichnung:'-- '+a.bezeichnung+' --'});
+    arr.push({id:"", bezeichnung:'=== '+a.bezeichnung+' ==='});
     each(churchcore_sortMasterData(masterData.resources, "sortkey"), function(i,b) {
       if (b.resourcetype_id==a.id) {
         arr.push({id:b.id, bezeichnung:b.bezeichnung});
@@ -404,7 +404,7 @@ function _renderViewChurchResource(elem) {
       if (a.status_id!=99){      
         form.addHtml('<tr><td>');
         if (masterData.resources[a.resource_id]==null)
-          form.addHtml("-- "+_("resource.no.longer.exists")+" --");
+          form.addHtml("=== "+_("resource.no.longer.exists")+" ===");
         else {
           form.addHtml(masterData.resources[a.resource_id].bezeichnung);
           form.addHtml('<td>');
@@ -463,7 +463,7 @@ function _renderViewChurchResource(elem) {
           form.addHtml('<div id="repeats_bookings_exceptions">');
           form.addHtml('<div class="control-group"><label class="control-label">' + _("exceptions") + '</label>');
           form.addHtml('<div class="controls">');
-          console.log("Repeat_allBookings_ID",a.id);
+          //console.log("Repeat_allBookings_ID",a.id);
 
 
           if (currentEvent.bookings.exceptions!=null) {
@@ -607,7 +607,7 @@ function _renderViewChurchResource(elem) {
     //form_getDatesInToObject(currentEvent);
     curBookingsID = currentEvent.bookings[$(this).attr("data-id")].id;
     //console.log("#addBookingException",curBookingsID, currentEvent.startdate); 
-    console.log("#addBookingException", currentEvent.startdate); 
+    //console.log("#addBookingException", currentEvent.startdate); 
     
     //form_implantDatePicker('dp_addbookingsexception', currentEvent.startdate, function(dateText) {  dp_addexception dp_month
     form_implantDatePicker('dp_addbookingsexception', currentEvent.startdate, function(dateText) {
@@ -631,7 +631,7 @@ function _renderViewChurchResource(elem) {
 
   elem.find("a.delBookingException").click(function() {
     var exc=currentEvent.exceptions[$(this).attr("id").substr(12,99)];
-    console.log("delBookingException",exc);
+    //console.log("delBookingException",exc);
     //delete currentEvent.exceptions[exc.id];
     //t.render();
 
@@ -663,7 +663,7 @@ function _renderEditEventContent(elem) {
 
     var e_summe=new Array();
     var e=new Array();
-    e.push({id:-1, bezeichnung:"-- "+_("church.calendar")+" --"});
+    e.push({id:-1, bezeichnung:"=== "+_("church.calendar")+" ==="});
     each(churchcore_sortMasterData(masterData.category), function(k,a) {
       if ((a.oeffentlich_yn==1) && (categoryEditable(a.id)) &&
            (!masterData.category[a.id].ical_source_url)) e.push(a);
@@ -671,7 +671,7 @@ function _renderEditEventContent(elem) {
     if (e.length>1) e_summe=e_summe.concat(e);
 
     var e=new Array();
-    e.push({id:-1, bezeichnung:"-- "+_("group.calendar")+" --"});
+    e.push({id:-1, bezeichnung:"=== "+_("group.calendar")+" ==="});
     each(churchcore_sortMasterData(masterData.category), function(k,a) {
       if ((a.oeffentlich_yn==0) && (a.privat_yn==0) && (categoryEditable(a.id))) e.push(a);
     });
@@ -679,7 +679,7 @@ function _renderEditEventContent(elem) {
 
     if (currentEvent.csevents==null) {
       var e=new Array();
-      e.push({id:-1, bezeichnung:"-- "+_("personal.calendar")+" --"});
+      e.push({id:-1, bezeichnung:"=== "+_("personal.calendar")+" ==="});
       each(churchcore_sortMasterData(masterData.category), function(k,a) {
         if ((a.privat_yn==1) && (categoryEditable(a.id)) &&
             (!masterData.category[a.id].ical_source_url)) e.push(a);
@@ -956,29 +956,26 @@ function _renderViewChurchService(elem) {
       rows.push(form.render(null, "horizontal"));
     }
     rows.push('<div class="well">');
-
-      rows.push('<table class="table-condensed table">');
-      rows.push('<tr><th width="115px">Event-Datum<th>Event-Vorlage<th>');
-      var isOneNew = false; moreThenOne = false;
-      each(churchcore_getAllDatesWithRepeats(currentEvent), function(a,ds) {
-        if (a>0) moreThenOne=true;
-        rows.push('<tr data-id="'+a+'" data-date="'+ds.startdate.toStringEn(true)+'"><td>' + ds.startdate.toStringDe(true));
-        var csEvent=null;
-        var id = getCSEventId(currentEvent, ds.startdate);
-        if (id==null) isOneNew=true;
-        else csEvent = currentEvent.csevents[id];
-        rows.push('<td>');
-        rows.push(form_renderSelect({cssid:"eventTemplate"+a, htmlclass:"event-template", freeoption:true,
-                                     controlgroup:false, type:"medium", disabled:(id!=null && id>=0),
-                                     selected:(csEvent!=null?csEvent.eventTemplate:""), data:masterData.eventTemplate}));
-        rows.push('<td>');
-        if (id!=null && id>=0) rows.push('<a class="btn btn-small" href="?q=churchservice&id='+csEvent.id+'">'+_("call.event")+'</a>');
-        rows.push('<span class="event-hint"></span>');
-      });
-      rows.push('</table>');
-
+    rows.push('<table class="table-condensed table">');
+    rows.push('<tr><th width="115px">'+_("event.date")+'<th>'+_("event.template")+'<th>');
+    var isOneNew = false; moreThenOne = false;
+    each(churchcore_getAllDatesWithRepeats(currentEvent), function(a,ds) {
+      if (a>0) moreThenOne=true;
+      rows.push('<tr data-id="'+a+'" data-date="'+ds.startdate.toStringEn(true)+'"><td>' + ds.startdate.toStringDe(true));
+      var csEvent=null;
+      var id = getCSEventId(currentEvent, ds.startdate);
+      if (id==null) isOneNew=true;
+      else csEvent = currentEvent.csevents[id];
+      rows.push('<td>');
+      rows.push(form_renderSelect({cssid:"eventTemplate"+a, htmlclass:"event-template", freeoption:true,
+                                    controlgroup:false, type:"medium", disabled:(id!=null && id>=0),
+                                    selected:(csEvent!=null?csEvent.eventTemplate:null), data:masterData.eventTemplate}));
+      rows.push('<td>');
+      if (id!=null && id>=0) rows.push('<a class="btn btn-small" href="?q=churchservice&id='+csEvent.id+'">'+_("call.event")+'</a>');
+      rows.push('<span class="event-hint"></span>');
+    });
+    rows.push('</table>');
     rows.push('</div>');
-
     elem.find("#cal_content").html(rows.join(""));
 
     function _refreshCSInfo() {
@@ -1014,12 +1011,22 @@ function _renderViewChurchService(elem) {
       elem.find("#copychurchservice").removeAttr("checked");
       currentEvent.copychurchservice=false;
       var id = $(this).parents("tr").attr("data-id");
-      if (isOneNew && moreThenOne && (id==0 || firstOne) && confirm(_("apply.this.template.on.all.events"))) {
-        firstOne=false;
+      if (isOneNew && moreThenOne && (id==0 || firstOne)) {
         var newVal = $(this).val();
-        elem.find("select.event-template").each(function() {
-          if ($(this).attr("disabled")==null) $(this).val(newVal);
-        });
+        $.confirm(_("apply.this.template.on.all.events"),{
+          title: _('request'),
+          callEvent:function(){
+            firstOne=false;
+            elem.find("select.event-template").each(function() {
+              if ($(this).prop("disabled")==false) $(this).val(newVal);
+            });
+            _refreshCSInfo();
+          },
+          cancelEvent:function(){
+          //$.alert('Canceled')
+          },
+          confirmButton: _('yes'),cancelButton: _('no')
+        })
       }
       _refreshCSInfo();
     });
@@ -1108,7 +1115,7 @@ function renderEditEvent(myEvent, origEvent, isSeries, editSeries, func) {
     if (editSeries) desc = _("series"); else desc = _("single.appointment");
   }
 
-  var elem=form_showDialog((currentEvent.id==null?_("create.new.x",desc):desc+' '+_("edit.")), rows.join(""), 560, 630, {
+  var elem=form_showDialog((currentEvent.id==null?_("create.new.x",desc):desc+' '+_("edit.")), rows.join(""), 560, 660, {
     [_("save")]: function() {
       if (currentEvent.bookings!=null) previousBookings=$.extend({}, currentEvent.bookings);
       if (currentEvent.view=="view-main") {
@@ -1170,6 +1177,8 @@ function renderEditEvent(myEvent, origEvent, isSeries, editSeries, func) {
       
       func(myEvent, function(ok) {
         if (ok) {
+          //const currentUrl = window.location.href;
+          //if (currentUrl.includes("?q=churchcal&category_id=")) window.location.href = ("https://ct2.feg-nuernberg.de/?q=churchcal&viewname=eventView");
           elem.dialog("close");
         }
       });
@@ -1300,7 +1309,7 @@ function copyEvent(current_event, splitDate) {
     });
     renderEditEvent(newEvent, null, newEvent.isSeries(), true, function(newEvent, func) {
       conflictCheckingBookings(newEvent); //240120-JT: Neue Prüfung eingebaut
-      console.log("copyEvent_prooveEventChangeImpact",newEvent, current_event, splitDate);
+      //console.log("copyEvent_prooveEventChangeImpact",newEvent, current_event, splitDate);
         newEvent.prooveEventChangeImpact(newEvent, null, null, null, function(ok) {
         if (ok) {
           newEvent.save();
@@ -1407,10 +1416,7 @@ function _viewChanged(view) {
 
 function categoryEditable(category_id) {
   if (category_id==null || masterData.category[category_id]==null) return false;
-
-  if (user_access("edit category", category_id))
-    return true;
-
+  if (user_access("edit category", category_id)) return true;
   return false;
 }
 
@@ -1497,7 +1503,7 @@ function _eventClick(event, jsEvent, view ) {
     if (myEvent.repeat_id>0) {
       rows.push(form_renderImage({src:"recurring.png",width:16}));
       rows.push('<span style="font-size:14px"> '+_("series") + ': '+(masterData.repeat[myEvent.repeat_id]!=null?masterData.repeat[myEvent.repeat_id].bezeichnung:"id:"+myEvent.repeat_id)+'</span>');
-      if (myEvent.repeat_frequence>0) rows.push('<span style="font-size:14px"> '+_("until.lowercase")+ ' '+myEvent.repeat_until.toStringDe()+'</span>');
+      if (myEvent.repeat_frequence>0) rows.push('<span style="font-size:14px"> '+_("from.lowercase")+' '+myEvent.startdate.toStringDe()+' '+_("until.lowercase")+' '+myEvent.repeat_until.toStringDe()+'</span>');
       rows.push('<br/><hr style="border-width:0px;">');
     }
 
@@ -1569,9 +1575,9 @@ function initCalendarView() {
   if (viewName=="calView") {
     calendar.fullCalendar({
       header: {
-        left: 'prev,next today',
+        left: 'agendaDay,agendaWeek,month',
         center: 'title',
-        right: 'agendaDay,agendaWeek,month'
+        right: 'today prev,next'
       },
       //aspectRatio: 1.7,
       firstDay:masterData.firstDayInWeek,
@@ -1618,7 +1624,9 @@ function initCalendarView() {
       },
       // No Text for allDay, not necessary
       allDayText:'',
-      firstHour:10,
+      //firstHour:10,
+      //slotDuration: '00:30:00', // 30min Einteilung
+      scrollTime: masterData.scrollTime, //'09:00:00' //250220-JT: der Zeitbeginn im Programm ist nicht über firstHour gesteuert, sondern über scrollTime !
       defaultView:((masterData.settings!=null)&&(masterData.settings["viewName"]!=null)?masterData.settings["viewName"]:"month"),
       axisFormat:"H:mm",
       columnFormat : {
@@ -1647,12 +1655,20 @@ function initCalendarView() {
       selectHelper:true,
       select: _select
     });
-    if (!embedded)
-      $("div.fc-left").append("&nbsp; "+form_renderImage({src:"cal.png", width:28, htmlclass:"open-cal", link:true})+'<div style="position:absolute;width:220px;z-index:12001" id="dp_month"></div>');
-    $("div.fc-left").append(" "+form_renderImage({src:"printer.png", width:28, htmlclass:"printview", link:true}));
     if (!embedded) {
-      //$("div.fc-right>div.fc-button-group").append('<button type="button" id="yearView" class="fc-button fc-state-default fc-corner-right">'+_("year")+'</button>');
-      $("div.fc-right>div.fc-button-group").append('<button type="button" id="eventView" class="fc-button fc-state-default fc-corner-right"><i class="icon-list"></button>');
+//      $("div.fc-left").prepend('<button type="button" id="menuCalFilterButton" sty_le="overflow:inherit" class=" fc-button fc-state-default fc-corner-right fc-corner-left">Kalender</button>');//JT-250101: neu
+//      $("div.fc-left").prepend('<label for="sb-trigger"><input type="checkbox" class="trigger" id="sb-trigger"/><div class="hamburger"><span></span><span></span><span></span></div></label>');
+      $("div.fc-left").prepend('<button id="menuCalFilterButton" class="hamburger" ><div class="bar"></div></button>');//JT-250101: neu
+
+
+
+	  //$("div.fc-left>div.fc-button-group").append('<button type="button" id="yearView" class="fc-button fc-state-default fc-corner-right">'+_("year")+'</button>');
+	  $("div.fc-left>div.fc-button-group").append('<button type="button" id="eventView" class="fc-button fc-state-default fc-corner-right"><i class="icon-list"></button>');	    
+	}
+	  $("div.fc-left").append(" "+form_renderImage({src:"printer.png", width:28, htmlclass:"printview", link:true}));
+	
+    if (!embedded) {
+      $("div.fc-right").prepend("&nbsp; "+form_renderImage({src:"cal.png", width:28, htmlclass:"open-cal", link:true})+'<div style="position:absolute;width:220px;z-index:12001" id="dp_month"></div>');
       $("div.fc-right").prepend('<button type="button" id="showTooltip" sty_le="overflow:inherit" class="' + (showTooltip?"fc-state-active":"")+' fc-button fc-state-default fc-corner-right fc-corner-left">Popup zeigen</button>');
     }
     $( window ).resize(function() {
@@ -1697,6 +1713,16 @@ function initCalendarView() {
       var fenster=window.open("?q=churchcal&printview=true&category_id="+ids.join(","), '_blank', 'location=yes,height=570,width=700,scrollbars=yes,status=yes');
       fenster.focus();
     }
+  });
+
+  $("#menuCalFilterButton").click(function() {
+	var menu_btn = document.querySelector('.hamburger');
+	var mobile_menu_l = document.querySelector('.well.filterCalender');
+	var mobile_menu_r = document.querySelector('.fc-view-container');
+	
+	menu_btn.classList.toggle('is-active');
+	mobile_menu_l.classList.toggle('is-active');
+	mobile_menu_r.classList.toggle('is-active');	
   });
 
   $("#calView").click(function(k) {
@@ -1796,8 +1822,10 @@ function renderTooltip(event) {
 
     if (myEvent.repeat_id>0) {
       rows.push(form_renderImage({src:"recurring.png",width:16}));
-      rows.push('<span style="font-size:14px"> '+_("series") + ': '+(masterData.repeat[myEvent.repeat_id]!=null?masterData.repeat[myEvent.repeat_id].bezeichnung:"id:"+myEvent.repeat_id)+'</span>');
-      if (myEvent.repeat_frequence>0) rows.push('<span style="font-size:14px"> '+_("until.lowercase")+ ' '+myEvent.repeat_until.toStringDe()+'</span>');
+      rows.push('<span style="font-size:14px"> '+_("series") + ': ');
+      if (myEvent.repeat_frequence>1) rows.push(myEvent.repeat_frequence+" ");
+      rows.push((masterData.repeat[myEvent.repeat_id]!=null?masterData.repeat[myEvent.repeat_id].bezeichnung:"id:"+myEvent.repeat_id)+'</span>');
+      if (myEvent.repeat_frequence>0) rows.push('<span style="font-size:14px"> '+_("from.lowercase")+' '+myEvent.startdate.toStringDe()+' '+_("until.lowercase")+' '+myEvent.repeat_until.toStringDe()+'</span>');
       rows.push('<br/><hr style="border-width:0px;">');
     }
 
@@ -2409,8 +2437,7 @@ function renderChurchCategories() {
 function renderFilterCalender() {
   var rows = new Array ();
 
-  //rows.push('<legend>Kalenderauswahl</legend>');
-
+  //rows.push('<legend>Kalenderauswahl</legend>');  
   rows.push('<div class="well filterCalender" style="overflow:scroll;height:'+(_calcCalendarHeight()+20)+'px">');
   rows.push('<div style="white-space: nowrap">');
   rows.push('<ul class="ct-ul-list">');

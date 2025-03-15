@@ -69,9 +69,10 @@ function churchcore_getAuthAsArray(auth) {
 function user_access(auth, datafield) {
   var res=false;
   each(churchcore_getAuthAsArray(auth), function(k,a) {
-    if (masterData.auth!=null && masterData.auth[a.trim()])
+    if (masterData.auth!=null && masterData.auth[a.trim()]){
       if (datafield==null) res=true;
       else if (masterData.auth[a.trim()][datafield]!=null) res=true;
+    }
   });
   return res;
 }
@@ -135,7 +136,7 @@ function each(obj, func) {
   if (obj===null || func===null || obj==="") return null;
   if (obj instanceof Array) {
     var i=0;
-    for (i ; i < obj.length; i++ ) {
+    for (i=0; i < obj.length; i++ ) {
       if (func(i, obj [i])===false) break;
     }
   }
@@ -434,10 +435,20 @@ function isNumber(n) {
 /**
  * Returns the time in Minute:Seconds
  */
+Number.prototype.formatMS = function() {
+  var s=this%60+'';
+  if (s.length==1) s='0'+s;
+  return Math.floor(this/60)+":"+s;
+}
 String.prototype.formatMS = function() {
   var s=this%60+'';
   if (s.length==1) s='0'+s;
   return Math.floor(this/60)+":"+s;
+}
+Number.prototype.formatSM = function() {
+  var s=Math.round(this/60%60)+'';
+  if (s.length==1) s='0'+s;
+  return Math.floor(this/3600)+":"+s;
 }
 String.prototype.formatSM = function() {
   var s=Math.round(this/60%60)+'';
@@ -454,9 +465,9 @@ String.prototype.trim = function (len) {
   var str=this.replace(/^(\s|\u00A0)+|(\s|\u00A0)+$/g, '');
   if (len==null) len=str.length;
   if (str.length>len)
-  return str.substr(0,len-2)+"..";
+    return str.substr(0,len-2)+"..";
   else
-  return str;
+    return str;
 };
 
 String.prototype.isIDArray = function() {

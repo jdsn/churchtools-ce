@@ -33,8 +33,10 @@ function home_main() {
 */
 
  // JT-210113: Anpassung der Buttons, da wir die Struktur auch zentral als Button haben wollen.
-	$txt .= "<a class='btn btn-primary' href='https://cloud.feg-nuernberg.de/s/mLW4NDwzdxaAdtk'>" . "Gemeindestruktur" . '</a>&nbsp;'; // JT-ToDo: Text zentral hinterlegen wegen Sprache und Link als Varialbe
 
+ if(getConf('button_churchstructure_name')!=""){
+  $txt .= "<a class='btn btn-primary' href='". getConf('button_churchstructure_link') . "'>" . getConf('button_churchstructure_name') . '</a>&nbsp;'; 
+ }  
  // JT-210111: Anpassung der Buttons, da die Mitgliederliste nicht gut in den Geburtstagen versteckt war.
    if (user_access("view memberliste", "churchdb")) {
 	$txt .= "<a class='btn btn-primary' href='?q=home/memberlist'>" . t("list.of.members") . '</a>&nbsp;';
@@ -59,9 +61,11 @@ function home_main() {
     }
   }
    // JT-210113: Anpassung der Buttons, da wir die Struktur auch zentral als Button haben wollen.
-	$txt .= "<a class='btn btn-primary' href='https://cloud.feg-nuernberg.de/s/mLW4NDwzdxaAdtk'>" . "Gemeindestruktur" . '</a>'; // JT-ToDo: Text zentral hinterlegen wegen Sprache und Link als Varialbe
+  if(getConf('button_churchstructure_name')!=""){
+    $txt .= "<a class='btn btn-primary' href='". getConf('button_churchstructure_link') . "'>" . getConf('button_churchstructure_name') . '</a>&nbsp;'; 
+  }
    // JT-210111: Anpassung der Buttons, da die Mitgliederliste nicht gut in den Geburtstagen versteckt war.
-   if (user_access("view memberliste", "churchdb")) {
+  if (user_access("view memberliste", "churchdb")) {
 	$txt .= "<a class='btn btn-primary' href='?q=home/memberlist'>" . t("list.of.members") . '</a>&nbsp;';
   }
   $txt .= '</ul>' . NL;

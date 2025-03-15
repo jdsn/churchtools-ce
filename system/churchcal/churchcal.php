@@ -119,6 +119,10 @@ function churchcal_getAdminForm() {
   $model->addField("churchcal_firstdayinweek", "", "INPUT_REQUIRED", t('first.day.in.week'))
     ->setValue($config["churchcal_firstdayinweek"]);
 
+  if (!isset($config["churchcal_scrollTime"])) $config["churchcal_scrollTime"] = "09:00:00";
+  $model->addField("churchcal_scrollTime", "", "INPUT_REQUIRED", t('scroll.time.in.calendar'))
+    ->setValue($config["churchcal_scrollTime"]);
+
   if (!isset($config["churchcal_entries_last_days"])) $config["churchcal_entries_last_days"] = "180";
   $model->addField("churchcal_entries_last_days", "", "INPUT_REQUIRED", t('data.from.x.how.many.days.in.the.past.to.load', getConf("churchcal_name")))
     ->setValue($config["churchcal_entries_last_days"]);
@@ -267,8 +271,8 @@ function churchcal_blocks() {
 function churchcal_getAuth() {
   $cc_auth = array ();
   $cc_auth = addAuth($cc_auth, 401, 'view', 'churchcal', null, t('view.x', getConf("churchcal_name")), 1);
-  $cc_auth = addAuth($cc_auth, 403, 'view category', 'churchcal', 'cc_calcategory', t('view.single.calendar'), 0);
-  $cc_auth = addAuth($cc_auth, 404, 'edit category', 'churchcal', 'cc_calcategory', t('edit.single.calendar'), 0);
+  $cc_auth = addAuth($cc_auth, 403, 'view category', 'churchcal', 'cc_calcategory', t('view.single.calendar'), 1);
+  $cc_auth = addAuth($cc_auth, 404, 'edit category', 'churchcal', 'cc_calcategory', t('edit.single.calendar'), 1);
   $cc_auth = addAuth($cc_auth, 409, 'assistance mode', 'churchcal', null,  t('assistant.mode'), 1);
   $cc_auth = addAuth($cc_auth, 407, 'create personal category', 'churchcal', null, 'Pers&ouml;nlichen Kalender erstellen', 1);
   $cc_auth = addAuth($cc_auth, 406, 'admin personal category', 'churchcal', null, 'Pers&ouml;nliche Kalender administrieren', 1);

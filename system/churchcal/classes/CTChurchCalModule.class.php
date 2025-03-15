@@ -15,6 +15,7 @@ class CTChurchCalModule extends CTAbstractModule {
     $ret["churchresource_name"] = getConf("churchresource_name");
     $ret["maincal_name"]        = getConf("churchcal_maincalname", "Gemeindekalender");
     $ret["firstDayInWeek"]      = getConf("churchcal_firstdayinweek", 1);
+    $ret["scrollTime"]          = getConf("churchcal_scrollTime", '09:00:00');
     $ret["notification"]        = churchcore_getMyNotifications();
     $ret["notificationtype"]    = churchcore_getTableData("cc_notificationtype");
     $ret["reminder"]            = ct_getMyReminders($user->id, "event");

@@ -66,18 +66,18 @@ ChurchInterface.prototype.showReminderPopup = function(domainType, domainId) {
       else {
         var rows = new Array();
         rows.push("<legend>"+data.bezeichnung + " (" + masterData.category[data.category_id].bezeichnung+')</legend>');
-        rows.push("<p>Startzeit: "+data.startdate.toDateEn(true).toStringDe(true));
-        rows.push("<p>Endzeit: "+data.enddate.toDateEn(true).toStringDe(true));
+        rows.push("<p>"+ _("start.time.of.meeting")+": "+data.startdate.toDateEn(true).toStringDe(true));
+        rows.push("<p>"+ _("end.time.of.meeting")+": "+data.enddate.toDateEn(true).toStringDe(true));
         if (calCCType.data[data.category_id]!=null)
-          rows.push("<p>"+form_renderButton({label:"Event öffnen", cssid:"openEvent"}));
-        var elem = form_showDialog("Erinnerung an " + _(domainType), rows.join(""), 300, 300);
+          rows.push("<p>"+form_renderButton({label: _("event")+" "+_("open.verb"), cssid:"openEvent"}));
+        var elem = form_showDialog(_("reminder.for.x",domainType), rows.join(""), 460, 320);
         elem.dialog("addbutton", _("close"), function() {
           churchInterface.jsendWrite({func: "saveReminder", domain_id: domainId, domain_type: domainType}, function(ok, data) {
             if (!ok) alert(data);
           });
           elem.dialog("close");
         });
-        elem.dialog("addbutton", "Erneut erinnern", function() {
+        elem.dialog("addbutton", _("remind.me.again"), function() {
           elem.dialog("close");
         });
         elem.find("#openEvent").click(function() {

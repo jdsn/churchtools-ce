@@ -17,19 +17,33 @@ include_once ('./' . CHURCHRESOURCE . '/../churchcore/churchcore_db.php');
 function churchresource_getEventChangeImpact($newEvent, $originEvent, $pastEvent) {
   $changes = array ();
   $otherID = false; // 240120-JT
-  $addCRChange = function (&$changes, $booking, $status, $startdate = null, $change = null) {
+  $addCRChange = function (&$changes, $booking, $status, $startdate = null, $change = null, $conflics = null) {
     $resource = churchcore_getTableData("cr_resource", null, "id = " . $booking["resource_id"]);
     $booking["resource"] = $resource[$booking["resource_id"]]->bezeichnung;
-    $changes[] = array("booking" => $booking, "status" => $status, "startdate" => $startdate, "changes" => $change);
+    $changes[] = array("booking" => $booking, "status" => $status, "startdate" => $startdate, "changes" => $change, "conflics" => $conflics);
   };
    //    $changes[] = array("booking" => $booking, "status" => $status, "startdate" => $startdate->format("Y-m-d"), //JT-210418: Format erzeugt Fehler, da hier die Umsetzung nicht klappt, warum auch ohne Uhrzeit?!
   //var_dump('0');
   $splitDate = new DateTime($newEvent["startdate"]);
   $durationMinutes = (strtotime($newEvent["enddate"]) - strtotime($newEvent["startdate"]))/60; //240417-JT: zum Addieren für die End-Uhrzeit
 
-  $newID = (isset($newEvent["id"])) ?  $newEvent["id"] : $newEvent["old_id"]; //240214-JT: Damit bei Seriensplitt der neue Termin vorab separiert wird.
+  //$newID = (isset($newEvent["id"])) ?  $newEvent["id"] : $newEvent["old_id"]; //240214-JT: Damit bei Seriensplitt der neue Termin vorab separiert wird.
   //if ($newID != $originEvent["id"]) $otherID = true;  // 240120-JT: prüfen ob gleiches Event.
-  if ($newEvent["id"] != $originEvent["id"]) $otherID = true;  // 240120-JT: prüfen ob gleiches Event.
+  if (isset($newEvent["id"]) && isset($originEvent["id"])) if ($newEvent["id"] != $originEvent["id"]) $otherID = true;  // 240120-JT: prüfen ob gleiches Event.
+  //ToDo-JT: Es sollte auch in den Serien eine Emstellung der Ressourcen möglich sein.
+
+  if (!empty($newEvent["id"]) && !empty($newEvent["exceptionids"])){
+    //echo "<script>console.log('churchresource_getEventChangeImpact_newEvent',".json_encode($newEvent).");</script>";
+    if ($newEvent["exceptionids"] == '-1') {
+
+      //	  $newEvent["repeat_frequence"] = '0';
+      //unset ($newEvent["repeat_option_id"]);
+      //unset ($newEvent["repeat_id"]);
+    }
+  }
+    
+    //echo "<script>console.log('churchresource_getEventChangeImpact_newEvent',".json_encode($newEvent).");</script>";
+    //echo "<script>console.log('churchresource_getEventChangeImpact_originEvent',".json_encode($originEvent).");</script>";
   // 1. Get all Dates for the origin Event
   if ($originEvent!=null) {
     $ds = getAllDatesWithRepeats((object) $originEvent, 0, 9999, $splitDate, 'all');
@@ -159,7 +173,7 @@ function makeBookingDiff($booking, $newBooking, $originEvent, $newEvent) {
   //echo "<script>console.log('makeBookingDiff',".json_encode($booking).",".json_encode($newBooking).",".json_encode($originEvent).",".json_encode($newEvent).");</script>";
   $ret = array ();
   foreach ($newBooking as $key=>$newEntry) {
-    if ($key != "old_id" && $newEntry != $booking[$key]) {
+    if ($key != "old_id" && isset($booking[$key]) && $newEntry != $booking[$key]) {
       $einheit = "";
       $old = $booking[$key];
       $new = $newEntry;
@@ -180,6 +194,7 @@ function makeBookingDiff($booking, $newBooking, $originEvent, $newEvent) {
       }
       $ret[$k] = array ("old" => $old . $einheit, "new" => $new . $einheit);
     }
+    if ($key == "conflicts") $ret["conflicts"] = $newBooking["conflicts"];
   }
   if (churchcore_stringToDateDe($originEvent["startdate"]) != churchcore_stringToDateDe($newEvent["startdate"])) {
     $ret["start.date"] = array ("old" => _shiftDate($originEvent["startdate"], -$booking["minpre"], 'd.m.Y H:i'),
@@ -571,9 +586,8 @@ function churchresource_deleteResourcesFromChurchCal($params, $source=null) {
 function copyTypicalDateFields($params) {
   $res = array();
   foreach ($params as $key => $param) {
-    if ($key == "startdate" || $key == "enddate" || strpos($key, "repeat_")!==false) {
-      $res[$key] = $param;
-    }
+    //if ($key == "startdate" || $key == "enddate" || strpos($key, "repeat_")!==false) {
+    if ($key == "startdate" || $key == "enddate" || $key == "repeat_id")  $res[$key] = $param;
   }
   return $res;
 }
@@ -594,6 +608,7 @@ function churchresource_operateResourcesFromChurchCal($params) {
 
   $params["location"] = "";
   $params["note"] = "";
+  //echo "<script>console.log('churchresource_operateResourcesFromChurchCal',".json_encode($params).");</script>";
   foreach ($bookings as $booking) {
     if (isset($params["bookings"]) && isset($params["bookings"][$booking->id])) {
       $save = copyTypicalDateFields($params);
@@ -614,6 +629,9 @@ function churchresource_operateResourcesFromChurchCal($params) {
       $save["id"] = $booking->id;
       if (!empty($params["modified_pid"])) $save["person_id"] = $params["modified_pid"];
       if (!isset($save["resource_id"])) $save["resource_id"] = $booking->resource_id;
+      if (!empty($params["repeat_frequence"])) $save["repeat_frequence"] = $params["repeat_frequence"];
+      if (!empty($params["repeat_until"])) $save["repeat_until"] = $params["repeat_until"];
+      if (!empty($params["repeat_option_id"])) $save["repeat_option_id"] = $params["repeat_option_id"];
 
       $save["text"] = $params["bezeichnung"];
 

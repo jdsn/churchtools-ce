@@ -2183,7 +2183,7 @@ function form_addEntryToSelectArray (arr, id, bez, sortkey, notSelectable) {
 function form_implantDatePicker(divid, curDate, func, highlightDay) {
  if (typeof curDate== "string") curDate=curDate.toDateDe();
  if ($("#"+divid).html()=="") {
-  console.log("form_implantDatePicker",divid, curDate);
+   //console.log("form_implantDatePicker",divid, curDate);
    $("#"+divid).datepicker({
      dateFormat: 'dd.mm.yy',
      showButtonPanel: true,

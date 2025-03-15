@@ -25,9 +25,15 @@ function admin_main() {
   $form->addField('welcome_subtext', '', 'INPUT_REQUIRED', t('subtitle.welcome.message'))
     ->setValue($config['welcome_subtext']);
 
+  $form->addField('button_churchstructure_name', '', 'INPUT_OPTIONAL', t('button.churchstructure.name'))
+    ->setValue($config['button_churchstructure_name']);
+
+  $form->addField('button_churchstructure_link', '', 'INPUT_OPTIONAL', t('button.churchstructure.link'))
+    ->setValue($config['button_churchstructure_link']);
+
   $form->addField('login_message', '', 'INPUT_REQUIRED', t('welcome.message.before.login'))
     ->setValue($config['login_message']);
-
+	
   $form->addField('invite_email_text', '', 'TEXTAREA', t('text.of.invitation.email'))
     ->setValue($config['invite_email_text']);
 

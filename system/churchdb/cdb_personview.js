@@ -2655,8 +2655,10 @@ PersonView.prototype.renderAuthDialog = function (id) {
   var _text="";
   _text=_text+"<h3>Anpassung der Berechtigungen</h3><br/>";
   if (a.active_yn==1) {
-    _text=_text+"<p>"+form_renderImage({src:'schluessel.png', width:16})+'&nbsp;<a href="" title="Berechtigung editieren" id="personAuth">Berechtigungen anpassen</a><small> - Personen k&ouml;nen hier direkte Rechte zugewiesen werden</small>';
-    _text=_text+"<p>"+form_renderImage({src:'person_simulate.png', width:16})+"&nbsp;<a href=\"#\" title=\"Person simulieren\" id=\"simulatePerson\">"+"Person simulieren</a><small> - Berechtigung der Person testen</small>";
+    if (masterData.auth.adminpersons) {
+      _text=_text+"<p>"+form_renderImage({src:'schluessel.png', width:16})+'&nbsp;<a href="" title="Berechtigung editieren" id="personAuth">Berechtigungen anpassen</a><small> - Personen k&ouml;nen hier direkte Rechte zugewiesen werden</small>';
+      _text=_text+"<p>"+form_renderImage({src:'person_simulate.png', width:16})+"&nbsp;<a href=\"#\" title=\"Person simulieren\" id=\"simulatePerson\">"+"Person simulieren</a><small> - Berechtigung der Person testen</small>";
+    }
     _text=_text+"<p>"+form_renderImage({src:'person.png', width:16})+"&nbsp;<a href=\"#\" title=\"Person per E-Mail einladen\" id=\"invitatePerson\">Person einladen</a><small> - Person erh&auml;lt per E-Mail einen Anmeldelink.</small>";
     _text=_text+"<p>"+form_renderImage({src:'trashbox.png', width:16})+"&nbsp;<a href=\"#\" title=\"Zugang sperren\" id=\"deactivatePerson\">Zugang sperren</a><small> - Berechtigungen entfernen und der Person den Zugang sperren.</small>";
     _text=_text+"<p>"+form_renderImage({src:'attention.png', width:16})+"&nbsp;<a href=\"#\" title=\"Passwort zur&uuml;cksetzen\" id=\"setPassword\">Passwort zur&uuml;cksetzen</a><small> - Der Person ein Passwort setzen.</small>";
@@ -4214,13 +4216,15 @@ PersonView.prototype.renderPersonFilter = function() {
   rows.push('<div style="float:right;margin-top:10px;margin-right:10px;"><a href="#" title="Filter zur&uuml;cksetzen" id="reset_personfilter"><img style="vertical-align:middle" width=20px src="'+masterData.modulespath+'/images/delete_2.png"/></a></div>');
   rows.push('<div class="well"><table cellpadding=5px>');
 
-  rows.push("<tr><td>"+form_renderSelect({
-    cssid:"filterFamilienstatus",
-    data:masterData.familyStatus,
-    label:"Familienstatus",
-    selected: this.getFilter("filterFamilienstatus"),
-    freeoption:true, type:"small"
-  }));
+  if (masterData.auth.viewstats) {
+    rows.push("<tr><td>"+form_renderSelect({
+      cssid:"filterFamilienstatus",
+      data:masterData.familyStatus,
+      label:"Familienstatus",
+      selected: this.getFilter("filterFamilienstatus"),
+      freeoption:true, type:"small"
+    }));
+  }
   rows.push("<td>"+form_renderSelect({
     cssid:"filterGeschlecht",
     data:masterData.sex,
@@ -4253,6 +4257,7 @@ PersonView.prototype.renderPersonFilter = function() {
     value:this.getFilter("plz"),
     type:"mini"
   }));
+  /*
   rows.push("<td>"+form_renderInput({
     size:3,
     cssid:"geburtsort",
@@ -4261,6 +4266,7 @@ PersonView.prototype.renderPersonFilter = function() {
     value:this.getFilter("geburtsort"),
     type:"mini"
   }));
+  */
   rows.push("<td>"+form_renderSelect({
     cssid:"filterNationalitaet",
     data:masterData.nationalitaet,
@@ -4268,21 +4274,23 @@ PersonView.prototype.renderPersonFilter = function() {
     selected: this.getFilter("filterNationalitaet"),
     freeoption:true, type:"small"
   })); 
-  rows.push("<td>"+form_renderSelect({
-    cssid:"filterZuAbDurch",
-    data:masterData.zuabdurch,
-    label:"ZugangVon",
-    selected: this.getFilter("filterZuAbDurch"),
-    freeoption:true, type:"small"
-  }));
-  rows.push("<td>"+form_renderSelect({
-    cssid:"filterAustrittsgrund",
-    data:masterData.austrittsgrund,
-    label:"Abgangsgrund",
-    selected: this.getFilter("filterAustrittsgrund"),
-    freeoption:true, type:"small"
-  }));
 
+  if (masterData.auth.viewstats) {
+    rows.push("<td>"+form_renderSelect({
+      cssid:"filterZuAbDurch",
+      data:masterData.zuabdurch,
+      label:"ZugangVon",
+      selected: this.getFilter("filterZuAbDurch"),
+      freeoption:true, type:"small"
+    }));
+    rows.push("<td>"+form_renderSelect({
+      cssid:"filterAustrittsgrund",
+      data:masterData.austrittsgrund,
+      label:"Abgangsgrund",
+      selected: this.getFilter("filterAustrittsgrund"),
+      freeoption:true, type:"small"
+    }));
+  }
 
   var _member="";
   each(masterData.status, function(b,k) {
@@ -4310,13 +4318,19 @@ PersonView.prototype.renderPersonFilter = function() {
      label:"Kein Bild vorhanden"
    }));
 
- rows.push('</table><table cellpadding="5px" class=""><tr>');
+  rows.push('</table>');
+  rows.push('<table cellpadding="5px" class=""><tr>');
   var data = new Array();
   each(masterData.fields.f_church.fields, function (b,k) {
     if (k["type"]=="date")
       data.push(form_prepareDataEntry(k["sql"], k["text"]));
   });
+  each(masterData.fields.f_category.fields, function (b,k) {
+    if (k["type"]=="date")
+      data.push(form_prepareDataEntry(k["sql"], k["text"]));
+  });
   if (masterData.auth.admin) data.push(form_prepareDataEntry("lastlogin", "Zuletzt online"));
+  if (masterData.auth.admin) data.push(form_prepareDataEntry("acceptedsecurity", "Vertraulichkeit akzeptiert am"));
   rows.push("<td>"+form_renderSelect({
     cssid:"filterDates",
     data:data,
@@ -4358,69 +4372,72 @@ PersonView.prototype.renderPersonFilter = function() {
     checked:this.getFilter("dateNotSet")
   }));
 
-  rows.push('</table><table cellpadding="5px" class=""><tr>');
+  rows.push('</table>');
+  if (masterData.auth.viewtags ||masterData.auth.viewalldetails || masterData.auth.adminpersons) {
+    rows.push('<table cellpadding="5px" class=""><tr>');
 
-  // FollowUp-Filter
-  var data = new Array();
-  data.push(form_prepareDataEntry(1,"aktiv"));
-  data.push(form_prepareDataEntry(2,"&uuml;berf&auml;llig"));
-  data.push(form_prepareDataEntry(3,"nicht im FollowUp"));
-  rows.push("<td>"+form_renderSelect({
-    cssid:"filterFollowUp",
-    data:data,
-    label:"Followup ",
-    selected: this.getFilter("filterFollowUp"),
-    freeoption:true, type:"medium", controlgroup:true
-  }));
-
-  if (this.filter["filterFollowUp"]>0) {
+    // FollowUp-Filter
     var data = new Array();
-    data.push(form_prepareDataEntry(1,"Step 1"));
-    data.push(form_prepareDataEntry(2,"Step 2"));
-    data.push(form_prepareDataEntry(3,"Step 3"));
-    data.push(form_prepareDataEntry(4,"Step 4"));
+    data.push(form_prepareDataEntry(1,"aktiv"));
+    data.push(form_prepareDataEntry(2,"&uuml;berf&auml;llig"));
+    data.push(form_prepareDataEntry(3,"nicht im FollowUp"));
     rows.push("<td>"+form_renderSelect({
-      cssid:"filterFollowUpStep",
-      label:"Step ",
+      cssid:"filterFollowUp",
       data:data,
-      selected: this.getFilter("filterFollowUpStep"),
+      label:"Followup ",
+      selected: this.getFilter("filterFollowUp"),
       freeoption:true, type:"medium", controlgroup:true
     }));
-  }
 
-  if (masterData.auth.viewtags) {
-    var z=0;
-    do {
-      rows.push("<td>&nbsp;<td>"+form_renderSelect({
-        cssid:"filterTags"+z,
-        data:masterData.tags,
-        label:"Tag "+(z+1),
-        selected: t.getFilter("filterTags"+z),
+    if (this.filter["filterFollowUp"]>0) {
+      var data = new Array();
+      data.push(form_prepareDataEntry(1,"Step 1"));
+      data.push(form_prepareDataEntry(2,"Step 2"));
+      data.push(form_prepareDataEntry(3,"Step 3"));
+      data.push(form_prepareDataEntry(4,"Step 4"));
+      rows.push("<td>"+form_renderSelect({
+        cssid:"filterFollowUpStep",
+        label:"Step ",
+        data:data,
+        selected: this.getFilter("filterFollowUpStep"),
         freeoption:true, type:"medium", controlgroup:true
       }));
-      z=z+1;
-    } while (t.filter["filterTags"+(z-1)]!=null);
+    }
+
+    if (masterData.auth.viewtags) {
+      var z=0;
+      do {
+        rows.push("<td>&nbsp;<td>"+form_renderSelect({
+          cssid:"filterTags"+z,
+          data:masterData.tags,
+          label:"Tag "+(z+1),
+          selected: t.getFilter("filterTags"+z),
+          freeoption:true, type:"medium", controlgroup:true
+        }));
+        z=z+1;
+      } while (t.filter["filterTags"+(z-1)]!=null);
+    }
+
+
+    if (masterData.auth.adminpersons) {
+      rows.push("<td> &nbsp;  &nbsp;  ");
+      rows.push("<td>"+form_renderSelect({
+        data:getAuthAsDataArray(true),
+        sort:false,
+        label:"Zugriffsrechte",
+        cssid:"filterAuth",
+        freeoption:true, type:"medium",
+        selected:this.filter["filterAuth"]
+      }) );
+
+      rows.push("<td>"+form_renderCheckbox({
+        cssid:"filterAuthNegativ",
+        label:"!",
+        checked:this.getFilter("filterAuthNegativ")
+      }));
+    }
+    rows.push('</table>');
   }
-
-
-  if (masterData.auth.adminpersons) {
-    rows.push("<td> &nbsp;  &nbsp;  ");
-    rows.push("<td>"+form_renderSelect({
-      data:getAuthAsDataArray(true),
-      sort:false,
-      label:"Zugriffsrechte",
-      cssid:"filterAuth",
-      freeoption:true, type:"medium",
-      selected:this.filter["filterAuth"]
-    }) );
-
-    rows.push("<td>"+form_renderCheckbox({
-      cssid:"filterAuthNegativ",
-      label:"!",
-      checked:this.getFilter("filterAuthNegativ")
-    }));
-  }
-  rows.push("</table>");
 
   rows.push('</div>');
   $("#furtherFilterDetail").html(rows.join(""));

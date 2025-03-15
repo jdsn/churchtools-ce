@@ -410,6 +410,7 @@
   <entry key="edit.song.churchservice">Edit songs and upload files</entry>
   <entry key="edit.masterdata.churchservice">Edit masterdata of ChurchService</entry>
   <entry key="no.permisson.to.export.facts">No permission to export fact data (edit facts)</entry>
+  <entry key="view.song.statistics">View song statistics</entry>
 
   <!-- churchdb auth -->
   <entry key="view.birthdaylist">View Birthdaylist</entry>
@@ -582,5 +583,8 @@
   <entry key="repeats.dates">Days of repeat</entry>
   <entry key="repeat.dates.change">Changes in repeats</entry>
   <entry key="datasecurity.activation">Enable query of the data protection provisions.</entry>
+  <entry key="button.churchstructure.name">Home - Button name for e.g. community structure (if not specified, the button will not appear).</entry>
+  <entry key="button.churchstructure.link">Hyperlink for the button</entry>
+  <entry key="croll.time.in.calendar">Time for the start of scrolling in the calendar - format 09:00:00</entry>
 
 </properties>

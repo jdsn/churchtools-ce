@@ -171,7 +171,7 @@ function churchcore__logviewer() {
   $val = "";
   $params = array();
   if ($f = getVar("filter")) {
-    $filter = "txt LIKE :filter";
+    $filter = "CONCAT(COALESCE(datum, ''), ' ', COALESCE(domain_type, ''), ' ', COALESCE(domain_id, ''), ' ', COALESCE(txt, '')) LIKE :filter"; //250308-JT: damit alle Felder gesucht werden
     $params[":filter"] = '%' . $f . '%';
     $val = $f;
   }

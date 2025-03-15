@@ -87,10 +87,10 @@ class CTAuthModule extends CTAbstractModule {
         else $object->bezeichnung = t("non.existent");
       }
 
-      if ($auth->daten_id == null) $object->auth[$auth->auth_id] = $auth->auth_id;
+      if ($auth->daten_id === null) $object->auth[$auth->auth_id] = $auth->auth_id;
       else {
         if (!isset($object->auth[$auth->auth_id])) $object->auth[$auth->auth_id] = array ();
-        $object->auth[$auth->auth_id][$auth->daten_id] = $auth->daten_id;
+        $object->auth[$auth->auth_id][$auth->daten_id] = (int) $auth->daten_id;
       }
 
       $domaintype[$auth->domain_id] = $object;

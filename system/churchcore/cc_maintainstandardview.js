@@ -170,6 +170,7 @@ MaintainStandardView.prototype.renderEntryDetail = function(pos_id, data_id) {
         }
         else {
           row.push('<a href="#" id="edit_'+a.id+'">');
+          if (typeof a[i] !== "string" ) a[i] = a[i].toString(); //250206-JT: Trim konnte Num nicht finden.
           row.push((a[i]!=null?a[i].trim(80):"<i>null</i>"));
           row.push('</a>');
         }
