@@ -883,7 +883,7 @@ WeekView.prototype.addWeekButtons = function() {
 WeekView.prototype.prepareSaveBookingDetail = function (elem) {
   var t=this;
   var a=t.currentBooking;
-  a.repeat_frequence=1;
+  //a.repeat_frequence=1;
   form_getDatesInToObject(a);
   var res = form_validateEventDate(a);
   if (res) {

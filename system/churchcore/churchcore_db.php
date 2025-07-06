@@ -2481,7 +2481,7 @@ function escape_string($str) {
 function db_connect() {
   global $config, $db_pdo;
   try {
-    $db_pdo = new PDO("mysql:host=${config["db_server"]};dbname=${config["db_name"]};charset=utf8", $config["db_user"], $config["db_password"],
+    $db_pdo = new PDO("mysql:host={$config["db_server"]};dbname={$config["db_name"]};charset=utf8", $config["db_user"], $config["db_password"],
                        array ( PDO::ATTR_PERSISTENT => TRUE, PDO::MYSQL_ATTR_INIT_COMMAND => 'SET NAMES utf8'));
   }
   catch (PDOException $e) {

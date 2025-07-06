@@ -65,6 +65,18 @@ WikiView.prototype.renderSidebar = function () {
     return false;
   });
 
+  $("#showonstartpage").change(function(k) {
+  if ($(this).attr("checked")=="checked")
+    currentPage.auf_startseite_yn=1;
+  else
+    currentPage.auf_startseite_yn=0;
+  churchInterface.jsendWrite({func:"showonstartpage", doc_id:currentPage.doc_id, version_no:currentPage.version_no,
+            wikicategory_id:currentPage.wikicategory_id, auf_startseite_yn:currentPage.auf_startseite_yn},
+            null, true, false);
+
+  return false;
+  });
+
 };
 
 WikiView.prototype.cancelEditMode = function() {

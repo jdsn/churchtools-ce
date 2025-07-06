@@ -8,7 +8,7 @@
  */
 
 // start output buffering (with compression)
-ob_start('ob_gzhandler');
+//ob_start('ob_gzhandler');
 
 /* Important global vars */
 $q = ""; // which module to use
@@ -438,5 +438,6 @@ function churchtools_app() {
 //      echo($base_url); //https://ct.feg-nuernberg.de
 //      echo($files_dir); //sites/ct
 //	  echo($arr->'b8dfd45eadee6b70d3b30d7538d357f0');
+
 
 }

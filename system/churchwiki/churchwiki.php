@@ -159,10 +159,10 @@ function churchwiki__ajax() {
  */
 function churchwiki_getWikiOnStartpage() {
   if (!user_access("view", "churchwiki")) return "";
-  $ids[] = user_access("view wikicategory", "churchwiki");
+  $ids = user_access("view wikicategory", "churchwiki");
   unset($ids[0]);
   if (!$ids) return "";
-  if (!is_array($ids)) { $ids = array($ids); }
+  if (!is_array($ids)) { $ids = array($ids); }  
   $res = db_query("SELECT w.wikicategory_id, w.doc_id, wc.bezeichnung, version_no,
                      DATE_FORMAT(w.modified_date , '%d.%m.%Y %H:%i') date, CONCAT(p.vorname, ' ', p.name) user
                    FROM {cc_wiki} w, {cc_wikicategory} wc, {cdb_person} p
@@ -198,7 +198,7 @@ function churchwiki_getWikiOnStartpage() {
  */
 function churchwiki_getWikiInfos() {
   if (!user_access("view", "churchwiki")) return "";
-  $ids[] = user_access("view wikicategory", "churchwiki");
+  $ids = user_access("view wikicategory", "churchwiki");
   unset($ids[0]);
   if (!$ids) return "";
   if (!is_array($ids)) { $ids = array($ids); }
@@ -234,7 +234,7 @@ function churchwiki_blocks() {
   return (array (
     1 => array (
       "label" => t("important.from", $config["churchwiki_name"]),
-      "col" => 2,
+      "col" => 3,
       "sortkey" => 1,
       "html" => churchwiki_getWikiOnStartpage(),
       "help" => '',
@@ -242,7 +242,7 @@ function churchwiki_blocks() {
     ),
     2 => array (
       "label" => t("news.from", $config["churchwiki_name"]),
-      "col" => 2,
+      "col" => 3,
       "sortkey" => 8,
       "html" => churchwiki_getWikiInfos(),
       "help" => '',
