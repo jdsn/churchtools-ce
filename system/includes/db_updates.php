@@ -2079,7 +2079,7 @@ function run_db_updates($db_version) {
     db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE eintrittsdatum eintrittsdatum DATE DEFAULT NULL");
     db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE austrittsdatum austrittsdatum DATE DEFAULT NULL");
     db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE taufdatum taufdatum DATE DEFAULT NULL");
-  
+
     //Das Feld "Nationalität" in der "cdb_gemeindeperson" ist überflüssig, da es mit Version 2.17 das Feld "nationalitaet_id" gibt.
     db_query("ALTER TABLE {cdb_gemeindeperson} DROP COLUMN IF EXISTS nationalitaet");    
     db_query("ALTER TABLE {cdb_gemeindeperson} DROP COLUMN IF EXISTS austrittsgrund");  
@@ -2258,6 +2258,76 @@ function run_db_updates($db_version) {
 
     set_version("2.60");
 	
+  case '2.60':
+    // Anpassen der DB, da ansonsten Fehler erscheinen!
+    db_query("ALTER TABLE {cs_song} CHANGE note note VARCHAR(255) NULL DEFAULT '',
+      CHANGE author author VARCHAR(255) NULL DEFAULT '',
+      CHANGE ccli ccli VARCHAR(255) NULL DEFAULT '',
+      CHANGE copyright copyright VARCHAR(255) NULL DEFAULT ''");
+
+    db_query("ALTER TABLE {cs_song_arrangement} CHANGE default_yn default_yn INT(1) NULL DEFAULT NULL,
+      CHANGE beat beat VARCHAR(255) NULL DEFAULT '',
+      CHANGE bpm bpm VARCHAR(255) NULL DEFAULT '',
+      CHANGE tonality tonality VARCHAR(255) NULL DEFAULT ''");
+
+    db_query("ALTER TABLE {cs_item} CHANGE arrangement_id arrangement_id INT(11) NULL DEFAULT '0'");
+
+    db_query("ALTER TABLE {cdb_comment} CHANGE userid userid VARCHAR(20) NOT NULL DEFAULT ''");
+
+    db_query("ALTER TABLE {cdb_person} CHANGE name name VARCHAR(30) NOT NULL DEFAULT '', 
+      CHANGE vorname vorname VARCHAR(30) NOT NULL DEFAULT '',
+      CHANGE titel titel VARCHAR(30) NOT NULL DEFAULT '', 
+      CHANGE spitzname spitzname VARCHAR(30) NOT NULL DEFAULT '',
+      CHANGE sortiername sortiername VARCHAR(50) NOT NULL DEFAULT '',
+      CHANGE firma firma VARCHAR(255) NOT NULL DEFAULT '', 
+      CHANGE position position VARCHAR(255) NOT NULL DEFAULT '', 
+      CHANGE strasse strasse VARCHAR(30) NOT NULL DEFAULT '', 
+      CHANGE plz plz VARCHAR(6) NOT NULL DEFAULT '', 
+      CHANGE ort ort VARCHAR(40) NOT NULL DEFAULT '', 
+      CHANGE land land VARCHAR(30) NOT NULL DEFAULT '', 
+      CHANGE zusatz zusatz VARCHAR(30) NOT NULL DEFAULT '', 
+      CHANGE telefonprivat telefonprivat VARCHAR(30) NOT NULL DEFAULT '', 
+      CHANGE telefongeschaeftlich telefongeschaeftlich VARCHAR(20) NOT NULL DEFAULT '', 
+      CHANGE telefonhandy telefonhandy VARCHAR(20) NOT NULL DEFAULT '', 
+      CHANGE fax fax VARCHAR(20) NOT NULL DEFAULT '', 
+      CHANGE email email VARCHAR(50) NOT NULL DEFAULT '', 
+      CHANGE geolat geolat VARCHAR(20) NOT NULL DEFAULT '', 
+      CHANGE geolng geolng VARCHAR(20) NOT NULL DEFAULT '', 
+      CHANGE cmsuserid cmsuserid VARCHAR(50) NOT NULL DEFAULT '', 
+      CHANGE optigem_nr optigem_nr VARCHAR(30) NOT NULL DEFAULT '',
+      CHANGE loginerrorcount loginerrorcount INT(11) NOT NULL DEFAULT '0',
+      CHANGE pers_ext_db_id pers_ext_db_id INT(11) NOT NULL DEFAULT '0'");
+
+    db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE beruf beruf VARCHAR(100) NOT NULL DEFAULT '', 
+      CHANGE geburtsname geburtsname VARCHAR(30) NOT NULL DEFAULT '', 
+      CHANGE geburtsort geburtsort VARCHAR(30) NOT NULL DEFAULT '', 
+      CHANGE trauungdurch trauungdurch VARCHAR(50) NOT NULL DEFAULT '', 
+      CHANGE trauungtext trauungtext VARCHAR(50) NOT NULL DEFAULT '', 
+      CHANGE ueberwiesenvon ueberwiesenvon VARCHAR(30) NOT NULL DEFAULT '', 
+      CHANGE zugangsvers zugangsvers VARCHAR(50) NOT NULL DEFAULT '', 
+      CHANGE zugangsbemerkung zugangsbemerkung VARCHAR(255) NOT NULL DEFAULT '', 
+      CHANGE ueberwiesennach ueberwiesennach VARCHAR(30) NOT NULL DEFAULT '', 
+      CHANGE abgangsbemerkung abgangsbemerkung VARCHAR(255) NOT NULL DEFAULT '', 
+      CHANGE taufort taufort VARCHAR(50) NOT NULL DEFAULT '', 
+      CHANGE getauftdurch getauftdurch VARCHAR(50) NOT NULL DEFAULT '', 
+      CHANGE gtpersbibelwort gtpersbibelwort VARCHAR(50) NOT NULL DEFAULT ''");
+
+    set_version("2.601");
+
+  case '2.601':
+    //In der DB müssen die Standard-Page von 0 auf 1 umgestellt werden!!
+    //Vorher müssen die vorhandenen ID´s in cc_wikicategory.id und cc_wiki.wikiycategory_id um 1 hochgezählt werden.
+
+    db_query("IF NOT EXISTS (SELECT 1 FROM cc_wikicategory WHERE id = 1 and bezeichnung = 'Standard') THEN
+              ALTER TABLE {cc_wikicategory} DROP PRIMARY KEY;
+              UPDATE {cc_wikicategory} set id = id + 1;
+              UPDATE {cc_wiki} set wikicategory_id = wikicategory_id + 1;
+              ALTER TABLE {cc_wikicategory} ADD PRIMARY KEY ( id );
+            END IF;");
+
+    set_version("2.602");
+
+    //ToDo: Eventuell die cc_wikicategory WHERE id = 0 lösche, da diese nicht mehr gebraucht wird
 
   } //end switch
 

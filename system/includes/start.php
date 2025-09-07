@@ -215,7 +215,7 @@ function pleaseAcceptDatasecurity() {
     return churchtools_processRequest($q);
   }
 
-  $data = churchwiki_load("Sicherheitsbestimmungen", 0);
+  $data = churchwiki_load("Sicherheitsbestimmungen", 1);
   $text = str_replace("[Vorname]", $user->vorname, $data->text);
   $text = str_replace("[Nachname]", $user->name, $text);
   $text = str_replace("[Spitzname]", ($user->spitzname == "" ? $user->vorname : $spitzname), $text);

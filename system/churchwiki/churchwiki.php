@@ -44,9 +44,9 @@ function churchwiki_getCurrentNo($doc_id, $wikicategory_id = 0) {
 function churchwiki_getAuth() {
   $cc_auth = array ();
   $cc_auth = addAuth($cc_auth, 501, 'view', 'churchwiki', null, t('view.x', getConf("churchwiki_name")), 1);
-  $cc_auth = addAuth($cc_auth, 502, 'view wikicategory', 'churchwiki', 'cc_wikicategory', t('view.wiki.category'), 1);
-  $cc_auth = addAuth($cc_auth, 503, 'edit wikicategory', 'churchwiki', 'cc_wikicategory', t('edit.wiki.category'), 1);
-  $cc_auth = addAuth($cc_auth, 599, 'edit wikimasterdata', 'churchwiki', null, t('edit.masterdata'), 1);
+  $cc_auth = addAuth($cc_auth, 502, 'view category', 'churchwiki', 'cc_wikicategory', t('view.wiki.category'), 1);
+  $cc_auth = addAuth($cc_auth, 503, 'edit category', 'churchwiki', 'cc_wikicategory', t('edit.wiki.category'), 1);
+  $cc_auth = addAuth($cc_auth, 599, 'edit masterdata', 'churchwiki', null, t('edit.masterdata'), 1);
 
   return $cc_auth;
 }
@@ -120,9 +120,9 @@ function churchwiki__filedownload() {
 }
 
 function churchwiki_getAuthForAjax() {
-  $auth["view"] = user_access("view wikicategory", "churchwiki");
-  $auth["edit"] = user_access("edit wikicategory", "churchwiki");
-  $auth["admin"] = user_access("edit wikimasterdata", "churchwiki");
+  $auth["view"] = user_access("view category", "churchwiki");
+  $auth["edit"] = user_access("edit category", "churchwiki");
+  $auth["admin"] = user_access("edit masterdata", "churchwiki");
   // TODO: reduce (((())))
   if (((isset($mapping["page_with_noauth"])) && (in_array("churchwiki", $mapping["page_with_noauth"]))) ||
        ((isset($config["page_with_noauth"]) && (in_array("churchwiki", $config["page_with_noauth"]))))) {
@@ -159,7 +159,7 @@ function churchwiki__ajax() {
  */
 function churchwiki_getWikiOnStartpage() {
   if (!user_access("view", "churchwiki")) return "";
-  $ids = user_access("view wikicategory", "churchwiki");
+  $ids[] = user_access("view category", "churchwiki");
   unset($ids[0]);
   if (!$ids) return "";
   if (!is_array($ids)) { $ids = array($ids); }  
@@ -198,7 +198,7 @@ function churchwiki_getWikiOnStartpage() {
  */
 function churchwiki_getWikiInfos() {
   if (!user_access("view", "churchwiki")) return "";
-  $ids = user_access("view wikicategory", "churchwiki");
+  $ids[] = user_access("view category", "churchwiki");
   unset($ids[0]);
   if (!$ids) return "";
   if (!is_array($ids)) { $ids = array($ids); }

@@ -485,8 +485,9 @@ function churchservice_editService($params) {
   $i->setParam("cal_text_template", false);
   $i->setParam("sendremindermails_yn");
   $i->setParam("allowtonotebyconfirmation_yn");
-  $i->setParam("send_service_request_emails"); //240128-JT: Neu
-  $i->setParam("allow_exchange"); //240128-JT: Neu
+  // anpassen der Abfragen in cs_listview.js 2276
+  //$i->setParam("send_service_request_emails"); //240128-JT: Neu
+  //$i->setParam("allow_exchange"); //240128-JT: Neu
   $i->setParam("sortkey");
 
   if ($params["id"] == "null" || $params["id"] == "") {

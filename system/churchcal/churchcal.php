@@ -15,7 +15,8 @@ function churchcal_main() {
 
   drupal_add_css(ASSETS . '/fullcalendar/fullcalendar.css');
   if (isset($_GET["printview"])) drupal_add_css(ASSETS . '/fullcalendar/fullcalendar.print.css');
-
+  if (isset($_GET["printview"])) drupal_add_css(INCLUDES . '/churchtools-pdf.css');
+	
   drupal_add_css(ASSETS . '/simplecolorpicker/jquery.simplecolorpicker.css');
   drupal_add_js(ASSETS . '/simplecolorpicker/jquery.simplecolorpicker.js');
 
@@ -65,6 +66,7 @@ function churchcal_main() {
     if ($catSel = getVar("category_select")) {
       $txt .= '<input type="hidden" id="filtercategory_select" name="category_select" value="' . $catSel . '"/>' . NL;
     }
+	  drupal_add_css(INCLUDES . '/churchtools-pdf.css');
     if ($cssUrl = getVar("cssurl")) drupal_add_css($cssUrl);
     // if (getConf("churchcal_css", "-") != "-") $txt .= '<style>' . getConf("churchcal_css") . '</style>'; //TODO: is
     // the '-' important?

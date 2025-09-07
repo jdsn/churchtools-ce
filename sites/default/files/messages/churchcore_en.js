@@ -1287,7 +1287,7 @@ lang["churchcore"] = {
     "song.to.practice": "Song to practice",
     "to.practice": "Practice",
     "register": "Register",
-    "link.to.wiki.security": "?q=churchwiki#WikiView\/filterWikicategory_id:0\/doc:Sicherheitsbestimmungen\/",
+    "link.to.wiki.security": "?q=churchwiki#WikiView\/filterWikicategory_id:1\/doc:Sicherheitsbestimmungen\/",
     "license.info.x": "{0} Person, {1} Resources, {2} Services, {3} Calendar",
     "db.backup.error": "Error while creating the backup.",
     "warning.no.csp": "<strong>WARNING:<\/strong><br>This browser does not support an important security feature (<a href='https:\/\/de.wikipedia.org\/wiki\/Content_Security_Policy' target='_blank'>Content Security Policy<\/a>). It is highly recommended to use ChurchTools only with a modern browser like <a href='https:\/\/www.mozilla.org\/de\/firefox\/' target='_blank'>Firefox<\/a> or <a href='https:\/\/www.google.de\/chrome\/browser\/' target='_blank'>Chrome<\/a>.<br>Continue at your own risk!",

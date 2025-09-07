@@ -2273,6 +2273,7 @@ ListView.prototype.editService = function(service_id, sg_id) {
     form.addCheckbox({controlgroup_start: false, label:_("service.edit.send.reminderemails"), cssid:"sendremindermails_yn"});
     form.addCheckbox({controlgroup_end: false, label:_("service.request.can.be.commented.even.confirmed"), cssid:"allowtonotebyconfirmation_yn"});
     
+    // auch in churchservice_ajax.php 488 die Anpassungen bei den übergabeparametern anpassen
     //form.addCheckbox({controlgroup_start:true, label: _("send.service.request.email"), cssid: "send_service_request_emails"}); //240128-JT: Neu aus CT3-2263
     //form.addCheckbox({controlgroup: false, label:_("service.edit.send.reminderemails"), cssid:"sendremindermails_yn"});
     //form.addCheckbox({controlgroup: false, label:_("service.request.can.be.commented.even.confirmed"), cssid:"allowtonotebyconfirmation_yn"});

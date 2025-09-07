@@ -264,7 +264,8 @@ function home__memberlist_printview() {
     return " ";
   }
   
-  require_once (ASSETS . '/fpdf17/fpdf.php');
+  //require_once (ASSETS . '/fpdf17/fpdf.php');
+  require_once (ASSETS . '/fpdf186/fpdf.php'); // JT-250708: Neu eingebunden
   $compact = true;
   $compact = getVar("compact");
   

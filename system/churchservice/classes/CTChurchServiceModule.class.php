@@ -449,7 +449,8 @@ class CTChurchServiceModule extends CTAbstractModule {
     if ($agenda[$params["agenda_id"]]->template_yn == 1) {
       $this->checkPerm("edit agenda templates", null, $agenda[$params["agenda_id"]]->calcategory_id);
     }
-    if($params["arrangement_id"]=="") $params["arrangement_id"] = null; //250308-JT: Weil manchmal Leerzeichen anstatt Null hinterlegt ist. Aber das Feld eine Num benötigt.
+	
+	if (!array_key_exists("arrangement_id", $params) || $params["arrangement_id"] == "") {$params["arrangement_id"] = 0;} //250308-JT: Weil manchmal Leerzeichen anstatt Null hinterlegt ist. Aber das Feld eine Num benötigt.
     
     //echo "<script>console.log('churchservice_saveItem',".json_encode($params).");</script>";
 
