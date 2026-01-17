@@ -127,6 +127,7 @@ ListView.prototype.renderMenu = function() {
       }
       else if ($(this).attr("id")=="ahelp") {
         churchcore_openNewWindow("https://hilfe.church.tools/wiki/0/Events");
+        //https://churchtools.academy/de/help/churchtools-module/events/0-events //Neu
       }
       return false;
     });
@@ -792,7 +793,7 @@ ListView.prototype.getMemberOfOneGroup = function(g_ids, user_pid) {
   each(g_id, function(k,a) {
     if (groups[a]!=null) {
       each(groups[a], function(i,b) {
-        if ((b.p_id==user_pid) && (b.leiter!=-1)) {
+        if ((b.p_id==user_pid) && (b.leiter>=0) && (b.leiter!=3)) {
           ret=b;
         }
       });

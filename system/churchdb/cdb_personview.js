@@ -617,13 +617,14 @@ function renderPersonTooltip(id) {
   function _renderTooltipDetails(id) {
     var a=allPersons[id];
     txt="<b>"+a.vorname+" "+a.name;
-
-    if (a.geburtsdatum!=null && a.geburtsdatum.toDateEn().getAgeInYears().txt!=null) {
-      var age=a.geburtsdatum.toDateEn().getAgeInYears().txt;
-      if (age!=null) {
-        txt=txt+" ("+age+")";
+    if (a.gestorbendatum==null) {
+      if (a.gestorbendatum==null && a.geburtsdatum!=null && a.geburtsdatum.toDateEn().getAgeInYears().num!=null) {
+        var age=a.geburtsdatum.toDateEn().getAgeInYears().txt;
+        age!=null? txt=txt+" ("+age+")":txt=txt+" (-)";
       }
     }
+    else txt=txt+" (\u{2020})"
+
     txt=txt+"</b><br/>";
 
     if ((masterData.auth.viewaddress) || (masterData.auth.viewalldetails))
@@ -2855,7 +2856,7 @@ PersonView.prototype.renderDetails = function (id) {
       if (_text!="")
         rows.push('<div class="row-fluid"><div class="span12">'+_text+'</div></div>');
 
-    rows.push('<div class="row-fluid">');
+      rows.push('<div class="row-fluid">');
       // Linke Spalte
       var _text ="<div class=\"left-column-person span4\">";
 
@@ -2867,12 +2868,14 @@ PersonView.prototype.renderDetails = function (id) {
       _text=_text+"<p style='line-height:100%;color:black'>";
       _text=_text+a.vorname+" "+a.name;
 
-      if (a.geburtsdatum!=null && a.geburtsdatum.toDateEn().getAgeInYears().num!=null) {
-        var age=a.geburtsdatum.toDateEn().getAgeInYears().txt;
-        if (age!=null) {
-          _text=_text+" ("+age+")";
+      if (a.gestorbendatum==null) {
+        if (a.gestorbendatum==null && a.geburtsdatum!=null && a.geburtsdatum.toDateEn().getAgeInYears().num!=null) {
+          var age=a.geburtsdatum.toDateEn().getAgeInYears().txt;
+          age!=null? _text=_text+" ("+age+")":_text=_text+" (-)";
         }
       }
+      else _text=_text+" (\u{2020})"
+
       _text=_text+" &nbsp; ";
 
       if (a.email!="")
@@ -2913,8 +2916,10 @@ PersonView.prototype.renderDetails = function (id) {
       _text=_text + t.renderFields(masterData.fields.f_address, a, changeownaddress || masterData.auth.write || personLeader, autharr);
       _text=_text + t.renderFields(masterData.fields.f_church, a, changeownaddress || masterData.auth.write || personLeader, autharr);
 
-      if (masterData.auth.viewalldetails)
+      if (masterData.auth.viewalldetails){
         _text=_text + t.renderFields(masterData.fields.f_category, a, masterData.auth.write);
+		_text=_text + t.renderFields(masterData.fields.f_data_protection, a, masterData.auth.write);
+	  }
       // Die kein Recht auf alle Daten haben m�ssen auch nur wissen, ob Mitglied oder nicht. Nicht die einzelnen Statis.
       else {
         _text=_text+"<p><b><i>Kategorie</i></b><br/><small>Mitglied: ";
@@ -3595,8 +3600,8 @@ PersonView.prototype.delPersonFromGroup = function (id, g_id, withoutConfirmatio
       return false;
     }
   }
-  if ((masterData.auth.editgroups) || (groupView.isPersonSuperLeaderOfGroup(masterData.user_pid, g_id))) {
-   //if ((withoutConfirmation) || (confirm(a.vorname+" "+a.name+" wirklich aus der Gruppe herausnehmen?"))) {
+  if ((masterData.auth.editgroups) || (groupView.isPersonLeaderOfGroup(masterData.user_pid, g_id)) || (groupView.isPersonSuperLeaderOfGroup(masterData.user_pid, g_id))) {
+    /*//if ((withoutConfirmation) || (confirm(a.vorname+" "+a.name+" wirklich aus der Gruppe herausnehmen?"))) {
 
     if (withoutConfirmation) {
       churchInterface.jsendWrite({func:"delPersonGroupRelation",id:id,g_id:g_id}, function() {
@@ -3609,7 +3614,8 @@ PersonView.prototype.delPersonFromGroup = function (id, g_id, withoutConfirmatio
         else churchInterface.getCurrentView().renderList();
       });
     }
-//"Wirklich "+usernames+" aus '"+masterData.groups[t.filter["filterMeine Gruppen"]].bezeichnung+"' entfernen?
+    */
+    //"Wirklich "+usernames+" aus '"+masterData.groups[t.filter["filterMeine Gruppen"]].bezeichnung+"' entfernen?
     $.confirm(_("really.delete.x.from.group",a.vorname+" "+a.name,masterData.groups[g_id].bezeichnung),{
         title: _('delete'),
         callEvent:function(){
@@ -3630,7 +3636,7 @@ PersonView.prototype.delPersonFromGroup = function (id, g_id, withoutConfirmatio
       });
   }
 
-  // Nicht erlaubt, d.h. es handelt sich um einen KG-Leiter, der nur auf "Zu L�schen" setzen darf
+  // Nicht erlaubt, d.h. es handelt sich um einen KG-Leiter, der nur auf "Zu L�schen" setzen darf // -- JT: Blödsinn, da gerade der Gruppenleiter administrieren sollte!
   else {
     var form = new CC_Form();
     form.addCaption({label:_("person"), text:a.vorname+" "+a.name});
@@ -3780,12 +3786,24 @@ PersonView.prototype.renderEditEntry = function(id, fieldname, preselect) {
     }
     rows.push("</select>");
 
+    /*
     rows.push("<tr><td>Teilnehmerstatus<td>");
     rows.push("<select id=\"InputGroupLeader\">");
     each(masterData.groupMemberTypes, function(k,a) {
       rows.push('<option value="'+k+'">' + a.bezeichnung + "</option>");
     });
     rows.push("</select>");
+    */
+   
+    rows.push("<tr><td>Teilnehmerstatus<td>");
+    rows.push("<select id=\"InputGroupLeader\">");
+    // Objekt in Array umwandeln und nach sortkey sortieren
+    const sortedGroupMemberTypes = Object.entries(masterData.groupMemberTypes).sort(([, a], [, b]) => a.sortkey - b.sortkey);
+    sortedGroupMemberTypes.forEach(([k, a]) => {
+      rows.push('<option value="' + k + '">' + a.bezeichnung + "</option>");
+    });
+    rows.push("</select>");
+
 
     rows.push("<tr><td>Dabei seit<td>");
     var d= new Date();
@@ -3973,7 +3991,10 @@ PersonView.prototype.renderPersonGroupRelation = function(id, g_id) {
   rows.push("<tr><td>Teilnehmerstatus &nbsp; <td>");
 
   rows.push('<select id="InputGroupLeader" '+(!leiter_check?"disabled":"")+'>');
-  each(masterData.groupMemberTypes, function(k,a) {
+  // Objekt in Array umwandeln und nach sortkey sortieren
+  const sortedGroupMemberTypes = Object.entries(masterData.groupMemberTypes).sort(([, a], [, b]) => a.sortkey - b.sortkey);
+  sortedGroupMemberTypes.forEach(([k, a]) => {
+  //each(masterData.groupMemberTypes, function(k,a) {
     rows.push("<option value=\""+k+"\""+ ((k==allPersons[id].gruppe[g_id].leiter)?"selected":"") + ">" + a.bezeichnung + "</option>");
   });
   rows.push("</select>");
@@ -4861,6 +4882,7 @@ PersonView.prototype.editExportTemplates = function(selected, func) {
   fields["f_church"]=$.extend(true, {}, masterData.fields["f_church"]);
   fields["f_category"]=$.extend(true, {}, masterData.fields["f_category"]);
   fields["f_dep"]=$.extend(true, {}, masterData.fields["f_dep"]);
+  fields["f_data_protection"]=$.extend(true, {}, masterData.fields["f_data_protection"]);
 
   // Add special fields
   fields["f_address"].fields["age"]={sql:"age", text:_("age")};

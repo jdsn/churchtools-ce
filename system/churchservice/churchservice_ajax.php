@@ -491,6 +491,7 @@ function churchservice_editService($params) {
   $i->setParam("sortkey");
 
   if ($params["id"] == "null" || $params["id"] == "") {
+    unset($params['id']);
     db_insert("cs_service")
       ->fields($i->getDBInsertArrayFromParams($params))
       ->execute(false);
@@ -680,7 +681,7 @@ function churchservice_updateEventService($params) {
 }
 
 /**
- * get person(s) by group id as array[group][person]
+ * get person(s) by group id as array[group][person] / without 3 = Supervisor
  *
  * @param array $params
  *          - params[ids] = comma-separated liste of group ids
@@ -692,7 +693,7 @@ function churchservice_getPersonByGroupIds($params) {
                           p.email, gp.imageurl, p.cmsuserid, gpg.status_no leiter
                   FROM {cdb_person} p, {cdb_gemeindeperson} gp, {cdb_gemeindeperson_gruppe} gpg, {cdb_gruppe} g
                   WHERE gpg.gemeindeperson_id=gp.id AND gp.person_id=p.id AND g.id=gpg.gruppe_id
-                        AND gpg.status_no>=0 AND gpg.gruppe_id IN (". $ids. ")");
+                        AND gpg.status_no>=0 AND gpg.status_no!=3 AND gpg.gruppe_id IN (". $ids. ")");
   $arr = array ();
   foreach ($res as $p) {
     if (!isset($arr[$p->g_id])) $arr[$p->g_id] = array ();

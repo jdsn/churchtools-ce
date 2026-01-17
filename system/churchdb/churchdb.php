@@ -206,10 +206,10 @@ function getExternalGroupData() {
  * send confirmation email
  *
  * @param string $mail
- * @param string $vorname
  * @param int $g_id
+ * * @param string $vorname
  */
-function sendConfirmationMail($mail, $vorname = "", $g_id) {
+function sendConfirmationMail($mail, $g_id, $vorname = "") {
   $g = db_query("SELECT * FROM {cdb_gruppe}
                  WHERE id=:id",
                  array (":id" => $g_id))
@@ -309,13 +309,13 @@ function externmapview__ajax() {
   else if ($func == 'addPersonGroupRelation') {
     include_once (CHURCHDB . '/churchdb_ajax.php');
     $res = churchdb_addPersonGroupRelation($user->id, $groupId, -2, null, null, null, t("request.by.external.mapview"));
-    sendConfirmationMail($user->email, $user->vorname, $groupId);
+    sendConfirmationMail($user->email, $groupId, $user->vorname);
     $res = jsend()->success($res);
   }
   else if ($func == 'editPersonGroupRelation') {
     include_once (CHURCHDB . '/churchdb_ajax.php');
     $res = _churchdb_editPersonGroupRelation($user->id, $groupId, -2, null, "null", t("request.changed.by.external.mapview"));
-    sendConfirmationMail($user->email, $user->vorname, $groupId);
+    sendConfirmationMail($user->email, $groupId, $user->vorname);
     $res = jsend()->success($res);
   }
   else if ($func == 'sendEMail') {
@@ -329,7 +329,7 @@ function externmapview__ajax() {
     if ($db) {
       include_once (CHURCHDB . '/churchdb_ajax.php');
       churchdb_addPersonGroupRelation($db->id, $groupId, -2, null, null, null, t("request.by.external.mapview") . ": $comment");
-      sendConfirmationMail($email, $surname, $groupId);
+      sendConfirmationMail($email, $groupId, $surname);
       $txt = t("person.found.and.request.sent");
     }
     else {
@@ -360,7 +360,7 @@ function externmapview__ajax() {
       if (!count($rec)) $txt = t("could.not.find.group.leader.please.try.other.ways");
       else {
         $txt = t2($lang, "email.send.to", implode($rec, ", "));
-        sendConfirmationMail($email, $surname, $groupId);
+        sendConfirmationMail($email, $groupId, $surname);
       }
     }
     $res = jsend()->success($txt);
@@ -483,7 +483,7 @@ function subscribeGroup() {
                            WHERE gpg.gemeindeperson_id=gp.id AND gp.person_id=:person_id AND gpg.gruppe_id=g.id AND g.id=:g_id";
 
   $sGroup = getVar("subscribegroup");
-//   if ($sGroup = getVar("subscribegroup")) { // should also work
+  //   if ($sGroup = getVar("subscribegroup")) { // should also work
   if ($sGroup > 0) {
 
     $res = db_query("SELECT * FROM {cdb_gruppe}
@@ -505,7 +505,7 @@ function subscribeGroup() {
     }
   }
   $uGroup = getVar("unsubscribegroup");
-//  if ($uGroup = getVar("unsubscribegroup")) { // should also work
+  //  if ($uGroup = getVar("unsubscribegroup")) { // should also work
   if ($uGroup > 0) {
     $res = db_query($sql_gruppenteilnahme,
                     array (":person_id" => $user->id, ":g_id" => $uGroup))
@@ -539,15 +539,16 @@ function subscribeGroup() {
 	$ap_count = churchdb_countApplicantsInGroup($g->id);
 	$tn_ap_count = $tn_max - ($tn_count + $ap_count);
     if (!isset($mygroups[$g->id]) || $mygroups[$g->id]->status_no == -1) {
-//      if ($g->max_teilnehmer == null || churchdb_countMembersInGroup($g->id) < $g->max_teilnehmer) {  //JT-201101: alt
+    //      if ($g->max_teilnehmer == null || churchdb_countMembersInGroup($g->id) < $g->max_teilnehmer) {  //JT-201101: alt
       if ($g->max_teilnehmer == null || $tn_ap_count >= 1) {
         $txt_subscribe .= "<option value='$g->id'>$g->bezeichnung";
         if ($g->max_teilnehmer) $txt_subscribe .= " ( $tn_ap_count | $tn_max )";
       }
     }
-    // groups user is member of
-    else if ($mygroups[$g->id]->status_no <= 0) {
+    // groups user is member of // 251027-JT: include employees
+    else if ($mygroups[$g->id]->status_no <= 0 || $mygroups[$g->id]->status_no == 4) {
       $txt_unsubscribe .= "<option value='$g->id'>$g->bezeichnung";
+      if ($mygroups[$g->id]->status_no == 4) $txt_unsubscribe .= " [Mitarbeiter]";
       if ($mygroups[$g->id]->status_no == -2) $txt_unsubscribe .= " [beantragt]";
     }
   }

@@ -21,8 +21,10 @@
   
   <script src="<?= ASSETS ?>/js/jquery-2.1.1.min.js"></script>
   <script src="<?= ASSETS ?>/js/jquery-migrate-1.2.1.min.js"></script>
+  <!--script src="<?= ASSETS ?>/js/jquery-3.7.1.min.js"></script> <!260109_JT:Damit müssten alles Assets neu gemacht werden, auch Fullcalender>
+  <script src="<?= ASSETS ?>/js/jquery-migrate-3.6.0.min.js"></script-->
   <script src="<?= ASSETS ?>/ui/jquery-ui-1.10.3.min.js"></script>
-  <script src="<?= ASSETS ?>/alert-plugin/jquery.alert.js"></script> <!221218_JT >
+  <script src="<?= ASSETS ?>/alert-plugin/jquery.alert.js"></script> <!--221218_JT -->
 
   <script src="<?=BOOTSTRAP?>/js/bootstrap.js"></script>
 

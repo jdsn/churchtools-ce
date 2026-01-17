@@ -2578,30 +2578,36 @@ class db_accessor implements Iterator {
   }
 
 //not used
+  #[\ReturnTypeWillChange] 
   function rewind() {
   }
 
 //not used
+  #[\ReturnTypeWillChange] 
   function current() {
     return $this->current;
   }
 
 //not used
+  #[\ReturnTypeWillChange] 
   function key() {
     return null;
   }
 
 // only used in __construct
+  #[\ReturnTypeWillChange] 
   function next() {
     $this->current = $this->res->fetchObject();
   }
 
 //not used
+  #[\ReturnTypeWillChange] 
   function valid() {
     return $this->current != null;
   }
 
   /* FIXME: unused, but also not useful right now in "basic" version */
+  #[\ReturnTypeWillChange] 
   function getResult() {
     return $this->res;
   }

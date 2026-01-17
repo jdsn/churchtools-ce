@@ -795,6 +795,8 @@ function churchcal_saveCategory($params) {
       ->condition("id", $id, "=")
       ->execute(false);
   }
+  if (!empty($params["delete_from_date"])) churchcal_updateICalSource($id, null, $params["delete_from_date"]);  
+  if (!empty($params["ical_source_url_import"])) churchcal_updateICalSource($id, $params["ical_source_url_import"]);  
   if (!empty($params["ical_source_url"])) churchcal_updateICalSource($id);
   return $id;
 }
@@ -924,29 +926,39 @@ function churchcal_cron() {
                       AND (DATEDIFF(NOW(), modified_date)>0 OR modified_date IS NULL)");
 }
 
-function churchcal_updateICalSource($id) {
+function churchcal_updateICalSource($id, $ical_import = null, $delete_from_date = null) {
   // Set modified date to not load this calendar each cron job
   //db_query("UPDATE {cc_calcategory} SET modified_date = now() WHERE id = :id", (array(":id"=>$id)));
-
+  $events = [];
   $cat = db_query("SELECT * FROM {cc_calcategory}
                     WHERE id = :id", array(":id"=>$id))->fetch();
   if (!$cat) throw new CTException("No calcategory found");
   include_once (ASSETS . '/ics-parser/class.iCalReader.php');
 
-  $ical   = new ICal($cat->ical_source_url);
-  $events = $ical->events();
+  if ($delete_from_date !== null) {
+    db_query("DELETE FROM {cc_cal} WHERE category_id = :id and startdate >= :delete_from_date" , 
+    array(":id" => $id,
+          ":delete_from_date" => $delete_from_date,
+    ));
+    }
+  else {
+    if ($cat->ical_source_url !== null) $ical   = new ICal($cat->ical_source_url);
+    if ($ical_import !== null)  $ical   = new ICal($ical_import);
+    $events = $ical->events();
+  }
   if (!$events) {
-    ct_log("iCal Source from $cat->bezeichnung could not readed and processed!", 2, "calcategory", $id);
+        if ($delete_from_date == null) ct_log("iCal Source from $cat->bezeichnung could not readed and processed!", 2, "calcategory", $id);
   }
   else {
-    db_query("DELETE FROM {cc_cal} WHERE category_id = :id", array(":id" => $id));
+    if ($ical_import == null) db_query("DELETE FROM {cc_cal} WHERE category_id = :id", array(":id" => $id));
     include_once (CHURCHCAL. '/churchcal_db.php');
     foreach ($events as $event) {
       $data = array();
       $data["startdate"] = churchcore_icalToDate($event["DTSTART"]);
       if (isset($event["DTEND"]))
         $data["enddate"] = churchcore_icalToDate($event["DTEND"]);
-      $data["bezeichnung"] = utf8_encode(getVar("SUMMARY", "", $event));
+      //$data["bezeichnung"] = utf8_encode(getVar("SUMMARY", "", $event));
+      $data["bezeichnung"] = mb_convert_encoding(getVar("SUMMARY", "", $event), 'ISO-8859-1', 'UTF-8');
       $data["category_id"] = $id;
       $data["repeat_id"] = 0;
       $data["intern_yn"] = 0;

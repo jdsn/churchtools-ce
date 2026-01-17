@@ -286,8 +286,10 @@ function home__memberlist_printview() {
     $pdf->Image("$files_dir/fotos/$p->imageurl", $pdf->GetX() - 10, $pdf->GetY() + 1, 9);
     $pdf->Cell(2);
     $pdf->Cell(13, 9, $p->anrede, 0, 0, 'L');
-    $pdf->Cell(48, 9, utf8_decode("$p->name, $p->vorname"), 0, 0, 'L');
-    $pdf->Cell(45, 9, utf8_decode("$p->strasse"), 0, 0, 'L');
+    //$pdf->Cell(48, 9, utf8_decode("$p->name, $p->vorname"), 0, 0, 'L'); //JT-260111: Siehe PHP wird bald abgeschaltet 
+    //$pdf->Cell(45, 9, utf8_decode("$p->strasse"), 0, 0, 'L');
+    $pdf->Cell(48, 9, mb_convert_encoding("$p->name, $p->vorname", 'ISO-8859-1', 'UTF-8'), 0, 0, 'L');
+    $pdf->Cell(45, 9, mb_convert_encoding("$p->strasse", 'ISO-8859-1', 'UTF-8'), 0, 0, 'L');
     
     // TODO: second occurence of code part - whats this for?
     $birthday = "";
@@ -309,7 +311,8 @@ function home__memberlist_printview() {
     // linebreak
     $pdf->Ln(5);
     $pdf->Cell(73);
-    $pdf->Cell(48, 10, "$p->plz " . utf8_decode($p->ort), 0, 0, 'L');
+    //$pdf->Cell(48, 10, "$p->plz " . utf8_decode($p->ort), 0, 0, 'L'); //JT-260111
+    $pdf->Cell(48, 10, "$p->plz " . mb_convert_encoding("$p->ort", 'UTF-8', 'ISO-8859-1'), 0, 0, 'L');
     $pdf->Cell(17);
     if ($fields["memberlist_email"]->getValue() && $p->email) {
       $pdf->SetFont('Arial', '', 8);

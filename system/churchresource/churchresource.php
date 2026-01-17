@@ -206,6 +206,8 @@ function churchresource__printview() {
 
   drupal_add_js(ASSETS . "/js/jquery-2.1.1.js");
   drupal_add_js(ASSETS . "/js/jquery-migrate-1.2.1.min.js");
+  //drupal_add_js(ASSETS . "/js/jquery-3.7.1.js");
+  //drupal_add_js(ASSETS . "/js/jquery-migrate-3.6.0.min.js");
 
   drupal_add_js(CHURCHCORE . '/shortcut.js');
   drupal_add_js(ASSETS . '/js/jquery.history.js');

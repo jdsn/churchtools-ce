@@ -504,7 +504,7 @@ function churchresource_updateBooking($params, $sendEMails = true) {
   // FIXME: check logic for correct function; i am not sure what should happen exactly in which cases
   // TODO: maybe use $params as data and add further values
   $booking=getBooking($params["id"]);
-  $changedFields = churchcore_getFieldChanges(getBookingFields(), $oldBooking, $booking, false);
+  $changedFields = churchcore_getFieldChanges(getBookingFields(), $oldBooking, $booking, false) ?? '';
 
   $data = array(
       'enddate'    => churchcore_stringToDateDe($params["enddate"]),

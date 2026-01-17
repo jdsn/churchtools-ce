@@ -2065,7 +2065,7 @@ function editCategory(cat_id, privat_yn, oeffentlich_yn) {
   if (current.sortkey==null) current.sortkey=0;
 
   var form = new CC_Form((cat_id==null?_("create.new.calendar"):_("admin.calendar")), current);
-
+  
   if ((cat_id==null) && (privat_yn==0) && (oeffentlich_yn==0)) {
     if (masterData.groups==null) {
       _loadAllowedGroups(function() {editCategory(cat_id, privat_yn, oeffentlich_yn)});
@@ -2081,6 +2081,8 @@ function editCategory(cat_id, privat_yn, oeffentlich_yn) {
   if (oeffentlich_yn == 1 || privat_yn == 1) {
     form.addInput({label:_("external.ical.source"), cssid:"ical_source_url"});
     form.addCaption({text:"<p><small>"+_("data.will.be.reloaded.daily")});
+	  form.addInput({label:_("import.ical.source"), cssid:"ical_source_url_import"});
+    form.addInput({label:_("delete.from.date"), cssid:"delete_from_date", datepicker:"dp_delete_from_date"});
   }
 
   form.addHtml('<p><p><p class="pull-right"><small>#'+cat_id);
@@ -2091,7 +2093,8 @@ function editCategory(cat_id, privat_yn, oeffentlich_yn) {
       if (obj.ical_source_url && masterData.category[cat_id]!=null &&
              !confirm(_("caution.if.there.is.a.ical.all.appointments.deleted", masterData.category[cat_id].bezeichnung)))
         return;
-      obj.color=current.color;
+      if (obj.delete_from_date!="") obj.delete_from_date=obj.delete_from_date.toDateDe().toStringEn(false)+" 00:00";
+	    obj.color=current.color;
       obj.textColor=current.textColor;
       if (obj.color==null) obj.color="black";
       if (obj.textColor==null) obj.textColor="white";
@@ -2118,6 +2121,12 @@ function editCategory(cat_id, privat_yn, oeffentlich_yn) {
     [_("cancel")]: function() {
       elem.dialog("close");
     }
+  });
+  $("#delete_from_date").click(function() {
+    form_implantDatePicker("dp_delete_from_date", dt.toStringDe(), function(dateText) {
+      $("#delete_from_date").val(dateText.toDateDe().toStringDe());
+	  $("#delete_from_date").keyup();
+    });
   });
   form_renderColorPicker({label: _("color"), value:current.color, elem:elem.find("span.color"), func:function() {
     current.color=$(this).val();

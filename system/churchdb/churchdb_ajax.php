@@ -106,8 +106,13 @@ function getGroupMemberTypes() {
       "id" => $arr->intern_code,
       "bezeichnung" => $arr->bezeichnung,
       "kuerzel" => $arr->kuerzel,
+      "sortkey" => $arr->sortkey,
     );
-  }
+  }  
+  // Sortieren nach sortkey
+  uasort($arrs, function($a, $b) {
+    return $a['sortkey'] <=> $b['sortkey'];
+  });
   return $arrs;
 }
 
@@ -774,7 +779,7 @@ function saveNote($rel_id, $note, $cmt_viewer = 0, $rel_name = "person") {
  * @param string $rel_name, default = "person"
  * @return string ok
  */
-function editNote($id, $note, $cmt_viewer, $rel_name = "person", $rel_id) {
+function editNote($id, $note, $cmt_viewer, $rel_id, $rel_name = "person") {
   global $user;
   db_query("UPDATE {cdb_comment} 
             SET relation_id='".$rel_id."', relation_name='". $rel_name."', text='". $note. "', person_id='". $user->id. "', datum=now(), comment_viewer_id=$cmt_viewer
@@ -1313,7 +1318,8 @@ function churchdb_smspromote($param) {
   // $param["route"] = "basic";// use of Basicroute
   $param["debug"] = "0"; // SMS will not be send - Testmode
 
-  $param["message"] = utf8_decode($param["message"]);
+  //$param["message"] = utf8_decode($param["message"]); //JT-260111
+  $param["message"] = mb_convert_encoding($param["message"], 'UTF-8', 'ISO-8859-1');
 
   foreach ($param as $key => $val) {
     $request .= $key. "=". urlencode($val). "&";

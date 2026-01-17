@@ -230,6 +230,7 @@ class CC_Field extends CC_HTMLElement {
   private $label;
   private $form;
   private $error = null;
+  public bool $autofocus = false;
 
 /**
  *

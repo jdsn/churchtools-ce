@@ -205,7 +205,7 @@ class CTChurchDBModule extends CTAbstractModule {
 
   public function f_note($params) {
     if (isset($params["comment_update"])) {
-      $res = editNote($params["comment_id"], $params["note"], $params["comment_viewer"], (isset($params["relation_name"]) ? $params["relation_name"] : "person"), $params["rel_id"]);
+      $res = editNote($params["comment_id"], $params["note"], $params["comment_viewer"], $params["rel_id"], (isset($params["relation_name"]) ? $params["relation_name"] : "person"));
       }
     else {
       $res = saveNote($params["id"], $params["note"], $params["comment_viewer"], (isset($params["relation_name"]) ? $params["relation_name"] : "person"));
@@ -573,6 +573,10 @@ class CTChurchDBModule extends CTAbstractModule {
   }
 
   public function f_category($params) {
+    return f_functions($params);
+  }
+
+  public function f_data_protection($params) {
     return f_functions($params);
   }
 

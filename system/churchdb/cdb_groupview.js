@@ -960,23 +960,24 @@ GroupView.prototype.editAutomaticEMails = function(g_id) {
         alert("Bitte erst einen Teilnehmerstatus auswählen!");
         return;
       }
-      if (($("#aktiv_yn").attr("checked")=="checked") && ($("#sender_pid").val()=="")) {
+      if (($("#aktiv_yn").attr("checked")=="checked") && (($("#sender_pid").val()=="")||($("#sender_pid").val()==0))) {
         alert("Es muss eine Person als Absender genommen werden!");
+        return;
       }
-     else {
-       churchInterface.jsendWrite({func:"saveGroupAutomaticEMail", id:g_id,
-          status_no:$("#groupMemberType").val(),
-          aktiv_yn:($("#aktiv_yn").attr("checked")=="checked"?1:0),
-          sender_pid:$("#sender_pid").val(),
-          email_betreff:$("#email_betreff").val(),
-          email_inhalt:CKEDITOR.instances.editor.getData()},
-        function(ok, data) {
-          if (ok) {
-            alert("Automatische E-Mail für "+masterData.groupMemberTypes[$("#groupMemberType").val()].bezeichnung+" wurde gespeichert"+($("#aktiv_yn").attr("checked")=="checked"?" und ist aktiviert!":"."));
-          }
-          else alert("Fehler: "+status);
-        });
-     }
+      else {
+        churchInterface.jsendWrite({func:"saveGroupAutomaticEMail", id:g_id,
+            status_no:$("#groupMemberType").val(),
+            aktiv_yn:($("#aktiv_yn").attr("checked")=="checked"?1:0),
+            sender_pid:$("#sender_pid").val() ===""?0:$("#sender_pid").val(),
+            email_betreff:$("#email_betreff").val(),
+            email_inhalt:CKEDITOR.instances.editor.getData()},
+          function(ok, data) {
+            if (ok) {
+              alert("Automatische E-Mail für "+masterData.groupMemberTypes[$("#groupMemberType").val()].bezeichnung+" wurde gespeichert"+($("#aktiv_yn").attr("checked")=="checked"?" und ist aktiviert!":"."));
+            }
+            else alert("Fehler: "+status);
+          });
+      }
     },
     "Schliessen": function() {
       $(this).dialog("close");
@@ -1625,7 +1626,7 @@ GroupView.prototype.renderEntryDetail = function(pos_id, data_id) {
         var res=personView.renderPersonGroupRelation($(this).attr("data-pid"), $(this).attr("data-gid"));
         width=450; height=380;
         if (res==null) return false;
-        var elem = this_object.showDialog(_("change.of.dataset"), res, 450, 380);
+        var elem = this_object.showDialog(_("change.of.dataset"), res, width, height);
         elem.dialog("addsaveandcancelbutton", function() {
           personView._saveEditEntryData(id, "editPersonGroupRelation", true, $(this));
         });
@@ -1635,9 +1636,7 @@ GroupView.prototype.renderEntryDetail = function(pos_id, data_id) {
       }
       else if ($(this).attr("id").indexOf("deletePerson_")==0) {
         var id=$(this).attr("p_id");
-        //if (confirm("Wirklich "+allPersons[id].vorname+" "+allPersons[id].name+" aus der Gruppe entfernen?")) {
-          personView.delPersonFromGroup(id, g_id);
-       // }
+        personView.delPersonFromGroup(id, g_id);
         groupView.renderList();
         return false;
       }

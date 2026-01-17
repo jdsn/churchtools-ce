@@ -2327,6 +2327,36 @@ function run_db_updates($db_version) {
 
     set_version("2.602");
 
+
+    case '2.602':
+    db_query("ALTER TABLE {cc_file} CHANGE bezeichnung bezeichnung VARCHAR(250) NOT NULL DEFAULT ''");
+
+    db_query("ALTER TABLE {cc_notification} CHANGE lastsenddate lastsenddate DATETIME NULL DEFAULT CURRENT_TIMESTAMP");
+
+    $a=db_query("select * from {cdb_feldkategorie} where id='6'",null,false);
+    if ($a->num_rows = 0) db_query("INSERT INTO {cdb_feldkategorie} VALUES (6, 'Datenschutz', 'f_data_protection', 'cdb_person', 'id')");
+	  //db_query("INSERT INTO {cdb_feldkategorie} VALUES (6, 'Datenschutz', 'f_data_protection', 'cdb_person', 'id')");
+
+    $a=db_query("select * from {cdb_feld} where db_spalte='acceptedsecurity'",null,false);
+    if ($a->num_rows = 0) db_query("INSERT INTO {cdb_feld} VALUES (Null, '6', '3', 'acceptedsecurity', NULL, '1', '0', 'Datenschutzerkl&auml;rung akzeptiert', 'DS-Erkl&auml;runge akzeptiert', '<br/>', 'viewalldetails', '0', '1', '0')");
+
+// Achtung: Es dürfen keine "Null-Werte" in der Spalte cal_text_template vorhanden sein!!
+    db_query("ALTER TABLE {cs_service} CHANGE cal_text_template cal_text_template VARCHAR(255) NOT NULL DEFAULT '', 
+      CHANGE notiz notiz VARCHAR(50) NOT NULL DEFAULT '', 
+      CHANGE bezeichnung bezeichnung VARCHAR(50) NOT NULL DEFAULT ''");
+
+    db_query("ALTER TABLE {cdb_gruppenteilnehmerstatus} ADD sortkey INT( 11 ) NOT NULL DEFAULT '0'");
+    db_query("UPDATE {cdb_gruppenteilnehmerstatus} set sortkey=1 where id=6");
+    db_query("UPDATE {cdb_gruppenteilnehmerstatus} set sortkey=2 where id=1");
+    db_query("UPDATE {cdb_gruppenteilnehmerstatus} set sortkey=3 where id=5");
+    db_query("UPDATE {cdb_gruppenteilnehmerstatus} set sortkey=4 where id=2");
+    db_query("UPDATE {cdb_gruppenteilnehmerstatus} set sortkey=5 where id=3");
+    db_query("UPDATE {cdb_gruppenteilnehmerstatus} set sortkey=6 where id=4");
+    db_query("UPDATE {cdb_gruppenteilnehmerstatus} set sortkey=7 where id=7");
+
+    set_version("2.603");
+
+
     //ToDo: Eventuell die cc_wikicategory WHERE id = 0 lösche, da diese nicht mehr gebraucht wird
 
   } //end switch

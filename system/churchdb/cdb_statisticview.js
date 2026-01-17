@@ -166,7 +166,7 @@ StatisticView.prototype.renderAgeGroups = function() {
   summe=0; summealter=0;
   each(allPersons, function(k,a) {
     if (t.checkFilter(a)) {
-      if (a.geburtsdatum!=null) {
+      if (a.geburtsdatum!=null&&a.gestorbendatum==null) {
         y=a.geburtsdatum.toDateEn().getAgeInYears().num;
         summealter=summealter+y;
         y=Math.floor(y/10);

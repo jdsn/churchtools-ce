@@ -220,15 +220,16 @@ function churchdb_getMyGroups($userPid, $onlyIds = false, $onlyIfUserIsLeader = 
           FROM {cdb_gruppe} g, {cdb_gemeindeperson_gruppe} gpg, {cdb_gemeindeperson} gp, {cdb_gruppentyp} gt
           WHERE gp.person_id=$userPid AND gpg.gemeindeperson_id=gp.id AND gpg.gruppe_id=g.id AND g.gruppentyp_id=gt.id");
     foreach ($res as $g) {
-      // if user is leader or no leadership needed
-      if ((!$onlyIfUserIsLeader) || ($g->status_no > 0)) {
+      // if user is leader or no leadership needed //251027-JT: 4 is employees
+      if ((!$onlyIfUserIsLeader) || ($g->status_no == 1) || ($g->status_no == 2) || ($g->status_no == 3)) {
+      //if ((!$onlyIfUserIsLeader) || ($g->status_no > 0)) {
         // if view members allowed and group not marked for deleting
 
         // TODO: use speaking constants for status numbers or something like group->isLeader($pId)
         // if user is leader and group termination is not to far in the past
         if (($g->anzeigen_in_meinegruppen_teilnehmer_yn == 1 && $g->status_no != -1 && $g->status_no != -2)
             || ($g->status_no > 0 && ($g->abschlusstage == null || $g->abschlusstage < $config["churchdb_groupnotchoosable"]))
-    // => Habe ich erst mal rausgenommen, denn sonst sieht man pl�tzlich  mit alldetails Leute aus Freizeiten oder mit gleichen Merkmalen!
+            // => Habe ich erst mal rausgenommen, denn sonst sieht man pl�tzlich  mit alldetails Leute aus Freizeiten oder mit gleichen Merkmalen!
             // or user has permission to view all details
             //|| ((isset($user->auth["churchdb"])) && (isset($user->auth["churchdb"]["view alldetails"]))))
             )
@@ -498,7 +499,7 @@ function churchdb_getPersonDetails($id, $withComments = true) {
 
   $res=db_query("SELECT f.*, fk.intern_code
                  FROM {cdb_feld} f, {cdb_feldkategorie} fk
-                 WHERE f.feldkategorie_id=fk.id AND fk.intern_code IN ('f_address', 'f_church', 'f_category') AND aktiv_yn=1");
+                 WHERE f.feldkategorie_id=fk.id AND fk.intern_code IN ('f_address', 'f_church', 'f_category', 'f_data_protection') AND aktiv_yn=1");
 
   $sqlFields = array ();
   $sqlFields[] = "p.id id";
