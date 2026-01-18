@@ -365,7 +365,7 @@ function run_db_updates($db_version) {
         db_query("CREATE TABLE {cr_exception} (
           id int(11) NOT NULL AUTO_INCREMENT,
           booking_id int(11) NOT NULL,
-          except datetime NOT NULL,
+          except_date_s datetime NOT NULL,
           userid varchar(20) NOT NULL,
           PRIMARY KEY (id)
         ) ENGINE=MyISAM DEFAULT CHARSET=utf8");
@@ -1339,7 +1339,7 @@ function run_db_updates($db_version) {
         modified_pid int(11) NOT NULL,
         PRIMARY KEY (id)
       ) DEFAULT CHARSET=utf8");
-      db_query("ALTER TABLE {cr_exception} CHANGE except except_date_start DATETIME NOT NULL");
+      db_query("ALTER TABLE {cr_exception} CHANGE except_date_s except_date_start DATETIME NOT NULL");
       db_query("ALTER TABLE  {cr_exception} ADD except_date_end DATETIME NOT NULL AFTER except_date_start");
       db_query("ALTER TABLE  {cr_exception} ADD modified_date DATETIME NOT NULL AFTER userid");
       db_query("ALTER TABLE {cr_exception} CHANGE person_id  modified_pid INT( 11 ) NOT NULL DEFAULT '-1'");
@@ -2242,18 +2242,19 @@ function run_db_updates($db_version) {
     set_version("2.59");
 	
 	case '2.59':
-    $a=db_query("select * from {cc_config} where name='button_churchstructure_name'",null,false);
-    if ($a->num_rows = 0) db_query("insert into {cc_config} values ('button_churchstructure_name', 'Gemeindestruktur')");
-    $a=db_query("select * from {cc_config} where name='button_churchstructure_link'",null,false);
-    if ($a->num_rows = 0) db_query("insert into {cc_config} values ('button_churchstructure_link', 'https://')");
+    $res=db_query("select count(*) c from {cc_config} where name='button_churchstructure_name'")->fetch();
+    if ($res->c===0) db_query("insert into {cc_config} values ('button_churchstructure_name', 'Gemeindestruktur')");
 
+    $res=db_query("select count(*) c from {cc_config} where name='button_churchstructure_link'")->fetch();
+    if ($res->c===0) db_query("insert into {cc_config} values ('button_churchstructure_link', 'https://')");
+ 
     db_query("ALTER TABLE {cr_booking} CHANGE repeat_frequence repeat_frequence INT(11) NULL DEFAULT NULL"); // Angleichung zu cc_cal
     db_query("ALTER TABLE {cr_booking} CHANGE repeat_until repeat_until DATETIME NULL DEFAULT NULL"); // Angleichung zu cc_cal
     db_query("ALTER TABLE {cr_log} CHANGE userid userid VARCHAR(20) NULL DEFAULT NULL"); // um SQL-Fehler zu vermeiden. warum überhaupt diese Spalte?
 
     db_query("ALTER TABLE {cs_eventservice} DROP COLUMN IF EXISTS modifieduser");  
 
-    db_query("ALTER TABLE {cc_reminder} CHANGE id id INT( 11 ) NOT NULL AUTO_INCREMENT");
+    db_query("ALTER TABLE {cc_reminder} CHANGE id id INT(11) NOT NULL AUTO_INCREMENT, ADD PRIMARY KEY (id)");
     db_query("ALTER TABLE {cc_reminder} CHANGE mailsenddate mailsenddate DATETIME NULL DEFAULT NULL");
 
     set_version("2.60");
@@ -2328,19 +2329,13 @@ function run_db_updates($db_version) {
     set_version("2.602");
 
 
-    case '2.602':
+  case '2.602':
     db_query("ALTER TABLE {cc_file} CHANGE bezeichnung bezeichnung VARCHAR(250) NOT NULL DEFAULT ''");
 
     db_query("ALTER TABLE {cc_notification} CHANGE lastsenddate lastsenddate DATETIME NULL DEFAULT CURRENT_TIMESTAMP");
 
-    $a=db_query("select * from {cdb_feldkategorie} where id='6'",null,false);
-    if ($a->num_rows = 0) db_query("INSERT INTO {cdb_feldkategorie} VALUES (6, 'Datenschutz', 'f_data_protection', 'cdb_person', 'id')");
-	  //db_query("INSERT INTO {cdb_feldkategorie} VALUES (6, 'Datenschutz', 'f_data_protection', 'cdb_person', 'id')");
-
-    $a=db_query("select * from {cdb_feld} where db_spalte='acceptedsecurity'",null,false);
-    if ($a->num_rows = 0) db_query("INSERT INTO {cdb_feld} VALUES (Null, '6', '3', 'acceptedsecurity', NULL, '1', '0', 'Datenschutzerkl&auml;rung akzeptiert', 'DS-Erkl&auml;runge akzeptiert', '<br/>', 'viewalldetails', '0', '1', '0')");
-
-// Achtung: Es dürfen keine "Null-Werte" in der Spalte cal_text_template vorhanden sein!!
+    // Achtung: Es dürfen keine "Null-Werte" in der Spalte cal_text_template vorhanden sein!!
+    db_query("UPDATE {cs_service} SET cal_text_template = '' WHERE cal_text_template is null");
     db_query("ALTER TABLE {cs_service} CHANGE cal_text_template cal_text_template VARCHAR(255) NOT NULL DEFAULT '', 
       CHANGE notiz notiz VARCHAR(50) NOT NULL DEFAULT '', 
       CHANGE bezeichnung bezeichnung VARCHAR(50) NOT NULL DEFAULT ''");
@@ -2353,6 +2348,12 @@ function run_db_updates($db_version) {
     db_query("UPDATE {cdb_gruppenteilnehmerstatus} set sortkey=5 where id=3");
     db_query("UPDATE {cdb_gruppenteilnehmerstatus} set sortkey=6 where id=4");
     db_query("UPDATE {cdb_gruppenteilnehmerstatus} set sortkey=7 where id=7");
+
+    $res=db_query("select count(*) c from {cdb_feldkategorie} where id='6'")->fetch();
+    if ($res->c===0) db_query("INSERT INTO {cdb_feldkategorie} VALUES (6, 'Datenschutz', 'f_data_protection', 'cdb_person', 'id')");
+
+    $res=db_query("select count(*) c from {cdb_feld} where db_spalte='acceptedsecurity'")->fetch();
+    if ($res->c===0) db_query("INSERT INTO {cdb_feld} VALUES (Null, 6, 3, 'acceptedsecurity', NULL, 1, 0, 'Datenschutzerkl&auml;rung akzeptiert', 'DS-Erkl&auml;runge akzeptiert', '<br/>', 'viewalldetails', 0, 1, 0)");
 
     set_version("2.603");
 

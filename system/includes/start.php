@@ -57,7 +57,6 @@ function loadConfig() {
   global $files_dir;
   // Unix default. Should have ".conf" extension as per standards.
   $config = null;
-
   // read config, based on subdomain.
   // WARNING: This code dont works for per IP address access and supports only last subdomain.
   if (strpos($_SERVER["SERVER_NAME"], ".") > 0) {
@@ -65,28 +64,29 @@ function loadConfig() {
     $cnf_location = SITES . "/$subdomain/churchtools.config";
     if (file_exists($cnf_location)) {
       $config = parse_ini_file($cnf_location);
+	  $config["_current_config_file"] = $cnf_location;
       $files_dir = SITES . "/$subdomain";
     }
   }
-
   // if no config, read default config
   $cnf_location = DEFAULT_SITE . "/churchtools.config";
   if ($config == null && file_exists($cnf_location)) {
     $config = parse_ini_file($cnf_location);
+	$config["_current_config_file"] = $cnf_location;
   }
-
   // if still no config, look in default linux etc location
   $cnf_location = "/etc/churchtools/default.conf";
   if ($config == null && @file_exists($cnf_location)) {
     $config = parse_ini_file($cnf_location);
+	$config["_current_config_file"] = $cnf_location;
   }
-
   // still no config? Look fo r host specific config in etc
   // Package installed, per domain.
   // All possible virt-hosts in HTTP server has to be symlinked to it.
   $cnf_location = "/etc/churchtools/hosts/" . $_SERVER["SERVER_NAME"] . ".conf";
   if ($config == null && @file_exists($cnf_location)) {
     $config = parse_ini_file($cnf_location);
+	$config["_current_config_file"] = $cnf_location;
   }
 
   //
@@ -108,22 +108,24 @@ function loadConfig() {
 
     addErrorMessage($error_message);
   }
-  else $config["_current_config_file"] = $cnf_location;
-
+//  else $config["_current_config_file"] = $cnf_location;
   return $config;
+}
+
+function tableExists(PDO $pdo, string $table): bool {
+  $stmt = $pdo->query("SHOW TABLES LIKE " . $pdo->quote($table));
+  return (bool) $stmt->fetchColumn();
 }
 
 /**
  * Loads all config data from the db
  */
 function loadDBConfig() {
-  global $config;
-  try {
+  global $config, $db_pdo;
+  $table = "cc_config";
+  if (tableExists($db_pdo, $table)) {
     $res = db_query("SELECT * FROM {cc_config}", null, false);
     foreach ($res as $val) $config[$val->name] = $val->value;
-  }
-  catch (SQLException $e) {
-    // do nothing
   }
 }
 
@@ -358,6 +360,7 @@ function churchtools_app() {
     if (db_connect()) {
       // DBConfig overwrites the config files
       loadDBConfig();
+	  
       if (empty($config['site_name'])) $config['site_name'] = 'ChurchTools'; //dont allow site_name to be empty
 
       date_default_timezone_set(getConf("timezone", "Europe/Berlin"));
