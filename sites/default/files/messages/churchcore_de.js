@@ -915,7 +915,7 @@ lang["churchcore"] = {
     "daily": "T\u00e4glich",
     "progress": "Fortschritt",
     "weekly": "W\u00f6chentlich",
-    "monthly.by.date": "Monatlich nach Datum",
+    "monthly.by.date": "Monatlich nach festen Kalendertag",
     "monthly.by.weekday": "Monatlich nach Wochentag",
     "yearly": "J\u00e4hrlich",
     "current.and.following": "Diesen und Nachfolgende",

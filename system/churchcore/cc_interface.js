@@ -446,6 +446,10 @@ ChurchInterface.prototype.jsend = function (name, obj, func, async, get, overwri
   if (overwriteModulename!=null) modulename=overwriteModulename;
   if (async==null) async=true;
   if (get==null) get=false;
+  
+  // 260207-JT: Testing der Dateunübertragung - Problem ist das async = false bei der Bookings-Abfrage für bereits vorhandene Bookings
+  //if (obj.func != "pollForNews") console.log(name, obj, func, async, get, overwriteModulename);
+  
   if (!t.fatalErrorOccured) {
     this.setStatus(name);
     jQuery.ajax({

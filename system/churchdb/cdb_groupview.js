@@ -551,7 +551,9 @@ GroupView.prototype.checkFilter = function(a) {
     return false;
 
   // Suchfeld
-  searchEntry=this.getFilter("searchEntry").toUpperCase();
+  const raw = this.getFilter("searchEntry");
+  searchEntry=String(raw ?? '').toUpperCase();
+  //searchEntry=this.getFilter("searchEntry").toUpperCase();
 
   if (searchEntry!="") {
     // Split by " ", but not masked with a "

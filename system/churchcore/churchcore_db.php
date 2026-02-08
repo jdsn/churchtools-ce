@@ -145,7 +145,7 @@ function churchcore_saveReminder($params) {
   $i->setParam("domain_id");
   $i->setParam("domain_type");
   $i->setParam("person_id");
-  $i->setParam("reminddate", false);
+  $i->setParam("reminddate");
 
   if (!isset($params["reminddate"])) {
     $id = db_delete("cc_reminder")
@@ -387,7 +387,7 @@ class JSEND {
    * @return array
    */
   function error($message, $data = null) {
-    if ($data == null) return array ("status" => "error", "message" => $message . "");
+    if ($data === null) return array ("status" => "error", "message" => $message . "");
     else return array ("status" => "fail", "message" => $message . "", "data" => $data);
   }
 
@@ -1118,9 +1118,50 @@ function drupal_add_http_header($name, $val, $replace) {
 // ----------------------------------------
 // --- JSON_TOOLS
 // ----------------------------------------
-function drupal_json_output($mixed) {
-  header('Content-Type: application/json');
-  echo json_encode($mixed, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
+//function drupal_json_output($mixed) {
+//  header('Content-Type: application/json');
+//  echo json_encode($mixed, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
+//}
+
+// 260203-JT: Charset, Fehlerbehandlung, klare Cache-Strategie und exit nach der Ausgabe.
+function drupal_json_output($mixed, int $status = 200): void {
+  if (!headers_sent()) {
+    header('Content-Type: application/json; charset=utf-8', true, $status);
+    header('Cache-Control: no-store, no-cache, must-revalidate');
+    header('Pragma: no-cache');
+    header('Expires: 0');
+    http_response_code($status);
+  }
+
+  try {
+    $json = json_encode(
+      $mixed,
+      JSON_UNESCAPED_UNICODE
+      | JSON_UNESCAPED_SLASHES
+      | JSON_PRESERVE_ZERO_FRACTION
+      | JSON_INVALID_UTF8_SUBSTITUTE
+      | JSON_THROW_ON_ERROR
+    );
+  } catch (JsonException $e) {
+    if (!headers_sent()) {
+      header('Content-Type: application/json; charset=utf-8', true, 500);
+      header('Cache-Control: no-store, no-cache, must-revalidate');
+      header('Pragma: no-cache');
+      header('Expires: 0');
+      http_response_code(500);
+    }
+    echo json_encode([
+      'error'  => 'JSON encoding failed',
+      'detail' => $e->getMessage(),
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+  }
+
+  // Optional: Content-Length setzen (wenn keine weitere Ausgabe folgt)
+  // header('Content-Length: ' . strlen($json));
+
+  echo $json;
+  exit;
 }
 
 /**

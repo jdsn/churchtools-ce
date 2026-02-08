@@ -2340,7 +2340,7 @@ function run_db_updates($db_version) {
       CHANGE notiz notiz VARCHAR(50) NOT NULL DEFAULT '', 
       CHANGE bezeichnung bezeichnung VARCHAR(50) NOT NULL DEFAULT ''");
 
-    db_query("ALTER TABLE {cdb_gruppenteilnehmerstatus} ADD sortkey INT( 11 ) NOT NULL DEFAULT '0'");
+    db_query("ALTER TABLE {cdb_gruppenteilnehmerstatus} ADD COLUMN IF NOT EXISTS sortkey INT( 11 ) NOT NULL DEFAULT '0'");
     db_query("UPDATE {cdb_gruppenteilnehmerstatus} set sortkey=1 where id=6");
     db_query("UPDATE {cdb_gruppenteilnehmerstatus} set sortkey=2 where id=1");
     db_query("UPDATE {cdb_gruppenteilnehmerstatus} set sortkey=3 where id=5");
@@ -2355,8 +2355,32 @@ function run_db_updates($db_version) {
     $res=db_query("select count(*) c from {cdb_feld} where db_spalte='acceptedsecurity'")->fetch();
     if ($res->c===0) db_query("INSERT INTO {cdb_feld} VALUES (Null, 6, 3, 'acceptedsecurity', NULL, 1, 0, 'Datenschutzerkl&auml;rung akzeptiert', 'DS-Erkl&auml;runge akzeptiert', '<br/>', 'viewalldetails', 0, 1, 0)");
 
-    set_version("2.603");
+    db_query("ALTER TABLE {cdb_bereich} CHANGE bezeichnung bezeichnung VARCHAR(30) NOT NULL");
+    db_query("ALTER TABLE {cdb_log} CHANGE domain_id domain_id INT(11) NULL DEFAULT '0'");
+    db_query("ALTER TABLE {cdb_log} CHANGE schreiben_yn schreiben_yn INT(1) NULL DEFAULT '0'");
+    db_query("ALTER TABLE {cdb_log} CHANGE domain_type domain_type VARCHAR(255) NULL DEFAULT ''");
 
+    //to swith to the best order
+    db_query("UPDATE {cc_config} set value=3 where name='churchcal_sortcode'");
+    db_query("UPDATE {cc_config} set value=4 where name='churchresource_sortcode'");
+    db_query("UPDATE {cc_config} set value=5 where name='churchservice_sortcode'");
+    db_query("UPDATE {cc_config} set value=6 where name='churchwiki_sortcode'");
+
+    set_version("2.603");
+  
+  case '2.603':
+
+    db_query("ALTER TABLE {cs_eventservice} CHANGE reason reason VARCHAR(255) NULL DEFAULT ''");
+    
+    //Standardmäßig muss es auf 0 stehen!
+    db_query("ALTER TABLE {cc_cal_add} CHANGE with_repeat_yn with_repeat_yn INT( 1 ) NOT NULL DEFAULT '0'");
+    db_query("ALTER TABLE {cr_addition} CHANGE with_repeat_yn with_repeat_yn INT( 1 ) NOT NULL DEFAULT '0'");
+    
+    db_query("UPDATE {cc_repeat} set bezeichnung='Monatlich nach festem Tag' where id=31");
+
+    set_version("2.604");
+
+  
 
     //ToDo: Eventuell die cc_wikicategory WHERE id = 0 lösche, da diese nicht mehr gebraucht wird
 

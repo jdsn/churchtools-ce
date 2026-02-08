@@ -20,8 +20,10 @@ class CTInterface {
    * add params modified_date and modified_pid for modified fields
    */
   function addModifiedParams() {
-    $this->data["modified_date"] = false;
-    $this->data["modified_pid"] = false;
+    $this->setParam("modified_date");
+    $this->setParam("modified_pid");
+    //$this->data["modified_date"] = false;
+    //$this->data["modified_pid"] = false;
   }
 
   /**
@@ -31,9 +33,9 @@ class CTInterface {
     $this->setParam("startdate");
     $this->setParam("enddate");
     $this->setParam("repeat_id");
-    $this->setParam("repeat_frequence", false);
-    $this->setParam("repeat_until", false);
-    $this->setParam("repeat_option_id", false);
+    $this->setParam("repeat_frequence", 'null');
+    $this->setParam("repeat_until", 'null');
+    $this->setParam("repeat_option_id", 'null');
   }
 
   /**
@@ -66,18 +68,24 @@ class CTInterface {
    *
    * @return array with parameters
    */
-  function getDBInsertArrayFromParams($params, $setOptionalToNull = false) {
+
+  //setParam => Feld, DB-Feld as null > use 'null' or as string > use ''
+  function getDBInsertArrayFromParams(array $params) {
     global $user;
-    $p = array ();
+    $p =  [];
     foreach ($this->data as $key => $val) {
-      if (!isset($params[$key])) {
-        if ($val == true) throw new CTException("Pflicht-Parameter $key wurde nicht uebergeben!");
-        else if ($setOptionalToNull) $p[$key] = null;
-        else if ($key == "modified_date") {
+      if (!array_key_exists($key, $params) || $params[$key] === '' || $params[$key] === 'null') {
+        if ($val==='null') {
+          $p[$key] = null;
+        }
+        else if ($val==='') {
+          $p[$key] = '';
+        }
+        else if ($key === "modified_date") {
           $dt = new DateTime();
           $p[$key] = $dt->format('Y-m-d H:i:s');
         }
-        else if ($key == "modified_pid") $p[$key] = $user->id;
+        else if ($key === "modified_pid") $p[$key] = $user->id;
       }
       else
         $p[$key] = $params[$key];

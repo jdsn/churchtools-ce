@@ -65,7 +65,7 @@ class CTAjaxHandler {
    *
    * @return string
    */
-  function call() {
+  function call_alt() {
     $params = isset($_GET["func"]) ? $_GET : $_POST;
     
     if (!$func = getVar('func')) {
@@ -107,4 +107,66 @@ class CTAjaxHandler {
     }
   }
 
+  //260207-JT: Neu aus Copilot
+  /**
+   * Call function and return JSON (JSend) result.
+   */
+  function call() {
+      // Quelle der Parameter konsistent wählen
+      $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+      $params = ($method === 'POST') ? $_POST : $_GET;
+
+      // func robust lesen
+      $func = $params['func'] ?? null;
+      if (!$func || !is_string($func)) {
+          return jsend()->error('Parameter func nicht definiert!');
+      }
+
+      try {
+          // 1) Modul-Methode? Nur wenn wirklich aufrufbar (sichtbar)
+          if (is_callable([$this->module, $func])) {
+              $result = $this->module->$func($params);
+              return jsend()->success($result);
+          }
+
+          // 2) Whitelist prüfen
+          if (!isset($this->funcs[$func])) {
+              return jsend()->error("Function $func was not defined as Function!");
+          }
+          $def = $this->funcs[$func];
+
+          // 3) Rechte prüfen (OR-Kombinationen), ohne Session-Lock
+          if (!empty($def['auth'])) {
+              $allowed = false;
+              foreach (explode('||', $def['auth']) as $val) {
+                  if (user_access(trim($val), $def['module'])) { $allowed = true; break; }
+              }
+              if (!$allowed) throw new CTNoPermission($def['auth'], $def['module']);
+          }
+
+          // 4) Handler ermitteln und sicher aufrufen
+          $callable = $this->getFunctionName($def['name']);
+          if (!is_callable($callable)) {
+              return jsend()->error('Handler nicht aufrufbar: '.$def['name']);
+          }
+
+          $result = call_user_func($callable, $params);
+          return jsend()->success($result);
+      }
+      catch (CTFail $e) {
+          return jsend()->fail($e); // Client-seitig behandelbarer Fehler
+      }
+      catch (CTNoPermission $e) {
+          return jsend()->fail($e); // Kein Zugriff
+      }
+      catch (\Throwable $e) {
+          // Alles andere sauber loggen und generische Fehlermeldung liefern
+          error_log('[call] '.$e->getMessage()."\n".$e->getTraceAsString());
+          return jsend()->error([
+              'message' => 'Unerwarteter Serverfehler',
+              'type'    => get_class($e),
+              'code'    => (int)$e->getCode(),
+          ]);
+      }
+  }
 }

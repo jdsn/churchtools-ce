@@ -578,7 +578,8 @@ function churchcal_deleteEvent($params, $source = null, $callCS = true) {
   // Inform creator when I am allowed and when it is not me!
   $doEvent = "deleted"; // new, deleted, updated
   if ($callCS) {
-    if (getVar("informCreator", "true")=="true" && $originEvent["modified_pid"]!=$user->id) {
+    $OrgEventModID = array_key_exists(['modified_pid'], $originEvent) ? $originEvent["modified_pid"] : $user->id;
+    if (getVar("informCreator", "true")=="true" && $OrgEventModID!=$user->id) {
       $data = (array) churchcal_getEventChangeImpact(array ("newEvent" => $originEvent, "originEvent" => null, "pastEvent" => null));
       if (!empty($data["bookings"]) || !empty($data["cal"])) {
         $data["new"]       = true; //true damit keine alt-Daten und Klammer angezeigt werden.
@@ -591,13 +592,13 @@ function churchcal_deleteEvent($params, $source = null, $callCS = true) {
         $p = db_query("SELECT name, vorname, IF(spitzname, spitzname, vorname) AS nickname
                 FROM {cdb_person}
                 WHERE id=:id",
-                array(":id" => $originEvent["modified_pid"]))
+                array(":id" => $OrgEventModID))
                 ->fetch();
         $data["p"] = $p;
         // get populated template and send email
-        $lang = getUserLanguage($originEvent["modified_pid"]); //211108-JT:umgestellt auf originEvent
+        $lang = getUserLanguage($OrgEventModID); //211108-JT:umgestellt auf originEvent
         $content = getTemplateContent('email/informCreator', 'churchcal', $data, null, $lang);
-        churchcore_sendEMailToPersonIDs($originEvent["modified_pid"], "[" . getConf('site_name') . "] " . t2($lang, 'information.for.your.event'), $content, null, true);
+        churchcore_sendEMailToPersonIDs($OrgEventModID, "[" . getConf('site_name') . "] " . t2($lang, 'information.for.your.event'), $content, null, true);
       }
     }
   }
@@ -755,9 +756,9 @@ function churchcal_saveCategory($params) {
   $i = new CTInterface();
   $i->setParam("bezeichnung");
   $i->setParam("sortkey");
-  $i->setParam("color");
+  $i->setParam("color", 'null');
   $i->setParam("privat_yn");
-  $i->setParam("ical_source_url", false);
+  $i->setParam("ical_source_url", 'null');
 
   if (!$id) {
     // oeffentlich will be set on insert only

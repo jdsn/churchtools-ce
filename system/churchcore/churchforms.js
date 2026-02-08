@@ -1297,7 +1297,7 @@ $.widget("ct.renderCCEvent", {
             if (t.options.event.exceptionids==null) t.options.event.exceptionids=0;
             t.options.event.exceptionids=t.options.event.exceptionids-1;
             t.options.event.additions[t.options.event.exceptionids]
-                  ={id:t.options.event.exceptionids, add_date:dateText.toDateDe().toStringEn(), with_repeat_yn:1};
+                  ={id:t.options.event.exceptionids, add_date:dateText.toDateDe().toStringEn(), with_repeat_yn:0};
             t.render();
           }, function(chose) {
             var select=chose>event.startdate;

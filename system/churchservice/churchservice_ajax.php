@@ -477,12 +477,12 @@ function churchservice_editService($params) {
 
   $i = new CTInterface();
   $i->setParam("id", false);
-  $i->setParam("bezeichnung");
-  $i->setParam("notiz");
+  $i->setParam("bezeichnung",'');
+  $i->setParam("notiz",'');
   $i->setParam("servicegroup_id");
-  $i->setParam("cdb_gruppen_ids", false);
-  $i->setParam("cdb_tag_ids", false);
-  $i->setParam("cal_text_template", false);
+  $i->setParam("cdb_gruppen_ids", 'null');
+  $i->setParam("cdb_tag_ids", 'null');
+  $i->setParam("cal_text_template", '');
   $i->setParam("sendremindermails_yn");
   $i->setParam("allowtonotebyconfirmation_yn");
   // anpassen der Abfragen in cs_listview.js 2276
@@ -498,7 +498,7 @@ function churchservice_editService($params) {
   }
   else {
     db_update("cs_service")
-      ->fields($i->getDBInsertArrayFromParams($params, true))
+      ->fields($i->getDBInsertArrayFromParams($params))
       ->condition("id", $params["id"], "=")
       ->execute(false);
   }
@@ -945,11 +945,12 @@ function churchservice_getAllSongs() {
  */
 function churchservice_addNewSong($params) {
   $i = new CTInterface();
-  $i->setParam("bezeichnung");
+  $i->setParam("bezeichnung",'');
   $i->setParam("songcategory_id");
-  $i->setParam("ccli");
-  $i->setParam("author");
-  $i->setParam("copyright");
+  $i->setParam("ccli",'');
+  $i->setParam("author",'');
+  $i->setParam("copyright",'');
+  $i->setParam("note",'');
   $i->addModifiedParams();
 
   $params["song_id"] = db_insert("cs_song")
@@ -960,11 +961,12 @@ function churchservice_addNewSong($params) {
   $params["default_yn"] = 1;
   $i = new CTInterface();
   $i->setParam("song_id");
-  $i->setParam("bezeichnung");
-  $i->setParam("bpm");
-  $i->setParam("beat");
-  $i->setParam("tonality");
+  $i->setParam("bezeichnung",'');
   $i->setParam("default_yn");
+  $i->setParam("tonality",'');
+  $i->setParam("bpm",'');
+  $i->setParam("beat",'');
+  $i->setParam("note",'');
   $i->addModifiedParams();
   db_insert("cs_song_arrangement")
     ->fields($i->getDBInsertArrayFromParams($params))
@@ -980,11 +982,12 @@ function churchservice_addNewSong($params) {
 function churchservice_editSong($params) {
   $i = new CTInterface();
   $i->setParam("id");
-  $i->setParam("bezeichnung");
+  $i->setParam("bezeichnung",'');
   $i->setParam("songcategory_id");
-  $i->setParam("ccli");
-  $i->setParam("author");
-  $i->setParam("copyright");
+  $i->setParam("author",'');
+  $i->setParam("ccli",'');
+  $i->setParam("copyright",'');
+  $i->setParam("note",'');
   $i->addModifiedParams();
 
   db_update("cs_song")
@@ -1022,13 +1025,13 @@ function churchservice_delSong($params) {
 function churchservice_editArrangement($params) {
   $i = new CTInterface();
   $i->setParam("id");
-  $i->setParam("bezeichnung");
-  $i->setParam("tonality");
-  $i->setParam("bpm");
-  $i->setParam("beat");
+  $i->setParam("bezeichnung",'');
+  $i->setParam("tonality",'');
+  $i->setParam("bpm",'');
+  $i->setParam("beat",'');
   $i->setParam("length_min");
   $i->setParam("length_sec");
-  $i->setParam("note");
+  $i->setParam("note",'');
   $i->addModifiedParams();
 
   db_update("cs_song_arrangement")
@@ -1045,7 +1048,7 @@ function churchservice_editArrangement($params) {
 function churchservice_addArrangement($params) {
   $i = new CTInterface();
   $i->setParam("song_id");
-  $i->setParam("bezeichnung");
+  $i->setParam("bezeichnung",'');
   $i->addModifiedParams();
   $res = db_insert("cs_song_arrangement")
     ->fields($i->getDBInsertArrayFromParams($params))
@@ -1106,7 +1109,7 @@ function churchservice_deleteSong($params) {
 function churchservice_makeAsStandardArrangement($params) {
   $i = new CTInterface();
   $params["default_yn"] = 0;
-  $i->setParam("default_yn");
+  $i->setParam("default_yn",'null');
   $i->setParam("song_id");
   $i->addModifiedParams();
 

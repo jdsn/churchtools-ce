@@ -232,10 +232,10 @@ function churchresource_createBooking($params, $sendEMails = true) {
   $i->addTypicalDateFields();
   $i->setParam("person_id");
   $i->setParam("status_id");
-  $i->setParam("text");
-  $i->setParam("location");
-  $i->setParam("note");
-  $i->setParam("cc_cal_id", false);
+  $i->setParam("text",'');
+  $i->setParam("location",'');
+  $i->setParam("note",'');
+  $i->setParam("cc_cal_id", 'null');
 
   $bookingId = db_insert("cr_booking")
     ->fields($i->getDBInsertArrayFromParams($params))
@@ -364,9 +364,9 @@ function churchresource_updateBooking($params, $sendEMails = true) {
   $i->setParam("resource_id");
   $i->setParam("status_id");
   $i->addTypicalDateFields();
-  $i->setParam("text", false);
-  $i->setParam("location", false);
-  $i->setParam("note", false);
+  $i->setParam("text", '');
+  $i->setParam("location", '');
+  $i->setParam("note", '');
 
   if (empty($params["text"])) {
 
@@ -514,6 +514,7 @@ function churchresource_updateBooking($params, $sendEMails = true) {
       'booking'    => $booking,
       'bookingUrl' => $base_url . "?q=churchresource&id=" . $params["id"],
       'text'       => $params['text'],
+      'location'       => isset($params['location']) ? $params['location'] : "",
       'note'       => isset($params['location']) ? $params['location'] : "",
       'pending'    => $params["status_id"] == CR_PENDING,
       'approved'   => $params["status_id"] == CR_APPROVED && ($oldBooking->status_id != CR_APPROVED || $changedFields != null),

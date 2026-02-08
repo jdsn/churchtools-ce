@@ -94,7 +94,7 @@ function churchcal_updateMeetingRequest($params) {
   $i->setParam("person_id");
   $i->setParam("mailsend_date");
   $i->setParam("event_date");
-  $i->setParam("zugesagt_yn", false);
+  $i->setParam("zugesagt_yn");
   $i->setParam("response_date");
 
   if (isset($params["zugesagt_yn"]) && $params["zugesagt_yn"]=="") unset($params["zugesagt_yn"]);
@@ -152,17 +152,23 @@ function churchcal_createEvent($params, $callCS=true, $withoutPerm = false) {
   $i->setParam("bezeichnung");
   $i->setParam("category_id");
   $i->setParam("repeat_id");
-  if ($params["repeat_id"]!='0' && $params["repeat_id"]!='999') $i->setParam("repeat_until", false);
-  if ($params["repeat_id"]!='0' && $params["repeat_id"]!='999') $i->setParam("repeat_frequence", false);
-  if ($params["repeat_id"]=='32') $i->setParam("repeat_option_id", false); //Nur bei Monatlich nach Wochentag
+    if ($params["repeat_id"]!='0' && $params["repeat_id"]!='999') {
+      $i->setParam("repeat_until");
+      $i->setParam("repeat_frequence");
+    }
+    else {
+      $i->setParam("repeat_until", 'null');
+      $i->setParam("repeat_frequence", 'null');
+    }
+  if ($params["repeat_id"]=='32') $i->setParam("repeat_option_id", 'null'); //Nur bei Monatlich nach Wochentag
   $i->setParam("intern_yn");
-  $i->setParam("notizen");
-  $i->setParam("link");
-  $i->setParam("ort");
+  $i->setParam("notizen", '');
+  $i->setParam("link", '');
+  $i->setParam("ort", '');
   if (!empty($params["copyevent"])) {
       if ($params["copyevent"]==true) {
-      $i->setParam("modified_date", false);
-      $i->setParam("modified_pid", false);
+      $i->setParam("modified_date");
+      $i->setParam("modified_pid");
     }
   }
   else $i->addModifiedParams();
@@ -318,13 +324,19 @@ function churchcal_updateEvent($params, $callCS = true, $withoutPerm = false) {
   $i->setParam("enddate", false);
   $i->setParam("bezeichnung", false);
   $i->setParam("category_id", false);
-  $i->setParam("ort", false);
-  $i->setParam("notizen", false);
+  $i->setParam("ort", '');
+  $i->setParam("notizen", '');
+  $i->setParam("link", '');
   $i->setParam("intern_yn", false);
-  $i->setParam("link", false);
   $i->setParam("repeat_id", false);
-  if ($params["repeat_id"]!='0' && $params["repeat_id"]!='999') $i->setParam("repeat_until", false);
-  if ($params["repeat_id"]!='0' && $params["repeat_id"]!='999') $i->setParam("repeat_frequence", false);
+  if ($params["repeat_id"]!='0' && $params["repeat_id"]!='999') {
+      $i->setParam("repeat_until");
+      $i->setParam("repeat_frequence");
+    }
+    else {
+      $i->setParam("repeat_until", 'null');
+      $i->setParam("repeat_frequence", 'null');
+    }
   if ($params["repeat_id"]=='32') $i->setParam("repeat_option_id", false); //Nur bei Monatlich nach Wochentag
   if (isset($params["modified_pid"])) $i->setParam("modified_pid"); // not with ", false" cause this cause an update
 

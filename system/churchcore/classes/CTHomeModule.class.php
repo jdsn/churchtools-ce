@@ -187,7 +187,7 @@ class CTHomeModule extends CTAbstractModule {
     $i = new CTInterface();
     $i->setParam("person_id");
     $i->setParam("absent_reason_id");
-    $i->setParam("bezeichnung");
+    $i->setParam("bezeichnung",'null');
     $i->setParam("startdate");
     $i->setParam("enddate");
     $i->addModifiedParams();

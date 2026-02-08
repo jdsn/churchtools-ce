@@ -81,7 +81,8 @@ class qqFileUploader {
     }
   }
 
-  private function toBytes($str) {
+  //260124-JT: Es treten Rechenfehler mit der alten Funktion auf!!
+  /*private function toBytes($str) {
     $val = trim($str);
     $last = strtolower($str[strlen($str) - 1]);
     switch ($last) {
@@ -91,6 +92,20 @@ class qqFileUploader {
     }
     return $val;
   }
+*/
+
+  private function toBytes($val) {
+    $val = trim($val);
+    if ($val === '' || $val === null) return 0;
+    $last = strtolower($val[strlen($val)-1]);
+    $num  = (float)$val;
+    switch ($last) {
+        case 'g': $num *= 1024;
+        case 'm': $num *= 1024;
+        case 'k': $num *= 1024;
+    }
+    return (int)$num;
+  } 
 
   /**
    * process uploaded files (test, save to DB + upload dir)
@@ -104,7 +119,7 @@ class qqFileUploader {
     global $user;
     if (!is_writable($uploadDirectory))  return array ('error' => t("uploaddircetdory.not.writable"));
     if (!$this->file) return array ('error' => t('no.uploaded.files'));
-
+    var_dump($uploadDirectory);
     $size = $this->file->getSize();
 
     if ($size == 0) return array ('error' => t('file.is.empty'));

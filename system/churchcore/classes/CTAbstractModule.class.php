@@ -118,7 +118,7 @@ abstract class CTAbstractModule implements CTModuleInterface {
     $i->setParam("domain_type");
     $i->setParam("domain_id");
     $i->setParam("person_id");
-    $i->setParam("notificationtype_id", false);
+    $i->setParam("notificationtype_id");
 
     // Delete if abo type is not set
     if (empty($params["notificationtype_id"])) {

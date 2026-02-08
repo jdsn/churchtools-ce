@@ -1096,10 +1096,10 @@ function editCheckinGroupMeetingStats($params) {
 function savePropertiesGroupMeetingStats($params) {
   $i = new CTInterface();
   $i->setParam("id");
-  $i->setParam("anzahl_gaeste");
-  $i->setParam("kommentar");
-  $i->setParam("datumvon", false);
-  $i->setParam("datumbis", false);
+  $i->setParam("anzahl_gaeste",'null');
+  $i->setParam("kommentar",'null');
+  $i->setParam("datumvon");
+  $i->setParam("datumbis");
   $i->addModifiedParams();
 
   $id = db_update("cdb_gruppentreffen")

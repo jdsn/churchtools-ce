@@ -230,7 +230,7 @@ class CTChurchServiceModule extends CTAbstractModule {
     $i = new CTInterface();
     $i->setParam("person_id");
     $i->setParam("absent_reason_id");
-    $i->setParam("bezeichnung");
+    $i->setParam("bezeichnung",'null');
     $i->setParam("startdate");
     $i->setParam("enddate");
     $i->addModifiedParams();
@@ -456,11 +456,11 @@ class CTChurchServiceModule extends CTAbstractModule {
 
     $i = new CTInterface();
     $i->setParam("agenda_id");
-    $i->setParam("bezeichnung");
+    $i->setParam("bezeichnung",'');
     $i->setParam("header_yn");
-    $i->setParam("responsible");
-    $i->setParam("arrangement_id", false);
-    $i->setParam("note");
+    $i->setParam("responsible",'');
+    $i->setParam("arrangement_id");
+    $i->setParam("note",'null');
     $i->setParam("sortkey");
     $i->setParam("duration");
     $i->setParam("preservice_yn");
@@ -516,10 +516,10 @@ class CTChurchServiceModule extends CTAbstractModule {
  
     $i = new CTInterface();
     $i->setParam("calcategory_id");
-    $i->setParam("bezeichnung");
+    $i->setParam("bezeichnung",'');
     $i->setParam("template_yn");
-    $i->setParam("series");
-    $i->setParam("final_yn", false);
+    $i->setParam("series",'null');
+    $i->setParam("final_yn");
     $i->addModifiedParams();
 
     if (!isset($params["id"])) {
@@ -583,7 +583,7 @@ class CTChurchServiceModule extends CTAbstractModule {
     $i = new CTInterface();
     $i->setParam("item_id");
     $i->setParam("servicegroup_id");
-    $i->setParam("note");
+    $i->setParam("note",'');
 
     //TODO: rather then delete and insert use insert, on duplicte key update?
     db_delete("cs_item_servicegroup")
