@@ -600,16 +600,18 @@ function churchdb_getBlockBirthdays() {
  */
 function churchdb_getTodos() {
   global $user;
-  $mygroups = churchdb_getMyGroups($user->id, true, true, false);
+  $mygroups = churchdb_getMyGroups($user->id, true, false, false);
+  $mygroupsAsLeader = churchdb_getMyGroups($user->id, true, true, false);
   $mysupergroups = churchdb_getMyGroups($user->id, true, true, true);
-  if (!$mygroups) return "";
+  $myPersonDetail = churchdb_getPersonDetails($user->id); 
+  if (!$mygroupsAsLeader) return "";
   if (!$mysupergroups) $mysupergroups = array (-1);
 
   $groups = db_query("
       SELECT p.id, p.vorname, p.name, g.bezeichnung, g.distrikt_id, gpg.status_no, s.bezeichnung AS status
       FROM {cdb_person} p, {cdb_gruppe} g, {cdb_gemeindeperson} gp, {cdb_gemeindeperson_gruppe} gpg, {cdb_gruppenteilnehmerstatus} s
       WHERE s.intern_code=gpg.status_no AND gpg.gemeindeperson_id=gp.id AND gp.person_id=p.id AND gpg.gruppe_id=g.id
-        AND ((gpg.gruppe_id IN (" . db_implode($mygroups) . ") AND gpg.status_no<0)
+        AND ((gpg.gruppe_id IN (" . db_implode($mygroupsAsLeader) . ") AND gpg.status_no<0)
           OR (gpg.gruppe_id IN (" . db_implode($mysupergroups) . ") AND gpg.status_no=-1))
       ORDER BY status");
 

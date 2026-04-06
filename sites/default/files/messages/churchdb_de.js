@@ -73,6 +73,7 @@ lang["churchdb"] = {
     "save.signature": "Signatur speichern",
     "mitglied_yn": "Bedeutet Mitglied",
     "infreitextauswahl_yn": "In Suchen mitverwenden",
+    "anzeigen_in_meinegruppen_teilnehmer_yn": "Gruppen/Personen f\u00fcr Teilnehmer/MA sichtbar",
     "muss_leiter_enthalten_yn": "Leiter muss vorhanden sein",
     "in_neue_person_erstellen_yn": "In 'Neue Person anlegen' aufnehmen",
     "gruppentyp_id": "Gruppentyp",

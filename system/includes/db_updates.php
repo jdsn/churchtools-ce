@@ -1485,7 +1485,7 @@ function run_db_updates($db_version) {
 
     case '2.31':
       db_query("ALTER TABLE {cs_service} ADD notiz VARCHAR( 50 ) NOT NULL AFTER bezeichnung");
-      db_query("ALTER TABLE {cs_service} CHANGE bezeichnung  bezeichnung VARCHAR( 50 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL");
+      db_query("ALTER TABLE {cs_service} CHANGE bezeichnung  bezeichnung VARCHAR( 50 ) NOT NULL");
       db_query("ALTER TABLE {cc_cal} ADD domain_type VARCHAR( 30 ) NULL AFTER id");
       db_query("ALTER TABLE {cc_cal} ADD domain_id INT( 11 ) NULL AFTER domain_type");
       db_query("insert into {cc_config} values ('churchservice_reminderhours', '24')");
@@ -1508,7 +1508,7 @@ function run_db_updates($db_version) {
         set e.cc_cal_id=cal.id");
 
       db_query("ALTER TABLE {cs_event} CHANGE category_id old_category_id INT( 11 ) NOT NULL DEFAULT  '0'");
-      db_query("ALTER TABLE {cs_event} CHANGE bezeichnung old_bezeichnung VARCHAR( 255 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL");
+      db_query("ALTER TABLE {cs_event} CHANGE bezeichnung old_bezeichnung VARCHAR( 255 ) NOT NULL");
       db_query("ALTER TABLE {cs_event} CHANGE datum startdate DATETIME NOT NULL ");
 
       // CALENDAR
@@ -1573,8 +1573,8 @@ function run_db_updates($db_version) {
       reading_count int(11) NOT NULL DEFAULT '0',
       PRIMARY KEY (id)
     ) ENGINE=InnoDB  DEFAULT CHARSET=utf8 AUTO_INCREMENT=0 ");
-      db_query("ALTER TABLE {cdb_gruppe} CHANGE bezeichnung bezeichnung VARCHAR( 100 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL");
-      db_query("ALTER TABLE {cdb_log} CHANGE txt txt VARCHAR( 2048 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL");
+      db_query("ALTER TABLE {cdb_gruppe} CHANGE bezeichnung bezeichnung VARCHAR( 100 ) NOT NULL");
+      db_query("ALTER TABLE {cdb_log} CHANGE txt txt VARCHAR( 2048 ) NOT NULL");
 
       // public user may see the calendar function and church service calendars
       db_query("INSERT INTO {cc_domain_auth} (
@@ -1812,7 +1812,7 @@ function run_db_updates($db_version) {
       set_version("2.48");
 
     case "2.48":
-      db_query("ALTER TABLE {cs_event_fact} CHANGE value value VARCHAR( 11 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL");
+      db_query("ALTER TABLE {cs_event_fact} CHANGE value value VARCHAR( 11 ) NOT NULL");
       db_query("ALTER TABLE {cs_song_arrangement} CHANGE  note  note text");
       // Set permission to all resource_ids
       db_query("UPDATE {cc_domain_auth} SET daten_id=-1 WHERE auth_id=202");
@@ -2034,42 +2034,42 @@ function run_db_updates($db_version) {
       (1, 'Ja', 1)
       ");	
 
-    db_query("ALTER TABLE {cdb_gruppe} CHANGE notiz notiz VARCHAR( 16250 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL");
-    db_query("ALTER TABLE {cdb_gruppe} CHANGE zielgruppe zielgruppe VARCHAR( 100 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL");
+    db_query("ALTER TABLE {cdb_gruppe} CHANGE notiz notiz VARCHAR( 16250 ) NOT NULL");
+    db_query("ALTER TABLE {cdb_gruppe} CHANGE zielgruppe zielgruppe VARCHAR( 100 ) NOT NULL");
  
     
-    db_query("ALTER TABLE {cdb_person} ADD COLUMN IF NOT EXISTS sortiername varchar( 50 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER spitzname");
-    db_query("ALTER TABLE {cdb_person} ADD COLUMN IF NOT EXISTS firma VARCHAR( 255 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER titel");
-    db_query("ALTER TABLE {cdb_person} ADD COLUMN IF NOT EXISTS position VARCHAR( 255 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER firma");	
+    db_query("ALTER TABLE {cdb_person} ADD COLUMN IF NOT EXISTS sortiername varchar( 50 ) NOT NULL AFTER spitzname");
+    db_query("ALTER TABLE {cdb_person} ADD COLUMN IF NOT EXISTS firma VARCHAR( 255 ) NOT NULL AFTER titel");
+    db_query("ALTER TABLE {cdb_person} ADD COLUMN IF NOT EXISTS position VARCHAR( 255 ) NOT NULL AFTER firma");	
     db_query("ALTER TABLE {cdb_person} ADD COLUMN IF NOT EXISTS pers_ext_db_id int( 11 ) NOT NULL COMMENT 'externe_DB_Anbindung' AFTER aenderunguser");
       
-    db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE beruf beruf VARCHAR(100) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL");   
+    db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE beruf beruf VARCHAR(100) NOT NULL");   
 
     db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS gestorbendatum date DEFAULT NULL AFTER geburtsort");
     db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS trauungsdatum date DEFAULT NULL AFTER hochzeitsdatum");
-    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS trauungdurch varchar( 50 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER trauungsdatum");
-    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS trauungtext varchar( 50 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER trauungdurch");
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS trauungdurch varchar( 50 ) NOT NULL AFTER trauungsdatum");
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS trauungtext varchar( 50 ) NOT NULL AFTER trauungdurch");
     db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS trauungvorort_yn int( 1 ) DEFAULT NULL AFTER trauungtext");
     db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS doppelmitglied_yn tinyint( 1 ) DEFAULT NULL AFTER zugehoerig");
     
     db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS zugangdurch_id int( 11 ) DEFAULT NULL AFTER eintrittsdatum");
-    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS ueberwiesenvon varchar( 30 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER zugangdurch_id");
-    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS zugangsvers varchar( 50 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER ueberwiesenvon");
-    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS zugangsbemerkung VARCHAR( 255 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER zugangsvers");
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS ueberwiesenvon varchar( 30 ) NOT NULL AFTER zugangdurch_id");
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS zugangsvers varchar( 50 ) NOT NULL AFTER ueberwiesenvon");
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS zugangsbemerkung VARCHAR( 255 ) NOT NULL AFTER zugangsvers");
     
     db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS austrittsgrund_id int( 11 ) DEFAULT NULL AFTER austrittsdatum");
-    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS ueberwiesennach varchar( 30 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER austrittsgrund_id");
-    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS abgangsbemerkung VARCHAR( 255 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER ueberwiesennach");
-    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS gtpersbibelwort varchar( 50 ) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL AFTER getauftdurch");
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS ueberwiesennach varchar( 30 ) NOT NULL AFTER austrittsgrund_id");
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS abgangsbemerkung VARCHAR( 255 ) NOT NULL AFTER ueberwiesennach");
+    db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS gtpersbibelwort varchar( 50 ) NOT NULL AFTER getauftdurch");
     db_query("ALTER TABLE {cdb_gemeindeperson} ADD COLUMN IF NOT EXISTS kindertaufe_yn tinyint( 1 ) DEFAULT NULL AFTER gtpersbibelwort");
   
-    db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE imageurl imageurl VARCHAR( 250 ) CHARACTER SET utf8 COLLATE utf8_general_ci DEFAULT NULL");
+    db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE imageurl imageurl VARCHAR( 250 ) DEFAULT NULL");
 
     // Das Feld aenderunguser ist mit Zeichen (20 Zeichen) eingestellt. Da das Feld bei Änderungen vom Feld cmsuserid (50) übertragen wird, müssen diese gleiche länge haben!
-    db_query("ALTER TABLE {cdb_person} CHANGE aenderunguser aenderunguser VARCHAR( 50 ) CHARACTER SET utf8 COLLATE utf8_general_ci NULL DEFAULT NULL");
-    db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE aenderunguser aenderunguser VARCHAR( 50 ) CHARACTER SET utf8 COLLATE utf8_general_ci NULL DEFAULT NULL");
-    db_query("ALTER TABLE {cdb_gemeindeperson_gruppe} CHANGE aenderunguser aenderunguser VARCHAR( 50 ) CHARACTER SET utf8 COLLATE utf8_general_ci NULL DEFAULT NULL");
-    db_query("ALTER TABLE {cdb_gemeindeperson_gruppe_archive} CHANGE aenderunguser aenderunguser VARCHAR( 50 ) CHARACTER SET utf8 COLLATE utf8_general_ci NULL DEFAULT NULL");	
+    db_query("ALTER TABLE {cdb_person} CHANGE aenderunguser aenderunguser VARCHAR( 50 ) NULL DEFAULT NULL");
+    db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE aenderunguser aenderunguser VARCHAR( 50 ) NULL DEFAULT NULL");
+    db_query("ALTER TABLE {cdb_gemeindeperson_gruppe} CHANGE aenderunguser aenderunguser VARCHAR( 50 ) NULL DEFAULT NULL");
+    db_query("ALTER TABLE {cdb_gemeindeperson_gruppe_archive} CHANGE aenderunguser aenderunguser VARCHAR( 50 ) NULL DEFAULT NULL");	
 
     //Datumswerte von datetime auf date umstellen!
     db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE geburtsdatum geburtsdatum DATE DEFAULT NULL");
@@ -2380,7 +2380,18 @@ function run_db_updates($db_version) {
 
     set_version("2.604");
 
-  
+  case '2.604':
+    // Das Feld aenderunguser ist mit Zeichen (20/50 Zeichen) eingestellt. 
+    // Da das Feld bei Änderungen vom Feld cmsuserid (50) übertragen wird, müssen diese gleiche länge haben! Diese Feld muss auf 70 erhöht werden.
+    db_query("ALTER TABLE {cdb_person} CHANGE cmsuserid cmsuserid VARCHAR( 70 ) NULL DEFAULT NULL");
+    db_query("ALTER TABLE {cdb_person} CHANGE aenderunguser aenderunguser VARCHAR( 70 ) NULL DEFAULT NULL");
+    db_query("ALTER TABLE {cdb_gemeindeperson} CHANGE aenderunguser aenderunguser VARCHAR( 70 ) NULL DEFAULT NULL");
+    db_query("ALTER TABLE {cdb_gemeindeperson_gruppe} CHANGE aenderunguser aenderunguser VARCHAR( 70 ) NULL DEFAULT NULL");
+    db_query("ALTER TABLE {cdb_gemeindeperson_gruppe_archive} CHANGE aenderunguser aenderunguser VARCHAR( 70 ) NULL DEFAULT NULL");	
+    db_query("ALTER TABLE {cdb_gruppe} CHANGE aenderunguser aenderunguser VARCHAR( 70 ) NULL DEFAULT NULL");	
+    db_query("ALTER TABLE {cdb_tag} CHANGE aenderunguser aenderunguser VARCHAR( 70 ) NULL DEFAULT NULL");	
+
+    set_version("2.605");
 
     //ToDo: Eventuell die cc_wikicategory WHERE id = 0 lösche, da diese nicht mehr gebraucht wird
 

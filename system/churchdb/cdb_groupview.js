@@ -836,7 +836,7 @@ GroupView.prototype.isPersonInGroup = function (p_id, g_id) {
   var res = false;
   if ((p_id!=null) && (allPersons[p_id]!=null) && (allPersons[p_id].gruppe!=null)) {
     each(allPersons[p_id].gruppe, function (k,a) {
-      if ((a.id==g_id) && (a.leiter<99) && (a.leiter>0)) //240227-JT: alle beantragten und gelöschten sind nicht teil der Gruppe.
+      if ((a.id==g_id) && (a.leiter<99) && (a.leiter>=0)) //240227-JT: alle beantragten und gelöschten sind nicht teil der Gruppe.
         res=true;
     });
   }

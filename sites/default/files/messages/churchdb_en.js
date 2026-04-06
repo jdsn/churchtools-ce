@@ -72,6 +72,7 @@ lang["churchdb"] = {
     "save.signature": "Save signature",
     "mitglied_yn": "Is member",
     "infreitextauswahl_yn": "Is searchable",
+    "anzeigen_in_meinegruppen_teilnehmer_yn": "Groups/individuals visible to participants/staff",
     "muss_leiter_enthalten_yn": "There must be a leader",
     "in_neue_person_erstellen_yn": "Add to 'Add new person'",
     "gruppentyp_id": "Group type",

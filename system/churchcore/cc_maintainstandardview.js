@@ -170,8 +170,13 @@ MaintainStandardView.prototype.renderEntryDetail = function(pos_id, data_id) {
         }
         else {
           row.push('<a href="#" id="edit_'+a.id+'">');
-          if (typeof a[i] !== "string" ) a[i] = a[i].toString(); //250206-JT: Trim konnte Num nicht finden.
-          row.push((a[i]!=null?a[i].trim(80):"<i>null</i>"));
+          //if (typeof a[i] !== "string" ) a[i] = a[i].toString(); //250206-JT: Trim konnte Num nicht finden.
+          //row.push((a[i]!=null?a[i].trim(80):"<i>null</i>"));
+          if (a[i] != null) {
+              row.push(String(a[i]).trim().substring(0, 80)); //260406-JT: Null wurde nicht sauber erkannt
+          } else {
+              row.push("<i>null</i>");
+          }
           row.push('</a>');
         }
 

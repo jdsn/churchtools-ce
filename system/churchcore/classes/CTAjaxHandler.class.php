@@ -162,11 +162,12 @@ class CTAjaxHandler {
       catch (\Throwable $e) {
           // Alles andere sauber loggen und generische Fehlermeldung liefern
           error_log('[call] '.$e->getMessage()."\n".$e->getTraceAsString());
-          return jsend()->error([
-              'message' => 'Unerwarteter Serverfehler',
-              'type'    => get_class($e),
-              'code'    => (int)$e->getCode(),
-          ]);
+    		  return jsend()->error($e);
+         // return jsend()->error(
+         //     "Unerwarteter Serverfehler",[
+         //     'type'    => get_class($e),
+         //     'code'    => (int)$e->getCode(),
+         //]);
       }
   }
 }

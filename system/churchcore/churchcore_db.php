@@ -2968,9 +2968,8 @@ function churchcore_saveMasterData($id, $table) {
     if (user_access("view", "churchdb")) {
       $user = $_SESSION["user"];
       include_once (CHURCHDB . '/churchdb_db.php');
-      $groups = churchdb_getMyGroups($user->id, true, true);
+      $groups = churchdb_getMyGroups($user->id, true);
       $allPersonIds = churchdb_getAllPeopleIdsFromGroups($groups);
-
       if (count($groups) > 0 && count($allPersonIds) > 0) {
         $sql = "SELECT p.id p_id, p.name, p.vorname, DATE_FORMAT(a.startdate, '%d.%m.') AS startdate_short,
                   DATE_FORMAT(a.startdate, '%d.%m.%Y') AS startdate, DATE_FORMAT(a.enddate, '%d.%m.%Y') AS enddate,

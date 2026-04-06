@@ -457,7 +457,7 @@ function churchservice_getAbsents($year = null) {
   if (user_access("view", "churchdb")) {
     $user = $_SESSION["user"];
     include_once (CHURCHDB . '/churchdb_db.php');
-    $groups = churchdb_getMyGroups($user->id, true, true);
+    $groups = churchdb_getMyGroups($user->id, true); //260403-JT: Damit auch nicht nur die "Leader" die Absents sehen können. (außer "gelöscht/beantragt"-Status )
     $allPersonIds = churchdb_getAllPeopleIdsFromGroups($groups);
 
     if (count($groups) > 0 && count($allPersonIds) > 0) {

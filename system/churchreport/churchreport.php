@@ -24,8 +24,8 @@ function churchreport_main() {
   drupal_add_js(CHURCHCORE . '/cc_standardview.js');
   drupal_add_js(CHURCHCORE . '/cc_maintainstandardview.js');
 
-  drupal_add_js(ASSETS . '/pivottable/pivot.js');
   drupal_add_css(ASSETS . '/pivottable/pivot.css');
+  drupal_add_js(ASSETS . '/pivottable/pivot.js');
 
   drupal_add_js(CHURCHREPORT . '/report_maintainview.js');
   drupal_add_js(CHURCHREPORT . '/churchreport.js');

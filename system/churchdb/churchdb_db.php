@@ -220,7 +220,7 @@ function churchdb_getMyGroups($userPid, $onlyIds = false, $onlyIfUserIsLeader = 
           FROM {cdb_gruppe} g, {cdb_gemeindeperson_gruppe} gpg, {cdb_gemeindeperson} gp, {cdb_gruppentyp} gt
           WHERE gp.person_id=$userPid AND gpg.gemeindeperson_id=gp.id AND gpg.gruppe_id=g.id AND g.gruppentyp_id=gt.id");
     foreach ($res as $g) {
-      // if user is leader or no leadership needed //251027-JT: 4 is employees
+      // if user is leader or no leadership needed //251027-JT: 4 is employees --> Wieder herausgenommen, da hiermit auch churchservice_getAbsents gesteuert ist.
       if ((!$onlyIfUserIsLeader) || ($g->status_no == 1) || ($g->status_no == 2) || ($g->status_no == 3)) {
       //if ((!$onlyIfUserIsLeader) || ($g->status_no > 0)) {
         // if view members allowed and group not marked for deleting
@@ -234,7 +234,7 @@ function churchdb_getMyGroups($userPid, $onlyIds = false, $onlyIfUserIsLeader = 
             //|| ((isset($user->auth["churchdb"])) && (isset($user->auth["churchdb"]["view alldetails"]))))
             )
             // if group is hidden or user is leader
-          if ($g->versteckt_yn == 0 || ($g->status_no > 0 && $g->status_no < 4)) {
+        if ($g->versteckt_yn == 0 || ($g->status_no > 0 && $g->status_no < 4)) {
           if ($onlyIds) $arrs[$g->id] = $g->id;
           else $arrs[$g->id] = $g;
         }
@@ -286,6 +286,7 @@ function churchdb_getMyGroups($userPid, $onlyIds = false, $onlyIfUserIsLeader = 
       }
     }
   }
+  //echo "<script>console.log('groups_arrs',".json_encode($arrs).");</script>";
   return $arrs;
 }
 
@@ -470,7 +471,7 @@ function churchdb_getPersonDetails($id, $withComments = true) {
     }
     // user is in group with person?
     if (!$allowed) {
-      $myGroups = churchdb_getMyGroups($user->id, true, false);
+      $myGroups = churchdb_getMyGroups($user->id, true);
       if (count($myGroups) > 0) {
         $res = db_query("
           SELECT COUNT(*) c
@@ -575,7 +576,6 @@ function churchdb_getPersonDetails($id, $withComments = true) {
  */
 function churchdb_isPersonSuperLeaderOfPerson($superleader_id, $person_id) {
   $myGroups = churchdb_getMyGroups($superleader_id, true, false, true);
-
   return (!count($myGroups)) ? false : churchdb_isPersonInGroups($person_id, $myGroups);
 }
 
@@ -588,7 +588,6 @@ function churchdb_isPersonSuperLeaderOfPerson($superleader_id, $person_id) {
  */
 function churchdb_isPersonLeaderOfPerson($leader_id, $person_id) {
   $myGroups = churchdb_getMyGroups($leader_id, true, true);
-
   return (!count($myGroups)) ? false : churchdb_isPersonInGroups($person_id, $myGroups);
 }
 

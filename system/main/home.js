@@ -122,7 +122,7 @@ function addServiceRequestCallback() {
 }
 
 function renderForum(selected, hint) {
-  if (masterData.mygroups==null || masterData.mygroups.length==0) {
+  if (masterData.mygroups===null || masterData.mygroups.length===0) {
     $("#cc_forum").parents("li").remove();
   }
   else {
