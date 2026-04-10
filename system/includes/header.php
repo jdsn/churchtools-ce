@@ -17,8 +17,9 @@
 <?php endif; ?>
 
   <link href="<?= ASSETS ?>/alert-plugin/jquery.alert.css" rel="stylesheet"> <!221218_JT>
-  <link href="<?= BOOTSTRAP ?>/css/bootstrap-responsive.min.css" rel="stylesheet">
-  
+  <link href="<?= BOOTSTRAP ?>/css/bootstrap-responsive.css" rel="stylesheet">
+  <!--<link href="<?= BOOTSTRAP ?>/css/bootstrap-responsive.min.css" rel="stylesheet">-->
+
   <script src="<?= ASSETS ?>/js/jquery-2.1.1.min.js"></script>
   <script src="<?= ASSETS ?>/js/jquery-migrate-1.2.1.min.js"></script>
   <!--script src="<?= ASSETS ?>/js/jquery-3.7.1.min.js"></script> <!260109_JT:Damit müssten alles Assets neu gemacht werden, auch Fullcalender>

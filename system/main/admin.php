@@ -19,6 +19,9 @@ function admin_main() {
   $form->addField('site_logo', '', 'FILEUPLOAD', t('site.logo'))
     ->setValue(getConf('site_logo'));
 
+  $form->addField('site_organisation', '', 'INPUT_REQUIRED', t('site.organisation'))
+    ->setValue($config['site_organisation']);
+
   $form->addField('welcome', '', 'INPUT_REQUIRED', t('welcome.message'))
     ->setValue($config['welcome']);
 

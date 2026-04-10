@@ -4039,7 +4039,7 @@ lang["churchcore"] = {
 	"start.time.of.meeting": "Start-time",
 	"end.time.of.meeting": "End-time",
     "import.ical.source": "Import iCal source",
-    "delete.from.date": "Termine löschen ab Datum",
+    "delete.from.date": "Delete appointments from a specific date",
 	"existing.users.will.be.searched.by": "If the first name, last name, and email address are known to the system, participation is automatically requested. Otherwise, the manager is informed by email and a new person must be created.",
     "registration.for.group": "Registration for the group",
 	"membership.request": "application for participation",
@@ -4048,4 +4048,6 @@ lang["churchcore"] = {
 	"time.of.the.meeting": "Time of the meeting",
 	"available.spots": "available spots",
 	"information.about.the.closed.group": "Information about the closed group",
+    "for.personal.use.only": "For personal use only!",
+    "destroy.the.old.list": "Please destroy the old list carefully – Do not put it in the paper recycling or the bin!"
 };

@@ -253,7 +253,7 @@ function home__memberlist() {
  *
  * @return string
  */
-function home__memberlist_printview() {
+/*function home__memberlist_printview() {
   global $base_url, $files_dir, $config;
   // $content='<html><head><meta http-equiv="Content-Type" content="application/pdf; charset=utf-8" />';
   // drupal_add_css(BOOTSTRAP.'/css/bootstrap.min.css');
@@ -322,6 +322,112 @@ function home__memberlist_printview() {
     $pdf->Ln(12);
   }
   $pdf->Output(t("list.of.members") . '.pdf', 'I');
+}
+*/
+
+// 260410-JT: Neu aufgesetzt
+/**
+ * Converts UTF-8 text safely for FPDF (ISO-8859-1).
+ */
+function pdfText(string $text): string {
+    return iconv('UTF-8', 'ISO-8859-1//TRANSLIT', $text);
+}
+
+/**
+ * get member list as pdf
+ * see also PDF.class in churcore/classes
+ *
+ * @return string
+ */
+function home__memberlist_printview(): string {
+    global $files_dir;
+
+    if (!user_access('view memberliste', 'churchdb')) {
+        addErrorMessage(t('no.permission.for', t('list.of.members')));
+        return '';
+    }
+
+    require_once ASSETS . '/fpdf186/fpdf.php';
+
+    $pdf = new PDF('P', 'mm', 'A4');
+    $pdf->AliasNbPages();
+    $pdf->AddPage();
+    $pdf->SetFont('Arial', '', 9);
+
+    $members = home_getMemberList();
+    $fields  = _home__memberlist_getSettingFields()->fields;
+
+    $pdf->SetLineWidth(0.4);
+    $pdf->SetDrawColor(200, 200, 200);
+
+    foreach ($members as $p) {
+
+        // Separator line
+        $pdf->Line(8, $pdf->GetY() - 1, 204, $pdf->GetY() - 1);
+        $pdf->Cell(10, 10);
+
+        // Image
+        $image = $p->imageurl && file_exists("$files_dir/fotos/$p->imageurl")
+            ? $p->imageurl
+            : 'nobody.gif';
+
+        $pdf->Image(
+            "$files_dir/fotos/$image",
+            $pdf->GetX() - 10,
+            $pdf->GetY() + 1,
+            9
+        );
+
+        $pdf->Cell(2);
+
+        // Main row
+        $pdf->Cell(13, 9, pdfText($p->anrede), 0, 0);
+        $pdf->Cell(48, 9, pdfText("$p->name, $p->vorname"), 0, 0);
+        $pdf->Cell(45, 9, pdfText($p->strasse), 0, 0);
+
+        // Birthday
+        $birthday = '';
+        if ($p->geburtsdatum !== null && $fields['memberlist_birthday_full']->getValue()) {
+            if ($p->year < 7000) {
+                $birthday = "{$p->day}.{$p->month}.{$p->year}";
+            } else {
+                $birthday = (string) ($p->year - 7000);
+            }
+        }
+
+        $pdf->Cell(20, 9, pdfText($birthday), 0, 0);
+
+        // Phone
+        $phone = '';
+        if ($fields['memberlist_telefonprivat']->getValue() && $p->telefonprivat) {
+            $phone = $p->telefonprivat;
+        } elseif ($fields['memberlist_telefongeschaeftlich']->getValue() && $p->telefongeschaeftlich) {
+            $phone = $p->telefongeschaeftlich;
+        } elseif ($fields['memberlist_telefongeschaeftlich']->getValue() && $p->fax) {
+            $phone = "{$p->fax} (Fax)";
+        }
+        $pdf->Cell(30, 9, pdfText($phone), 0, 0);
+
+        if ($fields['memberlist_telefonhandy']->getValue() && $p->telefonhandy) {
+            $pdf->Cell(30, 9, pdfText($p->telefonhandy));
+        }
+
+        // Second line
+        $pdf->Ln(5);
+        $pdf->Cell(73);
+        $pdf->Cell(48, 10, pdfText("{$p->plz} {$p->ort}"), 0, 0);
+
+        if ($fields['memberlist_email']->getValue() && $p->email) {
+            $pdf->SetFont('Arial', '', 8);
+            $pdf->Cell(30, 9, $p->email);
+            $pdf->SetFont('Arial', '', 9);
+        }
+
+        $pdf->Ln(12);
+    }
+
+    $pdf->Output(pdfText(t('list.of.members')) . '.pdf', 'I');
+    return '';
 }
 
 /**

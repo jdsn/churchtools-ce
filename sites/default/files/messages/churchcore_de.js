@@ -4001,4 +4001,6 @@ lang["churchcore"] = {
 	"time.of.the.meeting": "Zeit des Treffens",
 	"available.spots": "Offene Pl\u00e4tze",
 	"information.about.the.closed.group": "Infos zur geschlossenen Gruppe",
+    "for.personal.use.only": "Nur zum persönlichen Gebrauch!",
+    "destroy.the.old.list": "Alte Liste bitte sorgfältig vernichten – nicht zum Altpapier oder Müll!"
 };

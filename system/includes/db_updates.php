@@ -2393,6 +2393,12 @@ function run_db_updates($db_version) {
 
     set_version("2.605");
 
+  case '2.605':
+    $res=db_query("select count(*) c from {cc_config} where name='site_organisation'")->fetch();
+      if ($res->c===0) db_query("insert into {cc_config} values ('site_organisation', 'Organisationsname')");
+
+    set_version("2.606");
+
     //ToDo: Eventuell die cc_wikicategory WHERE id = 0 lösche, da diese nicht mehr gebraucht wird
 
   } //end switch

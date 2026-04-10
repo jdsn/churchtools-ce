@@ -589,5 +589,8 @@
   <entry key="button.churchstructure.name">Home - Button-Name für z.B. Gemeindestruktur (wenn nicht angegeben, erscheint der Button auch nicht).</entry>
   <entry key="button.churchstructure.link">Hyperlink für den Button</entry>
   <entry key="scroll.time.in.calendar">Uhrzeit für den Scroll-Beginn im Kalender - Format 09:00:00</entry>
-  
+  <entry key="site.organisation">Organisationsname</entry>
+  <entry key="as.of">vom</entry>
+  <entry key="for.personal.use.only">Nur zum persönlichen Gebrauch!</entry>
+  <entry key="destroy.the.old.list">Alte Liste bitte sorgfältig vernichten – nicht zum Altpapier oder Müll!</entry> 
 </properties>
