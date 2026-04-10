@@ -104,7 +104,8 @@ function getMimeTypes() {
 /**
  * Return a CT file for download
  */
-function churchcore__filedownload() {
+// 260407-JT: Alte Version, da Dateien ohne Punkt nicht gelesen werden und Fehleranfällig sind. Siehe neue unten.
+/*function churchcore__filedownload_alt() {
   global $files_dir;
   include_once (CHURCHCORE . "/churchcore_db.php");
   $mime_types = getMimeTypes();
@@ -142,6 +143,77 @@ function churchcore__filedownload() {
     //close file handle
     fclose($handle);
   }
+}
+*/
+
+// 260407-JT: Neue Version.
+function churchcore__filedownload() {
+  global $files_dir;
+  include_once(CHURCHCORE . "/churchcore_db.php");
+  $mime_types = getMimeTypes();
+  // Datei aus DB laden
+  $file = db_query(
+    "SELECT * FROM {cc_file} f
+     WHERE f.id = :id AND filename = :filename",
+    [
+      ':id' => getVar('id'),
+      ':filename' => getVar('filename'),
+    ]
+  )->fetchObject();
+  if (!$file) {
+    drupal_not_found();
+    return;
+  }
+  // Pfad bestimmen
+  if (preg_match('/^[0-9a-f]{64}$/i', $file->filename)) {
+    $filepath = "$files_dir/blobs/{$file->filename}";
+  } else {
+    $filepath = "$files_dir/files/{$file->domain_type}/{$file->domain_id}/{$file->filename}";
+  }
+  if (!is_readable($filepath)) {
+    drupal_not_found();
+    return;
+  }
+  // Datei öffnen
+  $handle = fopen($filepath, 'rb');
+  if ($handle === false) {
+    drupal_not_found();
+    return;
+  }
+  /* ---------------------------------------------------------
+   * MIME-Type sicher bestimmen
+   * --------------------------------------------------------- */
+  $ext = strtolower(pathinfo($file->bezeichnung, PATHINFO_EXTENSION));
+  if (!empty($ext) && isset($mime_types[$ext])) {
+    $content_type = $mime_types[$ext];
+  } else {
+    $content_type = 'application/octet-stream';
+  }
+  /* ---------------------------------------------------------
+   * HTTP-Header setzen (Drupal 9 / PHP 8 safe)
+   * --------------------------------------------------------- */
+  drupal_add_http_header('Content-Type', $content_type);
+
+  // RFC 5987: UTF-8 sichere Dateinamen
+  $safe_filename = rawurlencode($file->bezeichnung);
+  if (getVar('type') === 'download') {
+    drupal_add_http_header('Content-Disposition', "attachment; filename*=UTF-8''{$safe_filename}");
+  } else {
+    drupal_add_http_header('Content-Disposition', "inline; filename*=UTF-8''{$safe_filename}");
+  }
+  drupal_add_http_header('Content-Length', (string) filesize($filepath));
+  drupal_add_http_header('Cache-Control', 'private', true);
+  /* ---------------------------------------------------------
+   * Output Buffer sauber beenden (PHP 8 sicher)
+   * --------------------------------------------------------- */
+  while (ob_get_level() > 0) {
+    ob_end_clean();
+  }
+  // Datei ausgeben
+  fpassthru($handle);
+  fclose($handle);
+  // Drupal-Ausführung sauber beenden
+  drupal_exit();
 }
 
 /**

@@ -922,13 +922,25 @@ function _addGroupRelationDataForExport($export, $template = null) {
         $groups = churchdb_getGroupsForPersonId($eKey, $id);
         $grp_txt = array ();
         foreach ($groups as $group) {
-          $txt = $group->bezeichnung;
-          if ($group->status_no != 0 && isset($groupTnStatus[$group->status_no])) {
+          if ($group===null) {
+            continue;
+          }
+          $txt = isset($group->bezeichnung) ? $group->bezeichnung : '';
+          if(          
+            isset($group->status_no) &&
+            $group->status_no != 0 &&
+            isset($groupTnStatus[$group->status_no]) &&
+            $groupTnStatus[$group->status_no] !== null &&
+            isset($groupTnStatus[$group->status_no]->bezeichnung)
+          ) {
             $txt .= " (" . $groupTnStatus[$group->status_no]->bezeichnung . ")";
           }
           $grp_txt[] = $txt;
         }
-        $export[$eKey][$groupTypes[$id]->bezeichnung] = implode("::", $grp_txt);
+        $groupTypeName = isset($groupTypes[$id]) && isset($groupTypes[$id]->bezeichnung)
+          ? $groupTypes[$id]->bezeichnung
+          : "Gruppentyp_" . $id;
+        $export[$eKey][$groupTypeName] = implode("::", $grp_txt);
       }
     }
   }

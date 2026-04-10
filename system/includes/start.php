@@ -38,11 +38,30 @@ $ajax = false; // to find out if its an ajax call
  *
  * I think heavy core errors shouldnt be shown on the page and all others should be catched by an exception handler.
  */
-function handleShutdown() {
+/*
+function handleShutdown_alt() {
   $error = error_get_last();
   if (isset($error) && $error['type'] !== E_DEPRECATED) {
     header('X-CT-Error: ' . $error['file'] . ' (line ' . $error['line'] . '): ' . preg_replace('/\\s+/', ' ', $error['message']));
   }
+}
+*/
+function handleShutdown() {
+    $error = error_get_last();
+
+    if (!isset($error) || $error['type'] === E_DEPRECATED) {
+        return;
+    }
+
+    $message = $error['file']
+        . ' (line ' . $error['line'] . '): '
+        . preg_replace('/\\s+/', ' ', $error['message']);
+
+    if (!headers_sent()) {
+        header('X-CT-Error: ' . $message);
+    } else {
+        error_log('Could not send X-CT-Error header, headers already sent. Error: ' . $message);
+    }
 }
 
 /**

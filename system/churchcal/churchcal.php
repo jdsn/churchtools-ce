@@ -578,7 +578,8 @@ function churchcal_deleteEvent($params, $source = null, $callCS = true) {
   // Inform creator when I am allowed and when it is not me!
   $doEvent = "deleted"; // new, deleted, updated
   if ($callCS) {
-    $OrgEventModID = array_key_exists(['modified_pid'], $originEvent) ? $originEvent["modified_pid"] : $user->id;
+    //$OrgEventModID = array_key_exists(['modified_pid'], $originEvent) ? $originEvent["modified_pid"] : $user->id;
+    $OrgEventModID = (is_array($originEvent) && array_key_exists('modified_pid', $originEvent)) ? $originEvent["modified_pid"] : $user->id;
     if (getVar("informCreator", "true")=="true" && $OrgEventModID!=$user->id) {
       $data = (array) churchcal_getEventChangeImpact(array ("newEvent" => $originEvent, "originEvent" => null, "pastEvent" => null));
       if (!empty($data["bookings"]) || !empty($data["cal"])) {

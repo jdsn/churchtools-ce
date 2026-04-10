@@ -471,8 +471,9 @@ function churchcal_getCCEventChanges($old, $new) {
 
 function churchcal_saveSplittedEvent($params) {
   global $user;
-
   $res = new stdClass();
+  $data = db_query("select * from {cc_calcategory} where id=:id", array(":id"=>$params["pastEvent"]["category_id"]))->fetch();
+  $category = $data?->bezeichnung ?? $params["pastEvent"]['category_id']; //260406-JT: 
   // if no splitDate given it is a new event without impact
   if (!isset($params["splitDate"])) throw new CTException("saveSplittedEvent: splitDate not given!");
   $splitDate = new DateTime($params["splitDate"]);
@@ -515,6 +516,8 @@ function churchcal_saveSplittedEvent($params) {
     $data = (array) churchcal_getEventChangeImpact(array ("newEvent" => $params["newEvent"], "originEvent" => $originEvent,
               "pastEvent" => $params["pastEvent"]));
     $data["caption"] = $params["newEvent"]["bezeichnung"];
+    $data["category"] = $category;  //211101-JT: um auch die Kalenderbezeichnung zu haben
+    $data["changer"] = $user->vorname . " " . $user->name ;  //211101-JT: um auch den Änderer zu haben  
     $data["startdate"]   = churchcore_stringToDateDe($params["newEvent"]["startdate"]);
     $p = db_query("SELECT name, vorname, IF(spitzname, spitzname, vorname) AS nickname
                     FROM {cdb_person}
@@ -524,7 +527,7 @@ function churchcal_saveSplittedEvent($params) {
     $data["p"] = $p;
 
     // get populated template and send email
-    $lang = getUserLanguage($params["modified_pid"]);
+    $lang = getUserLanguage($originEvent["modified_pid"]);
     $content = getTemplateContent('email/informCreator', 'churchcal', $data, null, $lang);
     churchcore_sendEMailToPersonIDs($originEvent["modified_pid"], "[" . getConf('site_name') . "] " . t2($lang, 'information.for.your.event'), $content, null, true);
   }
