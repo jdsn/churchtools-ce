@@ -118,7 +118,7 @@ function churchdb_main() {
   drupal_add_css(ASSETS . '/fileuploader/fileuploader.css');
   drupal_add_css(ASSETS . '/dynatree/ui.dynatree.css');
 
-  drupal_add_js(ASSETS . '/js/jquery.history.js');
+  //drupal_add_js(ASSETS . '/jquery-'.JQUERY_VERSION.'/jquery.history.js');
 
   drupal_add_js(ASSETS . '/fileuploader/fileuploader.js');
 
@@ -236,17 +236,19 @@ function externmapview_main() {
   global $user;
   drupal_add_css(ASSETS . '/fileuploader/fileuploader.css');
   drupal_add_js(CHURCHCORE . '/shortcut.js');
-  drupal_add_css(ASSETS . '/ui/jquery-ui-1.8.18.custom.css');
+  drupal_add_css(ASSETS . '/jquery-ui-'.UI_CUSTOM_VERSION.'/custom-theme/jquery-ui.custom.css'); // 260412-JT: zusätzlich Neu: Überschribt das die anderen CSS ?
+  drupal_add_css(ASSETS . '/jquery-ui-'.UI_CUSTOM_VERSION.'/jquery-ui-1.8.18.custom.css'); // JT-ToDo: Ist die neue Version nutzbar?
 
-  drupal_add_js(ASSETS . '/js/jquery.history.js');
-  drupal_add_js(ASSETS . '/ui/jquery.ui.core.min.js');
-  drupal_add_js(ASSETS . '/ui/jquery.ui.position.min.js');
-  drupal_add_js(ASSETS . '/ui/jquery.ui.widget.min.js');
-  drupal_add_js(ASSETS . '/ui/jquery.ui.autocomplete.min.js');
-  drupal_add_js(ASSETS . '/ui/jquery.ui.dialog.min.js');
-  drupal_add_js(ASSETS . '/ui/jquery.ui.mouse.min.js');
-  drupal_add_js(ASSETS . '/ui/jquery.ui.draggable.min.js');
-  drupal_add_js(ASSETS . '/ui/jquery.ui.resizable.min.js');
+  drupal_add_js(ASSETS . '/jquery-'.JQUERY_VERSION.'/jquery-'.JQUERY_VERSION.'.js'); //260412-JT: zusätzlich
+  //drupal_add_js(ASSETS . '/jquery-'.JQUERY_VERSION.'/jquery.history.js');
+  drupal_add_js(ASSETS . '/jquery-ui-'.UI_CUSTOM_VERSION.'/jquery.ui.core.min.js');
+  drupal_add_js(ASSETS . '/jquery-ui-'.UI_CUSTOM_VERSION.'/jquery.ui.position.min.js');
+  drupal_add_js(ASSETS . '/jquery-ui-'.UI_CUSTOM_VERSION.'/jquery.ui.widget.min.js');
+  drupal_add_js(ASSETS . '/jquery-ui-'.UI_CUSTOM_VERSION.'/jquery.ui.autocomplete.min.js');
+  drupal_add_js(ASSETS . '/jquery-ui-'.UI_CUSTOM_VERSION.'/jquery.ui.dialog.min.js');
+  drupal_add_js(ASSETS . '/jquery-ui-'.UI_CUSTOM_VERSION.'/jquery.ui.mouse.min.js');
+  drupal_add_js(ASSETS . '/jquery-ui-'.UI_CUSTOM_VERSION.'/jquery.ui.draggable.min.js');
+  drupal_add_js(ASSETS . '/jquery-ui-'.UI_CUSTOM_VERSION.'/jquery.ui.resizable.min.js');
 
   drupal_add_js(ASSETS . '/fileuploader/fileuploader.js');
 
@@ -1284,25 +1286,27 @@ function churchdb_cron() {
                   FROM {crp_person}")
                   ->fetch();
   // TODO: add $db->max != $db->now to sql query?
-  if ($db->max != $db->now) {
-    db_query("INSERT INTO {crp_person} (
-                SELECT CURDATE(), status_id, station_id,
-                  SUM(CASE WHEN DATEDIFF(erstkontakt,'" . $db->max . "')>=0 THEN 1 ELSE 0 END),
-                  COUNT(*)
-                FROM {cdb_person} p, {cdb_gemeindeperson} gp
-                WHERE p.id=gp.person_id group by status_id, station_id
-              )");
-    db_query("INSERT into {crp_group} (
-                SELECT curdate(), gruppe_id, status_id, station_id, s.id gruppenteilnehmerstatus_id,
-                    SUM(CASE WHEN DATEDIFF(gpg.letzteaenderung,'" . $db->max . "')>=0 THEN 1 ELSE 0 END),
+  if (!empty($db->max)) {
+    if ($db->max != $db->now) {
+      db_query("INSERT INTO {crp_person} (
+                  SELECT CURDATE(), status_id, station_id,
+                    SUM(CASE WHEN DATEDIFF(erstkontakt,'" . $db->max . "')>=0 THEN 1 ELSE 0 END),
                     COUNT(*)
-                FROM {cdb_gemeindeperson_gruppe} gpg, {cdb_gruppenteilnehmerstatus} s, {cdb_gemeindeperson} gp, {cdb_gruppe} g
-                WHERE gpg.gemeindeperson_id=gp.id AND gpg.status_no=s.intern_code
-                      AND gpg.gruppe_id=g.id AND (g.abschlussdatum IS NULL OR DATEDIFF(g.abschlussdatum, curdate())>-366)
-                GROUP BY gruppe_id, status_id, station_id, gruppenteilnehmerstatus_id, s.id
-               )");
+                  FROM {cdb_person} p, {cdb_gemeindeperson} gp
+                  WHERE p.id=gp.person_id group by status_id, station_id
+                )");
+      db_query("INSERT into {crp_group} (
+                  SELECT curdate(), gruppe_id, status_id, station_id, s.id gruppenteilnehmerstatus_id,
+                      SUM(CASE WHEN DATEDIFF(gpg.letzteaenderung,'" . $db->max . "')>=0 THEN 1 ELSE 0 END),
+                      COUNT(*)
+                  FROM {cdb_gemeindeperson_gruppe} gpg, {cdb_gruppenteilnehmerstatus} s, {cdb_gemeindeperson} gp, {cdb_gruppe} g
+                  WHERE gpg.gemeindeperson_id=gp.id AND gpg.status_no=s.intern_code
+                        AND gpg.gruppe_id=g.id AND (g.abschlussdatum IS NULL OR DATEDIFF(g.abschlussdatum, curdate())>-366)
+                  GROUP BY gruppe_id, status_id, station_id, gruppenteilnehmerstatus_id, s.id
+                )");
 
-    ct_log('ChurchDB Tagesstatistik wurde erstellt.', 2);
+      ct_log('ChurchDB Tagesstatistik wurde erstellt.', 2);
+    }
   }
 }
 

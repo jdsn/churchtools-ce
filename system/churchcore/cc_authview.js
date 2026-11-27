@@ -177,7 +177,7 @@ $.widget("ct.permissioner", {
     churchInterface.jsendWrite({func:"saveAuth", domain_type:t.options.domain_type, domain_id:t.options.domain_id, data:data}, function(ok, data) {
       if (!ok) {
         alert(_("error.occured")+": "+data);
-        elem.remove();
+        t.element.remove();
       }
       else {
         loadAuthViewMasterData(function() {
@@ -251,9 +251,6 @@ AuthView.prototype.renderEntryDetail= function(domain_id) {
       perm.permissioner("save");
     }
   });
-  elem.find("input.undo").click(function() {
-    t.renderList(domain_id);
-  });
 };
 
 AuthView.prototype.getListHeader = function() {
@@ -268,7 +265,7 @@ AuthView.prototype.addFurtherListCallbacks  = function() {
   });
   $("#searchEntry").keyup(function() {
     if ($(this).val()!="") {
-      $("#searchAuth").removeAttr("checked");
+      $("#searchAuth").prop("checked", false);
       delete t.filter["searchAuth"];
     }
   });
@@ -314,10 +311,10 @@ AuthView.prototype.renderListEntry = function(a) {
 
   var rows=new Array();
   rows.push('<td class="hoveractor"><a href="#" id="detail'+a.id+'">'+a.bezeichnung+'</a>');
-  if ((t.currentDomain=="person") && (churchcore_inArray(a.id,masterData.admins)))
+  if ((this.currentDomain=="person") && (churchcore_inArray(a.id,masterData.admins)))
     rows.push('&nbsp; <span class="label label-important">'+_("administrator")+'</span>');
   else {
-    if ((t.currentDomain=="person") && (a.id>0)) {
+    if ((this.currentDomain=="person") && (a.id>0)) {
       rows.push('&nbsp; <span class="hoverreactor" data-id="'+a.id+'" style="display:none">'+form_renderImage({src:"person_simulate.png", width:18, cssid:"simulate"})+"</span>");
     }
   }
@@ -407,8 +404,8 @@ AuthView.prototype.renderFilter = function() {
 AuthView.prototype.renderListMenu = function() {
   var t=this;
 
-  if ($("searchEntry").val()!=null)
-    searchEntry=$("searchEntry").val();
+  if ($("#searchEntry").val()!=null)
+    searchEntry=$("#searchEntry").val();
   else
     searchEntry=this.getFilter("searchEntry");
 

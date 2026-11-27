@@ -189,6 +189,8 @@ function getTemplateContent($template, $module, $data = false, $type = 'html', $
   $surname  = $user->vorname;
   $name     = $user->name;
   $sitename = getConf('site_name');
+  $siteorganisation = getConf('site_organisation');
+  $sitewebsite = getConf('site_website');
   $modulename = getConf($module . '_name', $module);
 
   if (count($data)) extract($data);

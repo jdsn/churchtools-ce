@@ -4048,5 +4048,6 @@ lang["churchcore"] = {
 	"available.spots": "plazas disponibles",
 	"information.about.the.closed.group": "Información sobre el grupo cerrado",
     "for.personal.use.only": "¡Solo para uso personal!",
-    "destroy.the.old.list": "Por favor, desecha la lista antigua con cuidado: ¡no la tires al contenedor de papel ni a la basura!"
+    "destroy.the.old.list": "Por favor, desecha la lista antigua con cuidado: ¡no la tires al contenedor de papel ni a la basura!",
+    "by": "by"
 };

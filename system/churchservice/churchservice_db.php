@@ -303,8 +303,12 @@ function churchservice_createEvent($params, $csevent) {
       if (empty($fields["admin"]))   $fields["admin"]   = $db->admin;
     }
   }
-  if (isset($csevent["eventTemplate"])) $fields["created_by_template_id"] = $csevent["eventTemplate"];
-
+  if (isset($csevent["eventTemplate"])) {
+      $fields["created_by_template_id"] = $csevent["eventTemplate"];
+  }
+  else if (isset($csevent["created_by_template_id"])) {
+      $fields["created_by_template_id"] = $csevent["created_by_template_id"];
+  }
   $event_id = db_insert("cs_event")
                 ->fields($fields)
                 ->execute();
@@ -462,7 +466,6 @@ function churchservice_getUserCurrentServices($user_id) {
 
   return $res;
 }
-
 
 /**
  * send email

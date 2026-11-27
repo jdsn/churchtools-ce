@@ -289,7 +289,7 @@ function _getEditEventFromForm(o) {
   var services = new Object();
   $("#in_edit input").each(function (i) {
     if ($(this).attr("id").indexOf("cb_")==0) {
-      if ($(this).attr("checked"))
+      if ($(this).prop("checked"))
         services[$(this).attr("id").substr(3,99)]=1;
       else if (($(this).val()>0))
         services[$(this).attr("id").substr(3,99)]=$(this).val();
@@ -394,7 +394,7 @@ ListView.prototype.saveEditEvent = function (elem, event) {
       };
       check.func = "getEventChangeImpact";
       churchInterface.jsendWrite(check, function (ok, data) {
-        if (!ok) alert(data);
+        if (!ok) $.alert(data, _("title.alert"));
         else {
           if (allEvents[csevent.id].isSeries()) {
             data.hint = "<b>"+_("confirm.remove.event.from.series")+"</b><br/>" + _("to.change.all.events.use.x", masterData.churchcal_name);
@@ -414,7 +414,7 @@ ListView.prototype.saveEditEvent = function (elem, event) {
               obj.func = "updateEvent";
             }
             churchInterface.jsendWrite(obj, function (ok, data) {
-              if (!ok) alert(data);
+              if (!ok) $.alert(data, _("title.alert"));
               cs_loadEventData(null, function () {
                 this_object.renderList();
               });
@@ -429,7 +429,7 @@ ListView.prototype.saveEditEvent = function (elem, event) {
       saveobj.text=csevent.special;
       saveobj.event_id=csevent.id;
       churchInterface.jsendWrite(saveobj, function(ok, data) {
-        if (!ok) alert(data);
+        if (!ok) $.alert(data, _("title.alert"));
         cs_loadEventData(null, function () {
           this_object.renderList();
         });
@@ -438,12 +438,17 @@ ListView.prototype.saveEditEvent = function (elem, event) {
   }
   else {
     obj.func="createEvent";
-    obj.intern_yn=1;
+    obj.intern_yn=0;
     obj.notizen=_("event.created.from.churchservice");
     obj.link="";
     obj.ort="";
+    if (csevent != null &&
+        masterData.settings.aktuelleEventvorlage != null &&
+        masterData.settings.aktuelleEventvorlage > 0) {
+        csevent.created_by_template_id = masterData.settings.aktuelleEventvorlage;
+    }
     churchInterface.jsendWrite(obj, function(ok, data) {
-      if (!ok) alert(data);
+      if (!ok) $.alert(data, _("title.alert"));
       cs_loadEventData(null, function(){
         this_object.currentDate = obj.startdate.withoutTime();
         this_object.renderList();
@@ -616,10 +621,10 @@ ListView.prototype.renderEditEvent = function(event) {
 
   if (event.valid_yn==null || event.valid_yn==1) {
     elem.dialog("addbutton", _("save"), function() {
-      if ($("#Inputcategory").val()<0) alert(_("calendar.select")+"!");
-      else if ($("#InputBezeichnung").val()=="") alert(_("please.enter.caption"));
+      if ($("#Inputcategory").val()<0) $.alert(_("calendar.select")+"!", _("notice"));
+      else if ($("#InputBezeichnung").val()=="") $.alert(_("please.enter.caption"), _("notice"));
       else if ($("#InputAdmin").val().trim()!="" && !$("#InputAdmin").val().isIDArray()) {
-        alert(_("adminfield.info.commas"));
+        $.alert(_("adminfield.info.commas"), _("title.alert"));
       }
       else {
         this_object.saveEditEvent(elem, $("#datefields").renderCCEvent("getCCEvent"));
@@ -686,7 +691,7 @@ ListView.prototype.renderEditEvent = function(event) {
     o.csevents[event.id].valid_yn = 1;
     o.func = "updateEvent";
     churchInterface.jsendWrite(o, function(ok, data) {
-      if (!ok) alert(data);
+      if (!ok) $.alert(data, _("title.alert"));
       else {
         event.valid_yn=1;
         cs_loadEventData(null, function(){
@@ -699,7 +704,7 @@ ListView.prototype.renderEditEvent = function(event) {
   });
 
   $("#in_edit input").click(function (a) {
-    if (($(this).attr("id").indexOf("cb_")==0) && (!$(this).attr("checked"))) {
+    if (($(this).attr("id").indexOf("cb_")==0) && (!$(this).prop("checked"))) {
       var service_id=$(this).attr("id").substr(3,99);
       var no=false;
       if (event.services!=null)
@@ -711,7 +716,7 @@ ListView.prototype.renderEditEvent = function(event) {
           }
         });
       if (no) {
-        alert("Solange hier ein Dienst vorgeschlagen oder zugesagt ist, ist das Entfernen nicht erlaubt!");
+        $.alert("Solange hier ein Dienst vorgeschlagen oder zugesagt ist, ist das Entfernen nicht erlaubt!", _("error"));
         $(this).attr("checked",true);
       }
     }
@@ -728,7 +733,7 @@ ListView.prototype.renderEditEvent = function(event) {
           obj.func="deleteEvent";
           obj.id=event.id;
           churchInterface.jsendWrite(obj, function(ok, json) {
-            if (!ok) alert("Fehler beim Speichern: "+json);
+            if (!ok) $.alert("Fehler beim Speichern: "+json, _("title.alert"));
             else {
               if (obj.deleteCalEntry==1)
                 delete allEvents[event.id];
@@ -1737,7 +1742,7 @@ ListView.prototype.renderEditEventService = function(event_id, eventservice_id, 
       $("#divshowhistory").html(this_object.renderEntryHistory(event_id, eventservice.service_id, eventservice.counter, null, ((masterData.auth.leaderservice[service_id]) || (masterData.auth.admin))));
     else if ($(this).attr("id")=="mailPerson") {
       if ($("#InputNameSelect").val()<=0)
-        alert("Bitte eine Person nehmen!");
+        $.alert(_("please.choose.name.first"), _("title.alert"));
       else
         this_object.mailPerson($("#InputNameSelect").val());
     }
@@ -1751,7 +1756,7 @@ ListView.prototype.renderEditEventService = function(event_id, eventservice_id, 
     if ($(this).attr("type")=="button") {
       if (((manuelInput) && ($("#InputName").val()=="")) ||
          ((!manuelInput) && ($("#InputNameSelect").val()=="")))
-        alert(_("please.choose.name.first"));
+        $.alert(_("please.choose.name.first"), _("title.alert"));
       else {
         obj=new Object();
         obj.func="updateEventService";
@@ -1807,7 +1812,7 @@ ListView.prototype.renderEditEventService = function(event_id, eventservice_id, 
         churchInterface.jsendWrite(obj, function(ok, json) {
           elem.dialog("close");
           if (!json.result) {
-            alert("Fehler beim Speichern: "+json);
+            $.alert("Fehler beim Speichern: "+json, _("error"));
             window.location.reload();
           }
           else {
@@ -2245,7 +2250,7 @@ ListView.prototype.editService = function(service_id, sg_id) {
         t.editService(service_id, sg_id);
       }
       else {
-        alert("Fehler: "+data);
+        $.alert("Fehler: "+data, _("error"));
         masterData.groups="null";
       }
       elem.dialog("close");
@@ -2300,7 +2305,7 @@ ListView.prototype.editService = function(service_id, sg_id) {
       if (obj.cdb_tag_ids=="") delete obj.cdb_tag_ids;
 
       if ((obj.cdb_gruppen_ids==null) && (obj.cdb_tag_ids!=null)) {
-        alert(_("error.tag.has.no.group"));
+        $.alert(_("error.tag.has.no.group"), _("error"));
         return false;
       }
 
@@ -2308,7 +2313,7 @@ ListView.prototype.editService = function(service_id, sg_id) {
       if (obj!=null) {
         obj.func="editService";
         churchInterface.jsendWrite(obj, function(ok, data) {
-          if (!ok) alert(_("error.while.saving") + ": " +data);
+          if (!ok) $.alert(_("error.while.saving") + ": " +data, _("error"));
           else window.location.reload();
         });
       }
@@ -2321,7 +2326,7 @@ ListView.prototype.editService = function(service_id, sg_id) {
             if (ok) {
               window.location.reload();
             }
-            else alert(_("error") + ": " +data);
+            else $.alert(_("error") + ": " +data, _("error"));
           });
         }
         return false;
@@ -2374,9 +2379,9 @@ ListView.prototype.renderAddServiceToServicegroup = function(event, sg_id, user_
           if ($(this).attr("id").indexOf("on_")==0) {
             var service_id=$(this).attr("id").substr(3,99);
             obj["col"+k]=service_id;
-            obj["val"+k]=$(this).attr("checked");
+            obj["val"+k]=$(this).prop("checked");
             obj["count"+k]=$("#service_"+service_id).val();
-            if ($("#auto_"+service_id).attr("checked"))
+            if ($("#auto_"+service_id).prop("checked"))
               auto.push(service_id);
             k++;
           }
@@ -2385,7 +2390,7 @@ ListView.prototype.renderAddServiceToServicegroup = function(event, sg_id, user_
         elem.html("<p><br/><b>"+_("data.are.being.stored")+"</b><br/><br/>");
 
         churchInterface.jsendWrite(obj, function(ok, json) {
-          if (!ok) alert(_("error.while.saving") + ": " +json);
+          if (!ok) $.alert(_("error.while.saving") + ": " +json, _("error"));
           else {
             cs_loadEventData(event.id, function(){
               elem.dialog("close");
@@ -2432,7 +2437,7 @@ ListView.prototype.renderAddServiceToServicegroup = function(event, sg_id, user_
         var count=t.countActiveServices(event, id);
         if (count>0) {
           $(this).attr("checked",true);
-          alert(_("error.delete.service.has.person"));
+          $.alert(_("error.delete.service.has.person"), _("error"));
         }
         else
         {
@@ -2445,13 +2450,13 @@ ListView.prototype.renderAddServiceToServicegroup = function(event, sg_id, user_
   });
   elem.find("input:text").change(function(k,a) {
     if ((this.value==0)) {
-      alert(_("error.no.service.selectet"));
+      $.alert(_("error.no.service.selectet"), _("error"));
       this.value=1;
     } else {
       var counter=t.countActiveServices(event, $(this).attr("id").substr(8,99));
       if (counter>this.value) {
         this.value=counter;
-        alert(_("error.to.much.person.requested", counter));
+        $.alert(_("error.to.much.person.requested", counter), _("error"));
       }
     }
   });
@@ -2487,7 +2492,7 @@ ListView.prototype.sendEMailToEvent = function(event) {
     }
   });
   if (_dienstgruppen.length==0)
-    alert(_("error.send.email.no.known.reciver"));
+    $.alert(_("error.send.email.no.known.reciver"), _("error"));
   else {
     rows.push('<form class="form-inline">');
     rows.push('<div class="well">'+ _("send.email.reciever.list") +':<br/><p><p>');
@@ -2542,14 +2547,14 @@ ListView.prototype.sendEMailToEvent = function(event) {
           var obj = new Object();
           var ids="";
           each(event.services, function(k,service) {
-            if ((service.valid_yn==1) && (service.cdb_person_id!=null) && ($("#checkSG"+masterData.service[service.service_id].servicegroup_id).attr("checked"))) {
+            if ((service.valid_yn==1) && (service.cdb_person_id!=null) && ($("#checkSG"+masterData.service[service.service_id].servicegroup_id).prop("checked"))) {
               ids=ids+service.cdb_person_id+",";
             }
           });
           if (ids=="")
-            alert(_("please.mark.servicegroup"));
+            $.alert(_("please.mark.servicegroup"), _("title.alert"));
           else {
-            masterData.settings.sendBCCMail=($("#sendBCCMail").attr("checked")?1:0);
+            masterData.settings.sendBCCMail=($("#sendBCCMail").prop("checked")?1:0);
             if (masterData.settings.sendBCCMail==1)
               ids=ids+masterData.user_pid+",";
             churchInterface.jsendWrite({func:"saveSetting", sub:"sendBCCMail", val: masterData.settings.sendBCCMail});
@@ -2560,8 +2565,8 @@ ListView.prototype.sendEMailToEvent = function(event) {
             obj.domain_id=event.id;
             obj.func="sendEMailToPersonIds";
             churchInterface.jsendWrite(obj, function(res, data) {
-              if (res) alert(_("x.mails.sent.y","","")+" "+(data!=null?data:""));
-              else alert(_("email.was.not.send")+": "+data)
+              if (res) $.alert(_("x.mails.sent.y","","")+" "+(data!=null?data:""), _("notice"));
+              else $.alert(_("email.was.not.send")+": "+data, _("notice"))
             }, null, false);
             $(this).dialog("close");
           }
@@ -2698,8 +2703,8 @@ ListView.prototype.attachFile = function(event) {
   });
   if (_dienstgruppen.length > 0) form_implantWysiwygEditor("editor", null, true);
   elem.find("input:checkbox").change(function() {
-    masterData.settings[$(this).attr("id")]=($(this).attr("checked")=="checked"?1:0);
-    churchInterface.jsendWrite({func:"saveSetting", sub:$(this).attr("id"), val:($(this).attr("checked")=="checked"?1:0)});
+    masterData.settings[$(this).attr("id")]=($(this).prop("checked")?1:0);
+    churchInterface.jsendWrite({func:"saveSetting", sub:$(this).attr("id"), val:($(this).prop("checked")?1:0)});
   });
 
 
@@ -2724,7 +2729,7 @@ ListView.prototype.attachFile = function(event) {
           // Datei kopieren, wenn es sein soll
           if ((masterData.settings.file_attachToAllEvents==1) && (eventIds.length>0)) {
             churchInterface.jsendWrite({func:"copyFile", id:res.id, domain_id:eventIds.join(",")},function(ok, data) {
-              if (!ok) alert(_("Problem.copy.data.to.events")+": "+data);
+              if (!ok) $.alert(_("Problem.copy.data.to.events")+": "+data);
             }, false);
           }
           // Mails schicken, wenn es sein soll
@@ -2763,8 +2768,8 @@ ListView.prototype.attachFile = function(event) {
                   obj.usetemplate="true";
                   obj.func="sendEMailToPersonIds";
                   churchInterface.jsendWrite(obj, function(ok, data) {
-                    if (ok) alert(_("email.was.sent")+" "+(data!=null?data:""));
-                    else alert(_("email.was.not.send")+": "+data);
+                    if (ok) $.alert(_("email.was.sent")+" "+(data!=null?data:""), _("notice"));
+                    else $.alert(_("email.was.not.send")+": "+data, _("notice"));
                   }, null, false);
                 }
               }
@@ -2777,7 +2782,7 @@ ListView.prototype.attachFile = function(event) {
           });
         },100);
       }
-      else alert(_("could.not.save.file.upload.canceled.or.server.error"));
+      else $.alert(_("could.not.save.file.upload.canceled.or.server.error"), _("error"));
     }
   });
 };
@@ -2940,7 +2945,7 @@ ListView.prototype.addFurtherListCallbacks = function(cssid) {
           allEvents[data].special=newval;
           churchInterface.jsendWrite({func:"saveNote", text:newval, event_id:data}, function(ok, res) {
             if (!ok) {
-              alert(_("error.occured")+": "+res);
+              $.alert(_("error.occured")+": "+res);
               allEvents[data].special=oldVal;
               listView.renderList();
             }
@@ -2985,7 +2990,7 @@ ListView.prototype.addMoreCols = function() {
     }
   });
   elem.find("input:checkbox").click(function(c) {
-    masterData.settings[$(this).attr("id")]=($(this).attr("checked")=="checked"?1:0);
+    masterData.settings[$(this).attr("id")]=($(this).prop("checked")?1:0);
     churchInterface.jsendWrite({func:"saveSetting", sub:$(this).attr("id"), val:masterData.settings[$(this).attr("id")]});
     t.renderList();
   });

@@ -429,7 +429,7 @@ PersonView.prototype.renderAddEntry = function(prefill) {
     obj["func"]="createAddress";
     if (obj["vorname"]==null) obj["vorname"]="";
     if (obj["name"]=="" || obj["name"]==null) { alert("Bitte Nachname angeben!"); return false };
-    if (!user_access("create person without agreement") && (!$("#agreement").attr("checked"))) {
+    if (!user_access("create person without agreement") && (!$("#agreement").prop("checked"))) {
       alert(_("please.confirm.agreement"));
       $("#agreement").parents("div.control-group").addClass("error");
       return;
@@ -439,8 +439,8 @@ PersonView.prototype.renderAddEntry = function(prefill) {
       obj[$(this).attr("id")]=$(this).val();
     });
 
-    if ($("#forceCreate").attr("checked")=="checked") {
-      obj["force"]="checked";
+    if ($("#forceCreate").prop("checked", true)) {
+      obj["force"]=true;
     }
 
     churchInterface.jsendWrite(obj, function(ok, json) {
@@ -460,7 +460,7 @@ PersonView.prototype.renderAddEntry = function(prefill) {
         cdb_loadPersonData(function() {
           t.filter=new Object();
           t.filter.searchEntry="#"+json.id;
-          if ($("#forceDontHide").attr("checked")=="checked") {
+          if ($("#forceDontHide").prop("checked")) {
             t.renderList();
             t.renderListMenu();
           }
@@ -1122,7 +1122,7 @@ PersonView.prototype.personFunction = function (value, param) {
     elem.dialog("addsaveandcancelbutton", function() {
        var id=$("#inputId").val();
        var obj=new Object();
-       var delChecked=$("#delChecked").attr("checked")=="checked";
+       var delChecked=$("#delChecked").prop("checked");
        obj.func=value;
        if (id==null) {
          alert("Bitte Eintrag selektieren!");
@@ -3317,7 +3317,7 @@ PersonView.prototype.renderDetails = function (id) {
       var elem=form_showDialog("Wechsel der Gruppe", form.render(null, "vertical"));
       elem.dialog("addbutton", "Ausführen", function() {
         t.addPersonGroupRelation(id, to_g_id, masterData.groups[from_g_id].fu_nachfolge_gruppenteilnehmerstatus_id);
-        if (elem.find("input.copy-meetinglist").attr("checked")=="checked") {
+        if (elem.find("input.copy-meetinglist").prop("checked")) {
           t.moveMeetingDataFromGroupPerson(from_g_id, to_g_id, id, function() {
             t.delPersonGroupRelation(from_g_id, id);
           });
@@ -3373,8 +3373,8 @@ PersonView.prototype.renderDetails = function (id) {
 
       // Callback Followup
       $('#followupOk_'+g_id+'_'+id).change(function (a) {
-        $('#cdbfollowupDiff_'+g_id+'_'+id).toggle(!$(this).attr("checked"));
-        $('#cdbfollowupNachfolger_'+g_id+'_'+id).toggle($(this).attr("checked"));
+        $('#cdbfollowupDiff_'+g_id+'_'+id).toggle(!$(this).prop("checked"));
+        $('#cdbfollowupNachfolger_'+g_id+'_'+id).toggle($(this).prop("checked"));
       });
       $('#idFollowupCancel_'+g_id+'_'+id).click(function (a) {
         t.renderDetails(id);
@@ -3427,7 +3427,7 @@ PersonView.prototype.renderDetails = function (id) {
           b.followup_add_diff_days=_diff_days;
         else b.followup_add_diff_days=b.followup_add_diff_days*1+_diff_days;
 
-        if ($('#followupOk_'+g_id+'_'+id).attr("checked")) {
+        if ($('#followupOk_'+g_id+'_'+id).prop("checked")) {
           b.followup_count_no = _getNextFollowupCountNo(masterData.groups[g_id].followup_typ_id, b.followup_count_no);
           // Wenn das null ist, dann ist das Followup durch und die Gruppe wird rausgenommen
           if (b.followup_count_no!=null) {
@@ -4077,7 +4077,7 @@ PersonView.prototype._saveEditEntryData = function (id, fieldname, renderViewNec
     var newAccess=new Object();
     each(masterData.auth.dep, function(k,a) {
       $("input[id=InputBereich"+k+"]").each(function (i) {
-        if ($(this).attr("checked")) {
+        if ($(this).prop("checked")) {
           checked=1;
           oneSelected=true;
           newAccess[k]=k;
@@ -4529,7 +4529,7 @@ PersonView.prototype.renderGroupFilter = function() {
 
     rows.push("<tr><td>");
     if (k==1) {
-      rows.push('<br/><p align="center"><input title="An=ODER oder Aus=UND-Verkn&uuml;pfung" type="checkbox" id="filterOr" '+(this.filter["filterOr"]!=null?"checked":"")+' > <small>ODER-Verkn&uuml;pfung</small> ');
+      rows.push('<br/><p align="center"><input title="An=ODER oder Aus=UND-Verkn&uuml;pfung" type="checkbox" id="filterOr" '+(this.filter["filterOr"]!=null?true:false)+' > <small>ODER-Verkn&uuml;pfung</small> ');
     }
 
     if ((this.filter["filterFilter "+k]==null) || (this.filter["filterFilter "+k]==0)) {
@@ -4718,7 +4718,7 @@ PersonView.prototype.renderFurtherFilter = function () {
         t.resetRelationFilter();
       }
       else {
-        t.filter[$(this).attr("id")]=$(this).attr("checked");
+        t.filter[$(this).attr("id")]=$(this).prop("checked");
       }
       if (renderList) {
         t.renderFurtherFilter();
@@ -4924,12 +4924,12 @@ PersonView.prototype.editExportTemplates = function(selected, func) {
     });
 
   elem.find("a.select-all").click(function() {
-    elem.find("input.field").attr("checked", "checked");
+    elem.find("input.field").prop("checked");
     changed=true;
     return false;
   });
   elem.find("a.deselect-all").click(function() {
-    elem.find("input.field").removeAttr("checked");
+    elem.find("input.field").prop("checked", false);
     changed=true;
     return false;
   });
@@ -4941,17 +4941,17 @@ PersonView.prototype.editExportTemplates = function(selected, func) {
     elem.find("input.field").each(function() {
       if (masterData.settings.exportTemplate[selected]!=null &&
                masterData.settings.exportTemplate[selected]["f_"+$(this).attr("data-sql")]) {
-        $(this).attr("checked", "checked");
+        $(this).prop("checked");
       }
       else
-        $(this).removeAttr("checked");
+        $(this).prop("checked", false);
     });
   }
 
   function _saveCheckboxes(name) {
     var obj = new Object();
     elem.find("input.checkbox").each(function() {
-      if ($(this).attr("checked")=="checked")
+      if ($(this).prop("checked"))
         obj["f_"+$(this).attr("data-sql")]=true;
     });
     obj.id=name;
@@ -5082,7 +5082,7 @@ PersonView.prototype.exportData = function(selectedTemplate, exportAllData) {
     if (elem.find("select.template").val())
       params=params+"&template="+elem.find("select.template").val();
 
-    if (elem.find("input.export-related-persons").attr("checked")) {
+    if (elem.find("input.export-related-persons").prop("checked")) {
       var agg="&rel_part="+t.filter["filterRelations"].substr(0,1);
       agg=agg+"&rel_id="+t.filter["filterRelations"].substr(2,99);
       params=params+agg;
@@ -5090,7 +5090,7 @@ PersonView.prototype.exportData = function(selectedTemplate, exportAllData) {
 
     var agg="";
     each(rels, function(k,a) {
-      if (elem.find("input.aggregate-relation[data-relation-type="+a+"]").attr("checked")) {
+      if (elem.find("input.aggregate-relation[data-relation-type="+a+"]").prop("checked")) {
         agg=agg+"&agg"+a+"=y";
       }
     });

@@ -619,7 +619,7 @@ class CTChurchServiceModule extends CTAbstractModule {
    *
    * @param array $params
    */
-  public function addItemEventRelation($params) {
+  /*public function addItemEventRelation($params) {
     $item = $this->loadItem(array ("id" => $params["item_id"]));
     $this->checkPerm("edit agenda", null, $item->calcategory_id);
 
@@ -630,7 +630,19 @@ class CTChurchServiceModule extends CTAbstractModule {
     db_insert("cs_event_item")
       ->fields($i->getDBInsertArrayFromParams($params))
       ->execute(false);
-  }
+  }*/
+  public function addItemEventRelation($params) {
+    $item = $this->loadItem(array("id" => $params["item_id"]));
+    $this->checkPerm("edit agenda", null, $item->calcategory_id);
+    db_query(
+        "INSERT IGNORE INTO {cs_event_item} (event_id, item_id)
+         VALUES (:event_id, :item_id)",
+        array(
+            ":event_id" => $params["event_id"],
+            ":item_id"  => $params["item_id"]
+        )
+    );
+}
 
   /**
    *

@@ -869,9 +869,7 @@ qq.UploadHandlerAbstract = function(o){
     this._params = [];
 };
 qq.UploadHandlerAbstract.prototype = {
-    log: function(str){
-        if (this._options.debug && window.console) console.log('[uploader] ' + str);        
-    },
+    log: function(str){if (this._options.debug && window.console) console.log('[uploader] ' + str); },
     /**
      * Adds file or file input to the queue
      * @returns id
@@ -1169,7 +1167,7 @@ qq.extend(qq.UploadHandlerXhr.prototype, {
      * Sends the file identified by id and additional query params to the server
      * @param {Object} params name-value string pairs
      */    
-    _upload: function(id, params){
+    /*_upload: function(id, params){
         var file = this._files[id],
             name = this.getName(id),
             size = this.getSize(id);
@@ -1202,6 +1200,72 @@ qq.extend(qq.UploadHandlerXhr.prototype, {
         xhr.setRequestHeader("X-File-Name", encodeURIComponent(name));
         xhr.setRequestHeader("Content-Type", "application/octet-stream");
         xhr.send(file);
+    },*/
+    _upload: function(id, params) {
+        var file = this._files[id],
+            name = this.getName(id);
+        this._loaded[id] = 0;
+        var xhr = this._xhrs[id] = new XMLHttpRequest();
+        var self = this;
+        xhr.upload.onprogress = function(e) {
+            if (e.lengthComputable) {
+                self._loaded[id] = e.loaded;
+                self._options.onProgress(
+                    id,
+                    name,
+                    e.loaded,
+                    e.total
+                );
+            }
+        };
+        xhr.onreadystatechange = function() {
+
+            if (xhr.readyState === 4) {
+                self._onComplete(id, xhr);
+            }
+        };
+        // ---------------------------------------------
+        // Moderne multipart/form-data Übertragung
+        // ---------------------------------------------
+        var formData = new FormData();
+        formData.append(
+            'qqfile',
+            file,
+            name
+        );
+        // Zusätzliche CT-Parameter übernehmen
+        params = params || {};
+        for (var key in params) {
+            if (Object.prototype.hasOwnProperty.call(params, key)) {
+                formData.append(
+                    key,
+                    params[key]
+                );
+            }
+        }
+        // ---------------------------------------------
+        // Upload starten
+        // ---------------------------------------------
+        xhr.open(
+            'POST',
+            this._options.action,
+            true
+        );
+        xhr.setRequestHeader(
+            'X-Requested-With',
+            'XMLHttpRequest'
+        );
+        /*
+        * WICHTIG:
+        *
+        * Content-Type NICHT selbst setzen.
+        *
+        * Der Browser erzeugt automatisch:
+        *
+        * multipart/form-data;
+        * boundary=...
+        */
+        xhr.send(formData);
     },
     _onComplete: function(id, xhr){
         // the request was aborted/cancelled
@@ -1213,13 +1277,14 @@ qq.extend(qq.UploadHandlerXhr.prototype, {
         this._options.onProgress(id, name, size, size);
                 
         if (xhr.status == 200){
-            this.log("xhr - server response received");
-            this.log("responseText = " + xhr.responseText);
+            //this.log("xhr - server response received");
+            //this.log("responseText = " + xhr.responseText);
                         
             var response;
                     
             try {
-                response = eval("(" + xhr.responseText + ")");
+                //response = eval("(" + xhr.responseText + ")");
+                response = JSON.parse(xhr.responseText);
             } catch(err){
                 response = {};
             }

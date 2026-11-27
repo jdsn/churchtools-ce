@@ -64,7 +64,9 @@ abstract class CTAbstractModule implements CTModuleInterface {
           throw new CTException("Datenfeld ".$params["value2"]." existiert nicht. Bitte erst vom Datenbankadmin anlegen lassen.");
         }
       }
-      churchcore_saveMasterData($params["id"], $params["table"]);
+      //churchcore_saveMasterData($params["id"], $params["table"]);
+      $saved_id = churchcore_saveMasterData($params["id"],$params["table"]);
+      $params["id"] = $saved_id;
       $this->logMasterData($params);
     }
     else

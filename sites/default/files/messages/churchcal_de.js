@@ -114,5 +114,6 @@ lang["churchcal"] = {
 	"created.by.on": "Erstellt von {0} am {1}",
 	"inform.creator.about.changes": "Ersteller \u00fcber \u00c4nderung informieren",
 	"really.delete.with.all.services.and.reservations": "Wirklich l\u00f6schen? Alle Dienste und Buchungen werden mit gel\u00f6scht! Diensthabende werden \u00fcber diese L\u00f6schung benachrichtigt!",
-
+    "slot.label.format.time": "HH:mm",
+    "two.weeks": "2 Wochen",
 };

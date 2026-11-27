@@ -8,7 +8,17 @@
 function churchcore__uploadfile() {
   global $files_dir, $config;
   // list of valid extensions, ex. array("jpeg", "xml", "bmp")
-  $allowedExtensions = array ();
+  //$allowedExtensions = array ();
+  $allowedExtensions = [
+    'pdf',
+    'jpg',
+    'jpeg',
+    'sng',
+    'docx',
+    'xlsx',
+    'txt'
+  ];
+  //png bereitet probleme bei dem Druck der Gemeindeliste
   // max file size in bytes
 
   $sizeLimit = ($s = getConf('max_uploadfile_size_kb')) ? ($s * 1024) : (10 * 1024 * 1024);
@@ -22,7 +32,7 @@ function churchcore__uploadfile() {
   }
   if ($result == null) {
     $file_dir = $files_dir . "/blobs/";
-    if (!file_exists($file_dir)) mkdir($file_dir, 0777, true);
+    if (!file_exists($file_dir)) mkdir($file_dir, 0750, true);
     $result = $uploader->handleUpload($file_dir);
   }
   // to pass data through iframe you will need to encode all html tags

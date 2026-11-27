@@ -32,9 +32,9 @@ function churchauth_main() {
   
   drupal_add_css(ASSETS . '/fileuploader/fileuploader.css');
   
-  drupal_add_js(BOOTSTRAP . '/js/bootstrap-multiselect.js');
+  drupal_add_js(ASSETS . '/bootstrap-' . BOOTSTRAP_VERSION . '/js/bootstrap-multiselect.js');
   drupal_add_js(ASSETS . '/fileuploader/fileuploader.js');
-  drupal_add_js(ASSETS . '/js/jquery.history.js');
+  //drupal_add_js(ASSETS . '/jquery-'.JQUERY_VERSION.'/jquery.history.js');
   
   drupal_add_css(ASSETS . '/dynatree/ui.dynatree.css');
   drupal_add_js(ASSETS . '/dynatree/jquery.dynatree-1.2.4.js');

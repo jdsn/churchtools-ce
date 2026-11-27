@@ -8,9 +8,8 @@ var monthNamesShort=['Jan.', 'Feb.', 'Mar.', 'Apr.', 'Mai.', 'Jun.', 'Jul.', 'Au
 var monthNames=['january', 'february', 'march', 'april', 'mai', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 
 
-
 // get Month name in current language
-function getMonthNames() {
+function getMonthNamesOld() {
   var res=new Array();
   each(monthNames, function(k,a){
     res.push(_(a));
@@ -22,6 +21,27 @@ function getMonthNames() {
 function getMonthName(month) {
   return _(monthNames[month]);
 }
+
+function getMonthNames(locale, format = "long") {
+  return Array.from({ length: 12 }, (_, i) =>
+    new Date(2026, i, 1).toLocaleString(locale, { month: format })
+  );
+}
+//getMonthNames("de", "short");  // ['Jan','Feb','Mär',...]
+//getMonthNames("de", "narrow"); // ['J','F','M',...]
+
+function getDayNames(locale, format = "long") {
+  return Array.from({ length: 7 }, (_, i) =>
+    new Date(2026, 0, i + 5).toLocaleString(locale, { weekday: format })
+  );
+}
+//getDayNames("de", "short"); // ['Mo','Di','Mi','Do','Fr','Sa','So']
+// weekday: "long"   // Montag
+// weekday: "short"  // Mo
+// weekday: "narrow" // M
+
+
+
 
 /**
  * Validate event with typical event fields (startdate, enddate, ...)
@@ -250,7 +270,7 @@ function form_renderLabelList(current, name, data) {
       }).focus();
     }
     else {
-      tag.append(form_renderSelect({data:data, freeoption:true, controlgroup:false, func:function(a) {return !churchcore_inArray(a.id, arr);}}));
+      tag.append(form_renderSelect({data:data, freeoption:true, controlgroup:false, func:function(a) {return !churchcore_inArray(a.id, current[name]);}}));
       tag.find("select").change(function() {
         current[name].push($(this).val());
         form_renderLabelList(current, name, data);
@@ -345,9 +365,7 @@ function form_renderImage(options) {
   if (src.indexOf("/")==-1)
     src="system/churchcore/images/"+src;
   if ((controlgroup_start) || (controlgroup_end)) controlgroup=false;
-
-  if ((controlgroup) || (controlgroup_start))
-    rows.push('<div class="'+controlgroup_class+'">');
+  if ((controlgroup) || (controlgroup_start)) _text += '<div class="' + controlgroup_class + '">';
   if ((controlgroup) || (controlgroup_start)) _text=_text+'<div class="controls">';
 
   if (options.label==null) options.label="";
@@ -634,7 +652,7 @@ function form_renderInput (options) {
     if (typeof options.value == "string") value = options.value.replace(/"/g, "&quot;");
     else value = options.value;
   }
-  var size = (options.size!=null?size:10);
+  var size = options.size != null ? options.size : 10;
   var disabled = ((options.disabled!=null) && (options.disabled)?"disabled":"");
   var separator = (options.separator!=null?options.separator:" ");
   var controlgroup = (options.controlgroup==null) || (options.controlgroup);
@@ -694,7 +712,7 @@ function form_renderInput (options) {
 */
 function form_renderTextarea(options) {
   var label='';
-  var diabletxt="";
+  var disabletxt="";
   var data='';
   var placeholder='';
   var rows = new Array();
@@ -912,7 +930,8 @@ $.widget("ct.renderCCEvent", {
     var minutes = _getMinutesArray();
     var hours = _getHoursArray();
 
-    var allDay=churchcore_isAllDayDate(event.startdate, event.enddate);
+    //var allDay=(t.options.allDay!=null?t.options.allDay:allDay);//260927-JT
+    var allDay = t.options.allDay != null ? t.options.allDay : churchcore_isAllDayDate(event.startdate, event.enddate);
     var rows=new Array();
     if (allDayAllowed) {
       rows.push(form_renderCheckbox({
@@ -933,7 +952,7 @@ $.widget("ct.renderCCEvent", {
         disabled:disabled,
         type:"small"
       }));
-      rows.push("<div id=\"dp_startdate\" style=\"position:absolute;background:#e7eef4;z-index:8001;\"/>");
+      rows.push("<div id=\"dp_startdate\" style=\"position:absolute;background:#e7eef4;z-index:8001;\"/></div>");
     }
     else {
       rows.push(form_renderInput({
@@ -945,7 +964,7 @@ $.widget("ct.renderCCEvent", {
         disabled:disabled,
         type:"small"
       })+"&nbsp;");
-      rows.push("<div id=\"dp_startdate\" style=\"position:absolute;background:#e7eef4;z-index:8001;\"/>");
+      rows.push("<div id=\"dp_startdate\" style=\"position:absolute;background:#e7eef4;z-index:8001;\"/></div>");
 
       rows.push(form_renderSelect({
         data:hours,
@@ -976,7 +995,7 @@ $.widget("ct.renderCCEvent", {
         disabled:disabled,
         type:"small"
       }));
-      rows.push("<div id=\"dp_enddate\" style=\"position:absolute;background:#e7eef4;z-index:8001;\"/>");
+      rows.push("<div id=\"dp_enddate\" style=\"position:absolute;background:#e7eef4;z-index:8001;\"/></div>");
     }
     else {
       rows.push(form_renderInput({
@@ -988,7 +1007,7 @@ $.widget("ct.renderCCEvent", {
         disabled:disabled,
         type:"small"
       })+"&nbsp;");
-      rows.push("<div id=\"dp_enddate\" style=\"position:absolute;background:#e7eef4;z-index:8001;\"/>");
+      rows.push("<div id=\"dp_enddate\" style=\"position:absolute;background:#e7eef4;z-index:8001;\"/></div>");
 
       rows.push(form_renderSelect({
         data:hours,
@@ -1048,7 +1067,7 @@ $.widget("ct.renderCCEvent", {
               tester.addDays(1);
               if (tester.getDay()==event.startdate.getDay()) counter=counter+1;
             }
-            repeat_option_id=counter;
+            event.repeat_option_id=counter;
           }
           rows.push(form_renderSelect({
             data:r,
@@ -1100,7 +1119,6 @@ $.widget("ct.renderCCEvent", {
         }
 
         // MANUELLE TERMINE
-
         if (((event.repeat_id>0) && (event.repeat_id!=1)) || (event.additions!=null)) {
           rows.push('<div id="repeats_addition">');
           rows.push('<div class="control-group"><label class="control-label">' + _("additions") + '</label>');
@@ -1180,7 +1198,7 @@ $.widget("ct.renderCCEvent", {
 
     $('#inputAllDay').change(function(c) {
       if (t.options.beforeChange()) {
-        if ($(this).attr("checked")=="checked") {
+        if ($(this).prop("checked")) {
           event.startdate.setHours(0);
           event.startdate.setMinutes(0);
           event.enddate.setHours(0);
@@ -1259,18 +1277,19 @@ $.widget("ct.renderCCEvent", {
         }
         else if ($(this).attr("id")=="addException") {
           form_getDatesInToObject(event);
-          form_implantDatePicker('dp_addexception', event.startdate, function(dateText) {
-            event.addException(dateText.toDateDe());
-            t.render();
-          }, function(chose) {
-            var select=false;
-            each(churchcore_getAllDatesWithRepeats(event), function(a,ds) {
-              if ((ds.startdate.toStringEn(false).toDateEn(false).getTime()==chose.getTime()))
-                select=true;
-            });
+          form_implantDatePicker('dp_addexception', event.startdate, 
+            function(dateText) {
+              event.addException(dateText.toDateDe());
+              t.render();
+            }, 
+            function(chose) {
+              var select=false;
+              each(churchcore_getAllDatesWithRepeats(event), function(a,ds) {
+              if ((ds.startdate.toStringEn(false).toDateEn(false).getTime()==chose.getTime())) select=true;
+              });
             return [select];
-          });
-
+            }
+          );
           return false;
         }
       }
@@ -1292,22 +1311,19 @@ $.widget("ct.renderCCEvent", {
         }
         else if ($(this).attr("id")=="addAddition") {
           form_getDatesInToObject(t.options.event);
-          form_implantDatePicker('dp_addaddition', t.options.event.startdate, function(dateText) {
-            if (t.options.event.additions==null) t.options.event.additions=new Object();
-            if (t.options.event.exceptionids==null) t.options.event.exceptionids=0;
-            t.options.event.exceptionids=t.options.event.exceptionids-1;
-            t.options.event.additions[t.options.event.exceptionids]
-                  ={id:t.options.event.exceptionids, add_date:dateText.toDateDe().toStringEn(), with_repeat_yn:0};
-            t.render();
-          }, function(chose) {
-            var select=chose>event.startdate;
-            each(churchcore_getAllDatesWithRepeats(t.options.event), function(a,ds) {
-              if ((ds.startdate.toStringEn(false).toDateEn(false).getTime()==chose.getTime()))
-                select=false;
-            });
-            return [select];
-          });
-
+          form_implantDatePicker('dp_addaddition',t.options.event.startdate,
+            function(dateText) {
+              t.options.event.addAddition(dateText.toDateDe(),0);
+              t.render();
+            },
+            function(chose) {
+              var select=chose>event.startdate;
+              each(churchcore_getAllDatesWithRepeats(t.options.event), function(a,ds) {
+                if (ds.startdate.toStringEn(false).toDateEn(false).getTime()==chose.getTime()) select=false;
+              });
+              return [select];
+            }
+          );
           return false;
         }
       }
@@ -1357,6 +1373,7 @@ $.widget("ct.renderCCEvent", {
 
   getCCEvent : function() {
     form_getDatesInToObject(this.options.event);
+    this.options.event.allDay = $("#inputAllDay").prop("checked") === true;
     return this.options.event;
   }
 });
@@ -1515,7 +1532,7 @@ CC_MultiSelect.prototype.render2Div = function(divid, options) {
         this_object.allSelected=true;
       }
       each(this_object.addFunctions, function(k,a) {
-        a.checked="";
+        a.checked=true;
       });
       if (typeof this_object.func == "function")
         this_object.func(id, this_object.isSelected(id));
@@ -1523,11 +1540,11 @@ CC_MultiSelect.prototype.render2Div = function(divid, options) {
     else if (id.indexOf("addfunc")==0) {
       each(this_object.addFunctions, function(k,a) {
         if (id=="addfunc_"+k) {
-          if (a.checked=="checked") a.checked=""; else a.checked="checked";
+          if (a.checked) a.checked=false; else a.checked=true;
           this_object.allSelected=true;
           each(this_object.data, function(i,b) {
             // Wenn sie nicht markiert sind, will ich sie markieren
-            if (a.checked=="checked") {
+            if (a.checked) {
               if ((a.func(b)) && (!churchcore_inArray(b.id, this_object.selected))) {
                 this_object.selected.push(b.id);
                 if (typeof this_object.func == "function")
@@ -1730,7 +1747,7 @@ CC_Form.prototype.getVal = function(cssid) {
  * @return 0 oder 1
  */
 CC_Form.prototype.getChecked = function(cssid) {
-  return ($("#"+this.cssid+" #"+cssid).attr("checked")=="checked"?1:0);
+  return ($("#"+this.cssid+" #"+cssid).prop("checked")?1:0);
 };
 
 CC_Form.prototype.addStandardField = function(field, authArray) {

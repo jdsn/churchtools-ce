@@ -1,3 +1,77 @@
+/***********************************************************
+ * StatisticView – Flot entfernt, Chart.js integriert
+ * ES5-kompatibel, jQuery 3.x / PHP-sicher
+ ***********************************************************/
+
+/* =========================================================
+   Chart-Helper (ES5!)
+   ========================================================= */
+
+function renderPieChartES5(canvasId, data) {
+  var canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+
+  var total = 0;
+  for (var i = 0; i < data.length; i++) {
+    total += data[i].data;
+  }
+
+  new Chart(canvas, {
+    type: "pie",
+    data: {
+      labels: data.map(function (d) { return d.label; }),
+      datasets: [{
+        data: data.map(function (d) { return d.data; })
+      }]
+    },
+    options: {
+      responsive: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: function (ctx) {
+              var v = ctx.raw;
+              var p = total ? ((v / total) * 100).toFixed(1) : 0;
+              return ctx.label + " (" + p + "%)";
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderLineChartES5(canvasId, datasets) {
+  var canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+
+  new Chart(canvas, {
+    type: "line",
+    data: {
+      datasets: datasets.map(function (ds) {
+        return {
+          label: ds.label,
+          data: ds.data.map(function (p) {
+            return { x: p[0], y: p[1] };
+          }),
+          tension: 0.2
+        };
+      })
+    },
+    options: {
+      parsing: false,
+      scales: {
+        x: { type: "linear", ticks: { precision: 0 } },
+        y: { beginAtZero: true }
+      },
+      plugins: {
+        legend: { display: false }
+      }
+    }
+  });
+}
+
 // Constructor
 function StatisticView() {
 //  StandardTableView.call(this);
@@ -13,27 +87,32 @@ function getStatisticView() {
   return new StatisticView();
 }
 
-StatisticView.prototype.getNeededJSFiles = function() {
-  return ['/assets/flot/jquery.flot.min.js', '/assets/flot/jquery.flot.pie.js'];
-}
+// ❌ Flot nicht mehr nötig
+StatisticView.prototype.getNeededJSFiles = function () {
+  return [];
+};
+
+//StatisticView.prototype.getNeededJSFiles = function() {
+//  return ['/assets/flot/jquery.flot.min.js', '/assets/flot/jquery.flot.pie.js'];
+//}
 
 StatisticView.prototype.renderMasterDataStatistic = function(divid, masterDatafield, id_name) {
   var t=this;
-  rows = new Array();
-  desc=masterData.masterDataTables[masterDatafield];
-  res=new Object();
-  var summe=0;
-  each(allPersons, function(k,a) {
+  var rows = [];
+  var desc = masterData.masterDataTables[masterDatafield];
+  var res = {};
+  var summe = 0;
+
+  each(allPersons, function (k, a) {
     if (t.checkFilter(a)) {
-      if (res[a[id_name]]==null)
-        res[a[id_name]]=0;
-      res[a[id_name]]=res[a[id_name]]+1;
+      if (res[a[id_name]] == null) res[a[id_name]] = 0;
+      res[a[id_name]]++;
       summe++;
     }
   });
-  var data = [];
 
-  rows.push("<small><table cellpadding=\"2\"");
+  var data = [];
+  rows.push("<small><table cellpadding='2'>");
   var count=churchcore_countObjectElements(masterData[desc.shortname]);
   each(churchcore_sortMasterData(masterData[desc.shortname]), function(k, a) {
     if (res[a.id]!=null) {
@@ -66,8 +145,11 @@ StatisticView.prototype.renderMasterDataStatistic = function(divid, masterDatafi
 
   rows.unshift("<b>"+name+"</b>");
 
-  if (this.filter["showCharts"]==1) {
-    rows.push('<div style="width:250px;height:250px;" id="'+divid+'_graph"/><div align="center" id="'+divid+'_hover"/>');
+  //if (this.filter["showCharts"]==1) {
+  //  rows.push('<div style="width:250px;height:250px;" id="'+divid+'_graph"/><div align="center" id="'+divid+'_hover"/>');
+  //}
+  if (this.filter["showCharts"] == 1) {
+    rows.push('<canvas id="'+divid+'_graph" width="250" height="250"></canvas>');
   }
   $("#"+divid).html(rows.join(""));
 
@@ -83,31 +165,8 @@ StatisticView.prototype.renderMasterDataStatistic = function(divid, masterDatafi
     return false;
   });
 
-  if (this.filter["showCharts"]==1) {
-    $.plot($("#"+divid+"_graph"), data,
-        {
-      series: {
-          pie: {
-              show: true,
-              label:{
-                show:true,
-                threshold:0.03
-              }
-          }
-      },
-      legend: {
-          show: false
-      },
-      grid: {
-        hoverable: true,
-        clickable: false
-      }
-    });
-    $("#"+divid+"_graph").bind("plothover", function(event, pos, obj) {
-        if (!obj) return;
-        percent = parseFloat(obj.series.percent).toFixed(1);
-        $("#"+divid+"_hover").html('<small><span style="align:center;font-weight: bold; color: '+obj.series.color+'">'+obj.series.label+' ('+percent+'%)</span></small>');
-    });
+  if (this.filter["showCharts"] == 1) {
+    renderPieChartES5(divid + "_graph", data);
   }
 
 };
@@ -187,13 +246,12 @@ StatisticView.prototype.renderAgeGroups = function() {
   return rows.join("");
 };
 
-
-StatisticView.prototype.messageReceiver = function(message, args) {
-  var t = this;
-  if (this==churchInterface.getCurrentView()) {
-    if (message=="allDataLoaded") {
-      t.renderList();
+StatisticView.prototype.messageReceiver = function (message) {
+  if (message === "allDataLoaded") {
+    if (churchInterface.getCurrentView() == null) {
+      churchInterface.setCurrentView(this);
     }
+    this.renderList();
   }
 };
 
@@ -463,7 +521,7 @@ StatisticView.prototype.renderList = function() {
     var choiceContainer = $("#yearStats_choices");
     each(datasets, function(key, val) {
         choiceContainer.append('<br/><input type="checkbox" name="' + key +
-                               '" checked="checked" id="id' + key + '">' +
+                               '" checked=true id="id' + key + '">' +
                                '<label for="id' + key + '">'
                                 + val.label + '</label>');
     });
@@ -478,23 +536,12 @@ StatisticView.prototype.renderList = function() {
       });
 
       if (data.length > 0)
-          $.plot($("#yearStats"), data, {
-              yaxis: { min: 0 },
-              xaxis: { tickDecimals: 0 },
-              legend: {
-                show: false
-            },
-            grid: {
-              hoverable: true,
-              clickable: false
-            }
-          });
+        renderLineChartES5("yearStats", datasets);
     }
 
 
     choiceContainer.find("input").click(plotAccordingToChoices);
-
-    $("#yearStats").bind("plothover", function(event, pos, obj) {
+    $("#yearStats").on("plothover", function(event, pos, obj) {
       if (!obj) return;
       $("#yearStats_hover").html('<span style="font-weight: bold; color: '+obj.series.color+'">'+obj.series.label+'</span>');
     });

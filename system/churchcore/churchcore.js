@@ -118,6 +118,11 @@ function churchcore_getLast(obj, max) {
 }
 
 function churchcore_isObjectEmpty(obj) {
+  if (obj == null) return true;
+  return Object.keys(obj).length === 0;
+}
+/* Löschen 260927-JT - Prüfen, ob wirklich Leer = True ergeben soll
+function churchcore_isObjectEmpty(obj) {
   if (obj==null) return false;
   var ret = true;
   each(obj, function(k,a) {
@@ -125,7 +130,7 @@ function churchcore_isObjectEmpty(obj) {
     return false;
   });
   return ret;
-}
+}*/
 
 /**
  * Iterate through each object or array
@@ -237,7 +242,7 @@ function churchcore_sortData_alpha(data, sortVariable, reverse, sortVariable2) {
     else if (a1>b1) return 1*r;
     else return (-1)*r;
   }
-  var arr = new Array();
+  /*var arr = new Array();
   var i=0;
   // Hier muss ich mit i z�hlen und nicht mit k, weil Arrays it Neg. Index Probleme machen.
   each(data,function(k,a){
@@ -249,6 +254,19 @@ function churchcore_sortData_alpha(data, sortVariable, reverse, sortVariable2) {
   each(arr,function(k,a){
     if (a!=null)
       obj[k]=a;
+  });*/
+
+  var arr = new Array();
+  for (var k in data) {
+      if (data[k] != null) {
+          arr.push(data[k]);
+      }
+  }
+  arr.sort(sortfunc);
+  var obj = new Object();
+  each(arr, function(k,a) {
+      if (a != null)
+          obj[k] = a;
   });
   return obj;
 };
@@ -616,7 +634,7 @@ String.prototype.isGermanDateFormat = function() {
   return this.search(/([1-9]|0[1-9]|[12][0-9]|3[01])\.([1-9]|0[1-9]|1[012])\.(19|20)\d\d/)!=-1;
 };
 
-function transformAllDatesToString(obj) {
+/*function transformAllDatesToString(obj) {
   var res = new Object();
   each(obj, function(k,o) {
     if (o instanceof Date) res[k]=o.toStringEn(true);
@@ -624,7 +642,69 @@ function transformAllDatesToString(obj) {
     else res[k]=o;
   });
   return res;
+}*/
+
+/*function transformAllDatesToString_alt(obj, visited = new WeakSet()) {
+    if (obj === null) return obj;
+    if (visited.has(obj)) {
+        return obj; // oder undefined
+    }
+    visited.add(obj);
+    var res = {};
+    each(obj, function(k, o) {
+        if (o && o._isAMomentObject && typeof o.format === "function") {
+        res[k] = o.format("YYYY-MM-DD HH:mm:ss");
+        }
+        else if (o instanceof Date) {
+            res[k] = o.toStringEn(true);
+        }
+        else if (o instanceof Object) {
+            res[k] = transformAllDatesToString(o, visited);
+        }
+        else {
+            res[k] = o;
+        }
+    });
+    if(obj.func == 'deleteEvent') console.log("transformAllDatesToString",res);
+    return res;
+}*/
+
+/*function transformAllDatesToString(obj, visited = new WeakSet()) {
+    if (obj === null) return obj;
+    if (obj instanceof Date) return obj.toStringEn(true);
+    if (obj && obj._isAMomentObject && typeof obj.format === "function") return obj;//obj.format("YYYY-MM-DD HH:mm:ss");
+    if (typeof obj !== "object") return obj;
+    if (visited.has(obj)) return undefined;
+    visited.add(obj);
+    var res = {};
+    each(obj, function(k, o) {
+        res[k] = transformAllDatesToString(o, visited);
+    });
+    if(obj.func == 'deleteEvent') console.log("transformAllDatesToString",res);
+    return res;
+}*/
+
+function transformAllDatesToString(obj,visited) {
+  if (visited == null)  visited = new WeakSet();
+  if (obj == null) return obj;
+  if (obj instanceof Date) return obj.toStringEn(true);
+  if (obj._isAMomentObject && typeof obj.format === "function")   return obj.format("YYYY-MM-DD HH:mm:ss" );
+  if (typeof obj === "function") return undefined;
+  if (typeof obj !== "object") return obj;
+  if (visited.has(obj)) return undefined;
+  visited.add(obj);
+  var result = Array.isArray(obj) ? [] : {};
+  Object.keys(obj).forEach(function (key) {
+      var value = obj[key];
+      if (typeof value === "function") return;
+      var transformedValue = transformAllDatesToString(value, visited);
+      if (transformedValue !== undefined) result[key] = transformedValue;
+    }
+  );
+  return result;
 }
+
+
 
 /**
 * Formatiert Date in den String "22.02.2008"
@@ -941,6 +1021,15 @@ Storage.prototype.setObject = function(key, value) {
 
 Storage.prototype.getObject = function(key) {
   return churchcore_retrieveObject(key);
+};
+
+function escapeHtml(value) {
+  return String(value ?? "")
+  .replaceAll("&", "&amp;")
+  .replaceAll("<", "&lt;")
+  .replaceAll(">", "&gt;")
+  .replaceAll('"', "&quot;")
+  .replaceAll("'", "&#039;");
 };
 
 function parseURL(url) {
@@ -1261,7 +1350,7 @@ function editAbsent (pid, name, fullday, currentAbsent, oldThis) {
   });
   elem.find("#wholeday").change(function() {
     elem.dialog("close");
-    if ($(this).attr("checked")=="checked") {
+    if ($(this).prop("checked")) {
       currentAbsent.startdate=currentAbsent.startdate.toStringDe(false).toDateDe(false);
       currentAbsent.enddate=currentAbsent.enddate.toStringDe(false).toDateDe(false);
     }
@@ -1269,7 +1358,7 @@ function editAbsent (pid, name, fullday, currentAbsent, oldThis) {
       currentAbsent.startdate.setHours(10);
       currentAbsent.enddate.setHours(12);
     }
-    this_object.editAbsent(pid, name, $(this).attr("checked")=="checked", currentAbsent, oldThisFunk);
+    this_object.editAbsent(pid, name, $(this).prop("checked"), currentAbsent, oldThisFunk);
   });
   elem.find("a").click(function() {
     if ($(this).attr("id").indexOf("addabsent")==0) {
@@ -1363,6 +1452,12 @@ function getNotification(domain_type, domain_id) {
   if (masterData.notification[domain_type]==null) return false;
   if (masterData.notification[domain_type][domain_id]==null) return false;
   return masterData.notification[domain_type][domain_id];
+}
+
+function toDateOnly(d) {
+  return d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
 }
 
 $(document).ready(function() {

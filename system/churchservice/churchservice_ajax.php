@@ -361,7 +361,7 @@ function churchservice_addOrRemoveServiceToEvent($params) {
     // should not be changed or created
     $soll = 0;  //TODO: replase ist/soll by have/need; is/shall; is/should?
     $ist = $db->c;
-    if ((isset($params["val" . $k]) && ($params["val" . $k] == "checked"))) {
+    if ((isset($params["val" . $k]) && ($params["val" . $k] == true))) {
       if (isset($params["count" . $k])) $soll = $params["count" . $k];
       else $soll = 1;
     }
@@ -911,30 +911,55 @@ function churchservice_getAllFacts() {
 }
 
 /**
- * get all songs
- * @return array songs
+ * Get all songs. included modified user and arrangements with files
+ *
+ * @return array Songs
  */
 function churchservice_getAllSongs() {
   global $config;
   $arr = null;
-
-  if ($db_songs = churchcore_getTableData("cs_song", "bezeichnung")) {
+  $db_songs = db_query(
+    "SELECT
+       s.*,
+       p.vorname AS modified_vorname,
+       p.name AS modified_name
+     FROM {cs_song} s
+     LEFT JOIN {cdb_person} p
+       ON p.id = s.modified_pid
+     ORDER BY s.bezeichnung"
+  );
+  if ($db_songs) {
     $files_song = churchcore_getFilesAsDomainIdArr("song");
     $files_song_arrangement = churchcore_getFilesAsDomainIdArr("song_arrangement");
     foreach ($db_songs as $db_s) {
-      $db_arrangements = db_query("SELECT * FROM {cs_song_arrangement} WHERE song_id=$db_s->id");
-      $arrangement = array ();
+      $db_arrangements = db_query(
+        "SELECT
+           a.*,
+           p.vorname AS modified_vorname,
+           p.name AS modified_name
+         FROM {cs_song_arrangement} a
+         LEFT JOIN {cdb_person} p
+           ON p.id = a.modified_pid
+         WHERE a.song_id = :song_id",
+        array(
+          ":song_id" => $db_s->id
+        )
+      );
+      $arrangement = array();
       foreach ($db_arrangements as $db_a) {
-        if (isset($files_song_arrangement[$db_a->id])) $db_a->files = $files_song_arrangement[$db_a->id];
+        if (isset($files_song_arrangement[$db_a->id])) {
+          $db_a->files = $files_song_arrangement[$db_a->id];
+        }
         unset($db_a->song_id);
         $arrangement[$db_a->id] = $db_a;
       }
       $db_s->arrangement = $arrangement;
-      if (isset($files_song[$db_s->id])) $db_s->files = $files_song[$db_s->id];
+      if (isset($files_song[$db_s->id])) {
+        $db_s->files = $files_song[$db_s->id];
+      }
       $arr["songs"][$db_s->id] = $db_s;
     }
   }
-
   return $arr;
 }
 

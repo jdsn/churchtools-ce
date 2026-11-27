@@ -134,7 +134,7 @@ function eventCalendar(element, options, eventSources) {
                 rows.push('<td>' + dayNamesShort[a.start.getDay()] + '</td>');
                 rows.push('<td>' + a.start.toStringDe() + '</td>'); 
                 rows.push('<td>' + a.start.toStringDeTime() + '</td>'); 
-                rows.push('<td>' + a.end.toStringDeTime()+ '</td>');
+                rows.push('<td>' +(a.end != null ? a.end.toStringDeTime(): "") +'</td>');
                 //rows.push('<td>' + a.bezeichnungservicetext + '</td>');
                 rows.push('<td>');
                 if(a.repeat_id>0) rows.push(form_renderImage({src:"recurring.png",width:16})+" ");

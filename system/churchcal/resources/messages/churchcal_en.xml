@@ -6,7 +6,8 @@
   <entry key="year">Year</entry>  
   <entry key="month">Month</entry>  
   <entry key="week">Week</entry>  
-    
+  <entry key="two.weeks">2 Weeks</entry>
+  
   <entry key="no.calendar.available">No calendar available.</entry>
 
   

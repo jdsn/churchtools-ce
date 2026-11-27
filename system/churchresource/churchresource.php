@@ -16,7 +16,7 @@
  * @return string
  */
 function churchresource_main() {
-  drupal_add_js(ASSETS . '/js/jquery.history.js');
+  //drupal_add_js(ASSETS . '/jquery-'.JQUERY_VERSION.'/jquery.history.js');
 
   drupal_add_js(CHURCHCORE . '/cc_abstractview.js');
   drupal_add_js(CHURCHCORE . '/cc_standardview.js');
@@ -204,23 +204,23 @@ function churchresource_blocks() {
 function churchresource__printview() {
   global $user;
 
-  drupal_add_js(ASSETS . "/js/jquery-2.1.1.js");
-  drupal_add_js(ASSETS . "/js/jquery-migrate-1.2.1.min.js");
-  //drupal_add_js(ASSETS . "/js/jquery-3.7.1.js");
-  //drupal_add_js(ASSETS . "/js/jquery-migrate-3.6.0.min.js");
+  drupal_add_js(ASSETS . '/jquery-'.JQUERY_VERSION.'/jquery-'.JQUERY_VERSION.'.js');
+  drupal_add_js(ASSETS . '/jquery-'.JQUERY_VERSION.'/jquery-migrate-'.JQUERY_MIGRATE_VERSION.'.min.js');
 
   drupal_add_js(CHURCHCORE . '/shortcut.js');
-  drupal_add_js(ASSETS . '/js/jquery.history.js');
 
-  drupal_add_js(ASSETS . '/ui/jquery.ui.core.min.js');
-  drupal_add_js(ASSETS . '/ui/jquery.ui.datepicker.min.js');
-  drupal_add_js(ASSETS . '/ui/jquery.ui.position.min.js');
-  drupal_add_js(ASSETS . '/ui/jquery.ui.widget.min.js');
-  drupal_add_js(ASSETS . '/ui/jquery.ui.autocomplete.min.js');
-  drupal_add_js(ASSETS . '/ui/jquery.ui.dialog.min.js');
-  drupal_add_js(ASSETS . '/ui/jquery.ui.mouse.min.js');
-  drupal_add_js(ASSETS . '/ui/jquery.ui.draggable.min.js');
-  drupal_add_js(ASSETS . '/ui/jquery.ui.resizable.min.js');
+  drupal_add_js(ASSETS . '/jquery-'.JQUERY_VERSION.'/jquery-'.JQUERY_VERSION.'.js'); //260412-JT: zusätzlich
+  //drupal_add_js(ASSETS . '/jquery-'.JQUERY_VERSION.'/jquery.history.js');
+
+  drupal_add_js(ASSETS . '/jquery-ui-'.UI_CUSTOM_VERSION.'/jquery.ui.core.min.js');
+  drupal_add_js(ASSETS . '/jquery-ui-'.UI_CUSTOM_VERSION.'/jquery.ui.datepicker.min.js');
+  drupal_add_js(ASSETS . '/jquery-ui-'.UI_CUSTOM_VERSION.'/jquery.ui.position.min.js');
+  drupal_add_js(ASSETS . '/jquery-ui-'.UI_CUSTOM_VERSION.'/jquery.ui.widget.min.js');
+  drupal_add_js(ASSETS . '/jquery-ui-'.UI_CUSTOM_VERSION.'/jquery.ui.autocomplete.min.js');
+  drupal_add_js(ASSETS . '/jquery-ui-'.UI_CUSTOM_VERSION.'/jquery.ui.dialog.min.js');
+  drupal_add_js(ASSETS . '/jquery-ui-'.UI_CUSTOM_VERSION.'/jquery.ui.mouse.min.js');
+  drupal_add_js(ASSETS . '/jquery-ui-'.UI_CUSTOM_VERSION.'/jquery.ui.draggable.min.js');
+  drupal_add_js(ASSETS . '/jquery-ui-'.UI_CUSTOM_VERSION.'/jquery.ui.resizable.min.js');
 
   drupal_add_js(CHURCHCORE . '/churchcore.js');
   drupal_add_js(CHURCHCORE . '/cc_events.js');

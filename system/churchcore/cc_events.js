@@ -154,48 +154,104 @@ function readDate(d) {
   else return d.toDateEn(true);
 }
 
-function CCEvent(source,name = "Event") {
+function CCEvent(source, name) {
   var t = this;
-  t.startdate = null
-  t.enddate = null
+  var eventType = typeof name === "string" && name !== "" ? name : "Event";
+  t.startdate = null;
+  t.enddate = null;
   t.repeat_id = 0;
-  t.name = name; 
-  t.saveSuccess = function() { $.alert("Please overwrite saveSuccess!",{title: _('title.alert'), confirmButton: _('close')}) };
-  t.saveSplitSuccess = function() { $.alert("Please overwrite saveSplitSuccess!",{title: _('title.alert'), confirmButton: _('close')}) };
-  //t.saveSuccess = function() { alert("Please overwrite saveSuccess!") };
-  //t.saveSplitSuccess = function() { alert("Please overwrite saveSplitSuccess!") };
-  each(source, function(k, a) {
-    if (k == "startdate" || k == "enddate" || k == "cal_startdate"
-            || k == "cal_enddate" || k == "repeat_until") t[k] = readDate(a);
-    else t[k] = a;
-  });
+  t.name = eventType;
+  t.saveSuccess = function() {$.alert("Please overwrite saveSuccess!", {title: _("title.alert"), confirmButton: _("close")});};
+  t.saveSplitSuccess = function() {$.alert("Please overwrite saveSplitSuccess!",{title: _("title.alert"), confirmButton: _("close")});};
+  if (source != null && typeof source === "object") {
+    each(source, function(k, a) {
+      if (k === "name") return;
+      if (k === "saveSuccess" || k === "saveSplitSuccess") return;
+      if (
+        k === "startdate" ||
+        k === "enddate" ||
+        k === "cal_startdate" ||
+        k === "cal_enddate" ||
+        k === "repeat_until"
+      ) {
+        t[k] = readDate(a);
+      }
+      else t[k] = a;
+    });
+  }
+  t.name = eventType;
 }
+
 
 /**
  * Delete all functions of the event object
  */
-CCEvent.prototype.clean = function() {
-  var c = this.clone();
-  each(c, function(k, a) {
-    if ($.isFunction(a)) delete c[k];
-  });
-  return c;
-}
-
-CCEvent.prototype.clone = function () {
-  var t = this;
-  var e = jQuery.extend(true, {}, this);
-  if (e.cc_cal_id == null) delete e.cc_cal_id;
-  e.startdate = new Date(t.startdate.getTime());
-  e.enddate = new Date(t.enddate.getTime());
-  if (t.repeat_until!=null)
-    e.repeat_until=new Date(t.repeat_until.getTime());
-  each(t.csevents, function(k,a) {
-    a.startdate = new Date(a.startdate.getTime());
-  });
-  return e;
+CCEvent.prototype.clean = function () {
+  if (this == null || typeof this.clone !== "function") {
+    console.error("CCEvent.clean wurde ohne gültiges CCEvent aufgerufen", this);
+    return {};
+  }
+  var cleanedEvent = this.clone();
+  Object.keys(cleanedEvent).forEach(function (key) {
+      if (typeof cleanedEvent[key] === "function") delete cleanedEvent[key];
+    }
+  );
+  return cleanedEvent;
 };
 
+CCEvent.prototype.clone = function () {
+    var sourceEvent = this;
+    var eventType = typeof sourceEvent.name === "string" && sourceEvent.name !== "" ? sourceEvent.name : "Event";
+    var clonedEvent = new CCEvent(null,eventType);
+    $.extend(true,clonedEvent,sourceEvent);
+    if (clonedEvent.csevents == null) {
+        clonedEvent.csevents = {};
+    }
+    else if (clonedEvent.csevents instanceof Array) {
+        var csEventsObject = {};
+        Object.keys(clonedEvent.csevents).forEach(function(key) {
+            if (clonedEvent.csevents[key] != null) csEventsObject[key] = clonedEvent.csevents[key];
+        });
+        clonedEvent.csevents = csEventsObject;
+    }
+    clonedEvent.name = eventType;
+    if (sourceEvent.startdate != null) clonedEvent.startdate = new Date(sourceEvent.startdate.getTime());
+    if (sourceEvent.enddate != null) clonedEvent.enddate = new Date(sourceEvent.enddate.getTime());
+    if (sourceEvent.repeat_until != null) clonedEvent.repeat_until = new Date(sourceEvent.repeat_until.getTime());
+    if (clonedEvent.csevents != null) {
+        each(clonedEvent.csevents, function (_, csevent) {
+            if (csevent != null && csevent.startdate != null) csevent.startdate = new Date(csevent.startdate.getTime());
+        });
+    }
+    if (clonedEvent.cc_cal_id == null) delete clonedEvent.cc_cal_id;
+    return clonedEvent;
+};
+
+/**
+ * Add an additional manual date to the event
+ * @param {Date} date
+ * @param {Number} with_repeat_yn default 0
+ */
+CCEvent.prototype.addAddition = function (date, with_repeat_yn) {
+  var t = this;
+  if (t.additions == null)
+    t.additions = new Object();
+  else if (t.additions instanceof Array) {
+    // Change array to object, for adding -1 etc.
+    t.additions = t.additions.reduce(function(o, v, i) {
+      o[i] = v;
+      return o;
+    }, {});
+  }
+  if (t.exceptionids == null) t.exceptionids = 0;
+  t.exceptionids = t.exceptionids - 1;
+  if (with_repeat_yn == null) with_repeat_yn = 0;
+  t.additions[t.exceptionids] = {
+    id: t.exceptionids,
+    add_date: date.toStringEn(),
+    with_repeat_yn: with_repeat_yn
+  };
+}
 
 /**
  * [_addException description]
@@ -226,72 +282,64 @@ CCEvent.prototype.addException = function (date, deleteCS) {
 }
 
 //240907-JT: Übernahme aus cr_weekview.js
-CCEvent.prototype.addBookingsException = function(date, booking) {
-  var t = this;
-    //console.log("Events_addBookingException",date, booking);
-    if (t.exceptions==null) t.exceptions=new Object();
-    else if (t.exceptions instanceof Array) {
-      // Change array to object, for adding -1 etc.
-      t.exceptions = t.exceptions.reduce(function(o, v, i) {
-        o[i] = v;
-        return o;
-      }, {});
-    }
-    if (t.exceptionids==null) t.exceptionids=0;
-    t.exceptionids=t.exceptionids-1;
-    t.exceptions[t.exceptionids]
-          ={id:t.exceptionids, except_date_start:date.toStringEn(), except_date_end:date.toStringEn()};
-    //return t;
-}
-
-//240907-JT: Übernahme aus cr_weekview.js
-/*
+//20261105-JT: Damit die exception-Ressourcen auch in der CR-Tabelle landen für Serienausnahmen
 CCEvent.prototype.addBookingsException = function(booking, date) {
-
-  //console.log("Events_addBookingException",date);
-  if (booking.exceptions==null) booking.exceptions=new Object();
-  else if (booking.exceptions instanceof Array) {
-    // Change array to object, for adding -1 etc.
-    booking.exceptions = booking.exceptions.reduce(function(o, v, i) {
-      o[i] = v;
-      return o;
-    }, {});
-  }
-  if (booking.exceptionids==null) booking.exceptionids=0;
-  booking.exceptionids=booking.exceptionids-1;
-  booking.exceptions[booking.exceptionids]
-        ={id:booking.exceptionids, except_date_start:date.toStringEn(), except_date_end:date.toStringEn()};
-  return booking;
+    if (booking.exceptions == null) booking.exceptions = new Object();
+    else if (booking.exceptions instanceof Array) {
+        booking.exceptions = booking.exceptions.reduce(function(o, v, i) {
+            o[i] = v;
+            return o;
+        }, {});
+    }
+    if (booking.exceptionids == null) booking.exceptionids = 0;
+    booking.exceptionids = booking.exceptionids - 1;
+    booking.exceptions[booking.exceptionids] = {
+        id: booking.exceptionids,
+        except_date_start: date.toStringEn(),
+        except_date_end: date.toStringEn()
+    };
+    return booking;
 }
-*/
 
-/**
-* check the necessary updates between newEvent and originEvent
-* @func: func(false) if something is wrong, func(true) if is everything fine!
-*/
 CCEvent.prototype.save = function (originEvent, func) {
-  var t = this;
-  var o = t.clone();
-
-  if (t.id != null) {
-    o.func = "update" + t.name;
-    o.currentEvent_id = t.id;
+  var newEvent = this;
+  if (typeof newEvent.clean !== "function") {
+    console.error("CCEvent.save: clean fehlt", newEvent);
+    if (func != null) {func(false);}
+    return;
   }
-  else
-    o.func = "create" + t.name;
+  var requestData = newEvent.clean();
+  if (newEvent.id != null) {
+    requestData.func = "update" + newEvent.name;
+    requestData.currentEvent_id = newEvent.id;
+  }
+  else {
+    requestData.func = "create" + newEvent.name;
+  }
+  //console.log("Zu sendende Ereignisdaten",requestData);
+  if (requestData.category_id == null || requestData.category_id === "") {
+    console.error("CCEvent.save: category_id fehlt",{
+        requestData: requestData,
+        newEvent: newEvent,
+        originEvent: originEvent
+      }
+    );
+    $.alert("Der Termin kann nicht gespeichert werden, weil kein Kalender zugeordnet ist.",{title: _("error"),confirmButton: _("close")});
+    if (func != null) {func(false);}
+    return;
+  }
+  churchInterface.jsendWrite(requestData, function (ok, data) {
+      if (!ok) {
+        $.alert(_("error.occured") + ": " + data,{title:_("title.alert"),confirmButton:_("close")});
+        if (func != null) func(false);
+        return;
+      }
+      saveCalSuccess(newEvent, originEvent, data);
+      if (func != null) {func(true);}
+    }
+  );
+};
 
-  churchInterface.jsendWrite(o, function(ok, data) {
-    if (!ok) {
-      $.alert(_("error.occured") +": "+ data,{title: _('title.alert'), confirmButton: _('close')});
-      //alert(_("error.occured") + data);
-      if (func != null) func(false);
-    }
-    else {
-      t.saveSuccess(t, originEvent, data);
-      if (func != null) func(true);
-    }
-  });
-}
 
 /**
  * Saves the splitted events to the server and refresh FullCalender
@@ -305,8 +353,21 @@ CCEvent.prototype.saveSplitted = function (newEvent, pastEvent, splitDate, until
   // If special case, pastEvent is not necessary (see doSplit() for more informations)
   // Second possiblite: No series, so no pastEvent
   // Third one: If I only click on delete, then newEvent is pastEvent to prevent creating new event
-  if (pastEvent == null || pastEvent.id == newEvent.id) {
+  
+  //JT 261004
+  //if (pastEvent == null || pastEvent.id == newEvent.id) {
+  //  newEvent.save(t, func);
+  //}
+  if (pastEvent == null || (pastEvent.id != null && pastEvent.id == newEvent.id)) {
+    if (typeof t.saveSuccess === "function") {
+      newEvent.saveSuccess = t.saveSuccess;
+    }
+    if (typeof t.saveSplitSuccess === "function") {
+      newEvent.saveSplitSuccess = t.saveSplitSuccess;
+    }
+    //console.log("saveSplitted: normaler Speicherweg", newEvent);
     newEvent.save(t, func);
+    return;
   }
   else {
     var o = {
@@ -321,6 +382,7 @@ CCEvent.prototype.saveSplitted = function (newEvent, pastEvent, splitDate, until
       if (!ok) {
         $.alert(_("error.occured") +": "+  data,{title: _('title.alert'), confirmButton: _('close')});
         if (func!=null) func(false);
+        return;
       }
       else {
         if (newEvent.id == null) newEvent.id = data.id;
@@ -467,6 +529,24 @@ function cc_getAllBookings() {
       });
   }, false, null, "churchresource");  // async ist bewusst ausgeschaltet mit dem false !!!
   return allBookings;
+}
+
+// Die funktion eventuell umstellen, da ein synchroner Request verwendetwird und damit der der Browser-Thread blockiert wird.
+// ToDo - Test, ob es etwa bringt!
+function cc_getAllBookings_neu() {
+  return new Promise((resolve, reject) => {
+    churchInterface.jsendRead({ func: "getBookings" }, function (ok, json) {
+        if (!ok) {
+          reject(json);
+          return;
+        }
+        const allBookings = {};
+        each(json, function (_, booking) {
+          allBookings[booking.id] = cc_getCRBooking(booking);
+        });
+        resolve(allBookings);
+      }, true, false, "churchresource");
+  });
 }
 
 function cc_buildDates() {
@@ -621,11 +701,27 @@ function getCSEventId(currentEvent, date, withoutTime) {
 }
 
 function addCSEvent(currentEvent, csevent) {
+    if (currentEvent.csevents == null) {
+        currentEvent.csevents = {};
+    }
+    else if (currentEvent.csevents instanceof Array) {
+        var csEventsObject = {};
+        Object.keys(currentEvent.csevents).forEach(function(key) {
+            if (currentEvent.csevents[key] != null) csEventsObject[key] = currentEvent.csevents[key];
+        });
+        currentEvent.csevents = csEventsObject;
+    }
+    if (currentEvent.newCSEventId == null) currentEvent.newCSEventId = 0;
+    currentEvent.newCSEventId--;
+    currentEvent.csevents[currentEvent.newCSEventId] = csevent;
+}
+
+/*function addCSEvent(currentEvent, csevent) {
   if (currentEvent.newCSEventId == null) currentEvent.newCSEventId = 0;
   currentEvent.newCSEventId = currentEvent.newCSEventId - 1;
   if (currentEvent.csevents == null) currentEvent.csevents = new Object();
   currentEvent.csevents[currentEvent.newCSEventId] = csevent;
-}
+}*/
 
 /**
  * [deleteNewerExceptionsAndAdditions description]

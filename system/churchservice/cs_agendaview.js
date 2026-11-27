@@ -59,7 +59,7 @@ AgendaView.prototype.addMoreCols = function() {
     }
   });
   elem.find("input:checkbox").click(function(c) {
-    masterData.settings[$(this).attr("id")]=($(this).attr("checked")=="checked"?1:0);
+    masterData.settings[$(this).attr("id")]=($(this).prop("checked")?1:0);
     churchInterface.jsendWrite({func:"saveSetting", sub:$(this).attr("id"), val:masterData.settings[$(this).attr("id")]});
     t.renderList();
   });
@@ -499,6 +499,7 @@ AgendaView.prototype.saveServiceGroupNote = function (data, servicegroup_id) {
 
 
 AgendaView.prototype.renderAddButtons = function() {
+  var t=this;
   $("#cdb_content div.bottom-field").remove ();
   var form = new CC_Form();
   form.addHtml('<p><div class="bottom-field well"> ');
@@ -511,12 +512,14 @@ AgendaView.prototype.renderAddButtons = function() {
   $("#cdb_content").append(form.render());
 
   $("#cdb_content div.bottom-field input.add-item").click(function() {
-    var item=churchcore_getLastElement(t.currentAgenda.items);
+    //var item=churchcore_getLastElement(t.currentAgenda.items);
+    var items = t.getData(true);
+    var item = items[items.length - 1];
     // When addings songs it will lead to the songView, where I can select a song
     if ($(this).hasClass("song")) {
       churchInterface.setCurrentLazyView("SongView", false, function(view) {
         view.songselect={post:true, orig_item_id:item.id};
-      })
+      });
     }
     else {
       t.addItem(item.id, true, $(this).hasClass("header"));
@@ -570,7 +573,7 @@ AgendaView.prototype.addFurtherListCallbacks = function(cssid, smallVersion) {
       if (song!=null) {
         song.active_arrangement_id=arr_id;
         churchInterface.setCurrentLazyView("SongView", true, function(view) {
-          view.setFilter("searchEntry", encodeURIComponent("#")+getSongFromArrangement(arr_id).id);
+          view.setFilter("searchEntry", "#"+getSongFromArrangement(arr_id).id);
         });
       }
     });
@@ -1309,7 +1312,13 @@ AgendaView.prototype.getListHeader = function () {
           t.saveAgenda(t.currentAgenda);
         }
         if (o.email==1) {
-          churchInterface.views.ListView.sendEMailToEvent(allEvents[t.currentAgenda.event_ids[0]]);
+          //churchInterface.views.ListView.sendEMailToEvent(allEvents[t.currentAgenda.event_ids[0]]);
+          var event = allEvents[t.currentAgenda.event_ids[0]];
+          if (event != null) {
+            churchInterface.setCurrentLazyView("ListView", false, function(listView) {
+              listView.sendEMailToEvent(event);
+            });
+          }
         }
         elem.dialog("close");
         t.renderList();

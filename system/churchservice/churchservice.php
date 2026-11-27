@@ -160,9 +160,9 @@ function churchservice__printview() {
 
   drupal_add_css(ASSETS.'/fileuploader/fileuploader.css');
 
-  drupal_add_js(BOOTSTRAP.'/js/bootstrap-multiselect.js');
+  drupal_add_js(ASSETS.'/bootstrap-'.BOOTSTRAP_VERSION.'/js/bootstrap-multiselect.js');
   drupal_add_js(ASSETS.'/fileuploader/fileuploader.js');
-  drupal_add_js(ASSETS.'/js/jquery.history.js');
+  //drupal_add_js(ASSETS.'/jquery-'.JQUERY_VERSION.'/jquery.history.js');
 
   drupal_add_js(ASSETS.'/mediaelements/mediaelement-and-player.min.js');
   drupal_add_css(ASSETS.'/mediaelements/mediaelementplayer.css');
@@ -208,9 +208,9 @@ function churchservice_main() {
 
   drupal_add_css(ASSETS.'/fileuploader/fileuploader.css');
 
-  drupal_add_js(BOOTSTRAP.'/js/bootstrap-multiselect.js');
+  drupal_add_js(ASSETS.'/bootstrap-'.BOOTSTRAP_VERSION.'/js/bootstrap-multiselect.js');
   drupal_add_js(ASSETS.'/fileuploader/fileuploader.js');
-  drupal_add_js(ASSETS.'/js/jquery.history.js');
+ // drupal_add_js(ASSETS.'/jquery-'.JQUERY_VERSION.'/jquery.history.js');
 
   drupal_add_js(ASSETS.'/mediaelements/mediaelement-and-player.min.js');
   drupal_add_css(ASSETS.'/mediaelements/mediaelementplayer.css');
@@ -345,7 +345,10 @@ function churchservice_getCurrentEvents() {
                   ORDER BY sg.sortkey, s.sortkey");
     foreach($ess as $es) {
       $istdrin = false;
-      $service_groups = explode(',',$es->cdb_gruppen_ids);
+      //$service_groups = explode(',',$es->cdb_gruppen_ids);
+      $service_groups = !empty($es->cdb_gruppen_ids)
+          ? explode(',', $es->cdb_gruppen_ids)
+          : array();
       foreach ($service_groups as $service_group) {
         if (in_array($service_group, $mygroups))
           $istdrin = true;

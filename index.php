@@ -1,14 +1,13 @@
 <?php 
 /**
- * ChurchTools 2.0
- * http://www.churchtools.de
+ * ChurchTools 2.x
  *
- * Copyright (c) 2014 Jens Martin Rauen
+ * Copyright (c) 2014 Jens Martin Rauen up from V.2.6 (c) 2025 Juergen Taeuber
  * Licensed under the MIT license, located in LICENSE.txt 
  */
 
-if (!version_compare(PHP_VERSION, '5.3.0', '>=')) {
-  die("Software requires PHP version 5.3.0 or newer");
+if (!version_compare(PHP_VERSION, '8.5.13', '>=')) {
+  die("Software requires PHP version 8.5.13 or newer");
 }
 
 //public/index.php oder früh in der Bootstrap-Datei

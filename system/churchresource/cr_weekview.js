@@ -913,7 +913,7 @@ WeekView.prototype.prepareSaveBookingDetail = function (elem) {
   a.status_id=$("select[id=InputStatus]").val();
   a.text=$("input[id=text]").val().trim();
   a.location=$("input[id=location]").val().trim();
-  a.show_in_churchcal_yn=($("input[id=showinchurchcal]").attr("checked")=="checked"?1:0);
+  a.show_in_churchcal_yn=($("input[id=showinchurchcal]").prop("checked")?1:0);
   a.note=$("#inputNote").val().trim();
   if ($("#assistance_user").attr("data-id") != null) {
     a.person_id=$("#assistance_user").attr("data-id");
@@ -1086,7 +1086,7 @@ WeekView.prototype.showBookingDetails = function(func, id, date, element) {
   myEvent.askForSplit(t.mousePosition, function(untilEnd) {
     if (untilEnd!=null) {
       myEvent.doSplit(date, untilEnd, function(newEvent, pastEvent) {
-        t.renderEditEvent(func, newEvent, myEvent, myEvent.isSeries(), untilEnd, function(newEvent, func) {
+        t.renderEditEvent(func, newEvent, myEvent, myEvent.isSeries(), untilEnd, date, function(newEvent, func) {
           if (myEvent.cc_cal_id==null || myEvent.cc_cal_id==0) {
             newEvent.save();
             if (pastEvent!=null) pastEvent.save(); // Only for real splits

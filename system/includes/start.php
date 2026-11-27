@@ -451,15 +451,11 @@ function churchtools_app() {
   $lang     = getConf("language");
   $simulate = getVar("simulate", false, $_SESSION);
   $sitename = getConf("site_name");
+  $sitewebsite = getConf("site_website");
   if (getConf("test")) $sitename .= " TEST ";
   $logo = ($logo = getConf("site_logo")) ? "$files_dir/files/logo/$logo" : '';
 
   include (INCLUDES . "/header.php");
   echo $content;
   //include (INCLUDES . "/footer.php"); //240615-JT: Footer in den Header umgestellt
-//      echo($base_url); //https://ct.feg-nuernberg.de
-//      echo($files_dir); //sites/ct
-//	  echo($arr->'b8dfd45eadee6b70d3b30d7538d357f0');
-
-
 }

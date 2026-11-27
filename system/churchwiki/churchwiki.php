@@ -309,7 +309,7 @@ function help_main() {
 function churchwiki_main() {
   global $files_dir;
 
-  drupal_add_js(ASSETS . '/js/jquery.history.js');
+  //drupal_add_js(ASSETS . '/jquery-'. JQUERY_VERSION .'/jquery.history.js');
 
   drupal_add_css(ASSETS . '/fileuploader/fileuploader.css');
   drupal_add_js(ASSETS . '/fileuploader/fileuploader.js');
@@ -359,7 +359,7 @@ function churchwiki_main() {
 function churchwiki__printview() {
   global $files_dir;
 
-  drupal_add_js(ASSETS . '/js/jquery.history.js');
+  //drupal_add_js(ASSETS . '/jquery-'. JQUERY_VERSION .'/jquery.history.js');
 
   drupal_add_css(ASSETS . '/fileuploader/fileuploader.css');
   drupal_add_js(ASSETS . '/fileuploader/fileuploader.js');

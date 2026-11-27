@@ -29,7 +29,7 @@
   <entry key="persons">Personen</entry>
   <entry key="simulate.user">Benutzer simulieren</entry>
   <entry key="now.user.x.will.be.simulated">Ab sofort wird der Benutzer {0} simuliert. Um zum vorigen Benutzer zurückzukehren, bitte im Benutzer-Menü 'Simulieren beenden' anklicken.</entry>
-  <entry key="simulate.information.text">Hiermith kann ein Administrator die Berechtigungen eines anderen Benutzer testen, in dem dieser simuliert wird.</entry>
+  <entry key="simulate.information.text">Hiermit kann ein Administrator die Berechtigungen eines anderen Benutzer testen, in dem dieser simuliert wird.</entry>
   <entry key="name.of.person">Personenname eingeben</entry>
   <entry key="write.email.to.admin">Email an den Administrator schreiben</entry>
 
@@ -296,7 +296,7 @@
   <entry key="id">ID</entry>
   <entry key="sortkey">Sortierung</entry>
   <entry key="bezeichnung">Bezeichnung</entry> <!-- not used -->
-  <entry key="really.delete.dataset.x.be.careful">SOll der Datensatz {0} wirklich gelöscht werden? Bitte sicherstellen, dass keine Daten mehr auf diesen Datensatz verweisen, sonst kann es zu Problemen kommen!</entry>
+  <entry key="really.delete.dataset.x.be.careful">Soll der Datensatz {0} wirklich gelöscht werden? Bitte sicherstellen, dass keine Daten mehr auf diesen Datensatz verweisen, sonst kann es zu Problemen kommen!</entry>
   <entry key="really.delete.file">Soll die Datei wirklich gelöscht werden?</entry>
   <entry key="send.bcc.copy.to.myself">eine BCC-Kopie an mich senden.</entry>
   <entry key="send.email.to.x">Email an {0} senden</entry>

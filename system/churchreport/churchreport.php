@@ -18,7 +18,7 @@
 function churchreport_main() {
   global $files_dir;
 
-  drupal_add_js(ASSETS . '/js/jquery.history.js');
+  //drupal_add_js(ASSETS . '/jquery-'.JQUERY_VERSION.'/jquery.history.js');
 
   drupal_add_js(CHURCHCORE . '/cc_abstractview.js');
   drupal_add_js(CHURCHCORE . '/cc_standardview.js');

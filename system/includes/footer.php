@@ -30,6 +30,7 @@
 
     </footer>
   </div>
-<script src="<?=BOOTSTRAP?>/js/bootstrap.js"></script>
+<!-- JT-ToDo: Warum muss das auch noch einmal im Footer sein, wenn es im Header bereist ist?-->  
+<script src="<?=ASSETS ?>/bootstrap-<?= BOOTSTRAP_VERSION ?>/js/bootstrap.js"></script> 
 </body>
 </html>

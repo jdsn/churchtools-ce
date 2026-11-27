@@ -21,6 +21,8 @@ class CTChurchCalModule extends CTAbstractModule {
     $ret["reminder"]            = ct_getMyReminders($user->id, "event");
     $ret["base_url"]            = $base_url;
     $ret["user_pid"]            = $user->id;
+    $ret["settings_core"]       = churchcore_getUserSettings("churchcore", $user->id);
+
     if (user_access("view", "churchdb")) {
       $ret["cdb_bereich"]   = churchcore_getTableData("cdb_bereich");
       $ret["cdb_status"]    = churchcore_getTableData("cdb_status");

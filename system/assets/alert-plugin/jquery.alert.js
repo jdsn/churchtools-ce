@@ -87,7 +87,7 @@
             if(op.title)$("#"+con.idx).find('#'+con.tt).html(op.title); else $("#"+con.idx).find('#'+con.tt).remove();
             $("#"+con.idx).find('#'+con.tb).html(msg);
             $("#"+con.idx).find('#'+con.em).html(op.em);
-            $("#"+con.idx).find('#'+con.btn).find('.alert-button-confirm').unbind('click.confirm').bind('click.confirm',function(e){
+            $("#"+con.idx).find('#'+con.btn).find('.alert-button-confirm').off('click.confirm').on('click.confirm',function(e){
                 e.preventDefault()
                 event.confirm(op);
             })
@@ -107,11 +107,11 @@
             $("#" + con.idx).find('#' + con.tt).html(op.title);
             $("#" + con.idx).find('#' + con.tb).html(msg);
             $("#" + con.idx).find('#' + con.em).html(op.em);
-            $("#" + con.idx).find('#' + con.btn).find('.alert-button-confirm').unbind('click.confirm').bind('click.confirm', function (e) {
+            $("#" + con.idx).find('#' + con.btn).find('.alert-button-confirm').off('click.confirm').on('click.confirm', function (e) {
                 e.preventDefault()
                 event.confirm(op);
             })
-            $("#" + con.idx).find('#' + con.btn).find('.alert-button-close').unbind('click.close').bind('click.close', function (e) {
+            $("#" + con.idx).find('#' + con.btn).find('.alert-button-close').off('click.close').on('click.close', function (e) {
                 e.preventDefault()
                 event.cancel(op);
             })
@@ -132,12 +132,12 @@
             $("#" + con.idx).find('#' + con.tt).html(op.title);
             $("#" + con.idx).find('#' + con.tb).html(msg);
             $("#" + con.idx).find('#' + con.em).html(op.em);
-            $("#" + con.idx).find('#' + con.btn).find('.alert-button-confirm').unbind('click.confirm').bind('click.confirm', function (e) {
+            $("#" + con.idx).find('#' + con.btn).find('.alert-button-confirm').off('click.confirm').on('click.confirm', function (e) {
                 e.preventDefault()
                 op.value =$("#" + con.idx).find('#' + con.input).val();
                 event.confirm(op);
             })
-            $("#" + con.idx).find('#' + con.btn).find('.alert-button-close').unbind('click.close').bind('click.close', function (e) {
+            $("#" + con.idx).find('#' + con.btn).find('.alert-button-close').off('click.close').on('click.close', function (e) {
                 e.preventDefault()
                 event.cancel(op);
             })

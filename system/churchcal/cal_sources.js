@@ -132,26 +132,33 @@ function _getEventsFromDate(cs_events, start, end) {
  * @param cs_events
  * @param o
  */
-function _addEventsToDateIndex(cs_events, o) {
-  if (o.runningDate==null) o.runningDate = new Date(o.start.getTime());
-  var year=cs_events[o.runningDate.getFullYear()];
-  if (year==null) year=new Array();
+function _addEventsToDateIndex(csEvents, event) {
+    var current = moment(event.start).startOf("day");
+    var end = event.end
+        ? moment(event.end)
+        : current.clone().add(1, "day");
+    // Ein-Tages-/Ganztagstermin mit identischem Start und Ende
+    if (!end.isAfter(current)) end = current.clone().add(1, "day");
+    while (current.isBefore(end)) {
+        var date = current.toDate();
+        var yearKey = date.getFullYear();
+        var monthKey = date.getMonth() + 1;
+        var dayKey = date.getDate();
+        if (csEvents[yearKey] == null) {
+            csEvents[yearKey] = [];
+        }
+        if (csEvents[yearKey][monthKey] == null) {
+            csEvents[yearKey][monthKey] = [];
+        }
+        if (
+            csEvents[yearKey][monthKey][dayKey] == null) {
+            csEvents[yearKey][monthKey][dayKey] = [];
+        }
+        csEvents[yearKey][monthKey][dayKey]
+            .push(event);
 
-  var month=year[o.runningDate.getMonth()+1];
-  if (month==null) month=new Array();
-
-  var day=month[o.runningDate.getDate()];
-  if (day==null) day=new Array();
-
-  day.push(o);
-  month[o.runningDate.getDate()]=day;
-  year[o.runningDate.getMonth()+1]=month;
-  cs_events[o.runningDate.getFullYear()]=year;
-
-  o.runningDate.addDays(1);
-  if (o.end != null && o.runningDate.getTime() < o.end.getTime()) {
-   _addEventsToDateIndex(cs_events, o);
-  }
+        current.add(1, "day");
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -173,8 +180,8 @@ function mapEvents(allEvents) {
         each(churchcore_getAllDatesWithRepeats(a), function(k,d) {
           var o=Object();
           o.id= a.id;  // Id muss eindeutig sein, sonst macht er daraus einen Serientermin!
-          o.category_id= a.category_id; //240620-JT: Damit auch ein Asprung zum Termin möglich ist.
-          o.modified_pid= a.modified_pid; //240620-JT: Damit auch ein Asprung zum Termin möglich ist.
+          o.category_id= a.category_id; //240620-JT: Damit auch ein Absprung zum Termin möglich ist.
+          o.modified_pid= a.modified_pid; //240620-JT: Damit auch ein Absprung zum Termin möglich ist.
           o.repeat_id= a.repeat_id; //250119-JT: Damit ein Serientermin in der Listausgabe ersichtlich ist.
           o.title= '<span class="event-title">'+a.bezeichnung+'</span>';
           o.servicetext = "";//JT-200729
@@ -197,8 +204,8 @@ function mapEvents(allEvents) {
           }
           o.bezeichnungservicetext=o.bezeichnung+o.servicetext;//JT-200729
           if (a.bookings!=null && masterData.resources!=null) {
-            bookingsT = "";
-            bookingsT_br = "";
+            var bookingsT = "";
+            var bookingsT_br = "";
             each(a.bookings, function(i,e) {
               if (masterData.resources[e.resource_id]!=null) {
                 if (e.status_id != 99 && e.status_id != 3) {
@@ -207,7 +214,8 @@ function mapEvents(allEvents) {
                     bookingsT_br = bookingsT_br +'<br/><font color="red">'+masterData.resources[e.resource_id].bezeichnung+'?</font>';
                   }
                   else {
-                    bookingsT = bookingsT +masterData.resources[e.resource_id].bezeichnung.join+", ";
+                    //bookingsT = bookingsT +masterData.resources[e.resource_id].bezeichnung.join+", "; //260927-JT todo ist das Join wirklich ein Wert? Oder ein Fehler?
+                    bookingsT = bookingsT +masterData.resources[e.resource_id].bezeichnung+", ";
                     bookingsT_br = bookingsT_br +'<br/>'+masterData.resources[e.resource_id].bezeichnung;
                   }
                 }
@@ -219,11 +227,29 @@ function mapEvents(allEvents) {
           o.start= d.startdate;
           o.end = d.enddate;
           // Tagestermin?
-          if (churchcore_isAllDayDate(o.start, o.end)) {
+
+          // 260818-JT: V3: Tagesevent ist mit AllDay=true zu kennzeichnen, sonst wird es nicht korrekt angezeigt.
+          //o.allDay = d.allDay;
+          o.allDay = churchcore_isAllDayDate(o.start, o.end);
+          /*
+          var isAllDay = churchcore_isAllDayDate(o.start, o.end);
+          if (isAllDay) {
+            o.allDay = true;
+            // Uhrzeit entfernen (SEHR wichtig!)
+            o.start = toDateOnly(o.start);
+            if (o.end) {
+              o.end = toDateOnly(o.end); // exklusives Enddatum
+            }
+          } else {
+            o.allDay = false;
+          }
+          */
+
+          /*if (churchcore_isAllDayDate(o.start, o.end)) {
             o.allDay=churchcore_isAllDayDate(o.start, o.end);
             // Add 1 day, because fullCalendar 2.0 works with exclusive end date!
             o.end.addDays(1);
-          }
+          }*/
 
           if ((a.category_id!=null) && (masterData.category[a.category_id].color!=null)){
             o.color=masterData.category[a.category_id].color;
@@ -258,7 +284,7 @@ CalCCType.prototype.jsonCall = function(ids) {
         });
       }
     }
-    else $.alert(_("error") + ": " + status,{title: _('title.alert'), confirmButton: _('close')});
+    else $.alert(_("error") + ": " + cats,{title: _('title.alert'), confirmButton: _('close')});
     //else alert("Fehler: "+status);
   });
 };
@@ -301,7 +327,7 @@ CalBirthdayType.prototype.jsonCall = function(ids) {
         t.showEventsOnCal(id);
       }
     }
-    else $.alert(_("error") + ": " + status,{title: _('title.alert'), confirmButton: _('close')});
+    else $.alert(_("error") + ": " + json,{title: _('title.alert'), confirmButton: _('close')});
     //else alert("Fehler: "+status);
   });
 };
@@ -357,7 +383,7 @@ CalAllBirthdayType.prototype.jsonCall = function(ids) {
         t.showEventsOnCal(id);
       }
     }
-    else $.alert(_("error") + ": " + status,{title: _('title.alert'), confirmButton: _('close')});
+    else $.alert(_("error") + ": " + json,{title: _('title.alert'), confirmButton: _('close')});
     //else alert("Fehler: "+status);
   });
 };
@@ -388,7 +414,7 @@ CalMyServicesType.prototype.jsonCall = function(id) {
          t.showEventsOnCal(id);
        }
      }
-     else $.alert(_("error") + ": " + status,{title: _('title.alert'), confirmButton: _('close')});
+     else $.alert(_("error") + ": " + json,{title: _('title.alert'), confirmButton: _('close')});
      //else alert("Fehler: "+status);
   });
 };
@@ -450,11 +476,11 @@ CalAbsentsType.prototype.jsonCall = function(id) {
        if (ok) {
          t.data[id].events=json;
          t.data[id].status="loaded";
-         if (t.data[id].status!="hide") {
+         if (!t.data[id].hide) {
            t.showEventsOnCal(id);
          }
        }
-       else $.alert(_("error") + ": " + status,{title: _('title.alert'), confirmButton: _('close')});
+       else $.alert(_("error") + ": " + json,{title: _('title.alert'), confirmButton: _('close')});
        //else alert("Fehler: "+status);
     });
   }
@@ -476,14 +502,19 @@ CalAbsentsType.prototype.showEventsOnCal = function(id) {
       }
       o.bezeichnung=masterData.absent_reason[a.reason_id].bezeichnung;
     }
-
-    if (churchcore_isAllDayDate(o.start, o.end)) {
+    
+    // 260818-JT: V3: Tagesevent ist mit AllDay=true zu kennzeichnen, sonst wird es nicht korrekt angezeigt.
+    //o.allDay = a.allDay;
+    // Ganztag aus den tatsächlich gespeicherten CT-Datumswerten ermitteln
+    o.allDay = churchcore_isAllDayDate(o.start, o.end);
+    /*if (churchcore_isAllDayDate(o.start, o.end)) {
       o.allDay = true;
       // Add 1 day, because fullCalendar 2.0 works with exclusive end date!
       o.end.addDays(1);
     }
     else
       o.allDay= false;
+    */
     _addEventsToDateIndex(cr, o);
   });
   if (t.data[id].status!="hide") {
@@ -524,7 +555,7 @@ CalMyAbsentsType.prototype.jsonCall = function(id) {
         t.showEventsOnCal(id);
       }
     }
-    else $.alert(_("error") + ": " + status,{title: _('title.alert'), confirmButton: _('close')});
+    else $.alert(_("error") + ": " + json,{title: _('title.alert'), confirmButton: _('close')});
     //else alert("Fehler: "+status);
  });
 };

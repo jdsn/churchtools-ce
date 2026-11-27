@@ -22,6 +22,9 @@ function admin_main() {
   $form->addField('site_organisation', '', 'INPUT_REQUIRED', t('site.organisation'))
     ->setValue($config['site_organisation']);
 
+  $form->addField('site_website', '', 'INPUT_REQUIRED', t('site.website'))
+    ->setValue($config['site_website']);
+
   $form->addField('welcome', '', 'INPUT_REQUIRED', t('welcome.message'))
     ->setValue($config['welcome']);
 

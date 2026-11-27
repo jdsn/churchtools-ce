@@ -110,5 +110,8 @@ lang["churchcal"] = {
     "event.registration.grouplist": "Les groupes suivants sont maintenant cr\u00e9\u00e9s et li\u00e9s au calendrier\u00a0:",
     "event.registration.title": "Cr\u00e9er des groupes pour l'inscription",
     "event.registration.title.singular": "Cr\u00e9er un groupe pour l'inscription",
-    "event.registration.template.group.info": "Sans s\u00e9lectionner de mod\u00e8le de copie, un nouveau groupe est cr\u00e9\u00e9 et li\u00e9. Il est non publi\u00e9 par d\u00e9faut et les demandes de participation sont d\u00e9sactiv\u00e9es. Des modifications peuvent \u00eatre apport\u00e9es dans le groupe sous Param\u00e8tres > Connexion au groupe."
+    "event.registration.template.group.info": "Sans s\u00e9lectionner de mod\u00e8le de copie, un nouveau groupe est cr\u00e9\u00e9 et li\u00e9. Il est non publi\u00e9 par d\u00e9faut et les demandes de participation sont d\u00e9sactiv\u00e9es. Des modifications peuvent \u00eatre apport\u00e9es dans le groupe sous Param\u00e8tres > Connexion au groupe.",
+
+    "slot.label.format.time": "h:mma",
+    "two.weeks": "2 Semaines",
 };

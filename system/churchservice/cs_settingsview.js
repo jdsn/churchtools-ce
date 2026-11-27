@@ -120,7 +120,7 @@ SettingsView.prototype.renderList = function() {
     churchInterface.jsendWrite({func:"saveSetting", sub:$(this).attr("id"), val:$(this).val()});
   });
   $("#cdb_content input:checkbox").click(function(c) {
-    masterData.settings[$(this).attr("id")]=($(this).attr("checked")=="checked"?1:0);
+    masterData.settings[$(this).attr("id")]=($(this).prop("checked")?1:0);
     churchInterface.jsendWrite({func:"saveSetting", sub:$(this).attr("id"), val:masterData.settings[$(this).attr("id")]});
   });
   $("#cdb_content a.abo_ical").click(function(c) {

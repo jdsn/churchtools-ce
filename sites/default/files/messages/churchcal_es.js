@@ -110,5 +110,8 @@ lang["churchcal"] = {
     "event.registration.grouplist": "Los siguientes grupos ya est\u00e1n creados y vinculados al calendario:",
     "event.registration.title": "Crear grupos para el registro",
     "event.registration.title.singular": "Crear un grupo para el registro",
-    "event.registration.template.group.info": "Sin seleccionar una plantilla, se crea un nuevo grupo y se vincula. No se publica por defecto y se desactivan las solicitudes de participaci\u00f3n. Los cambios se pueden hacer en el grupo, en Configuraci\u00f3n > Entrar en el grupo."
+    "event.registration.template.group.info": "Sin seleccionar una plantilla, se crea un nuevo grupo y se vincula. No se publica por defecto y se desactivan las solicitudes de participaci\u00f3n. Los cambios se pueden hacer en el grupo, en Configuraci\u00f3n > Entrar en el grupo.",
+
+    "slot.label.format.time": "h:mma",
+    "two.weeks": "2 Semanas",
 };

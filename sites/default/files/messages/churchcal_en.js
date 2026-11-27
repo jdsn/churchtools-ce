@@ -114,5 +114,6 @@ lang["churchcal"] = {
 	"created.by.on": "Created by {0} on {1}",
     "inform.creator.about.changes": "Inform creator about changes",
 	"really.delete.with.all.services.and.reservations": "Do you really want to delete this? All rota assignments and reservations will be deleted, too. Persons on duty will be notified of this deletion!",
-
+    "slot.label.format.time": "h:mma",
+    "two.weeks": "2 Weeks",
 };

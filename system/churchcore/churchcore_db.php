@@ -216,14 +216,15 @@ function ct_sendPendingNotifications($max_delayhours = null) {
 
   foreach ($res as $n) {
     // Check if there is a pending notifications for a person and domain_type
+
     $personANDtypes = db_query(
-         'SELECT n.person_id, n.domain_type FROM {cc_notification} n
-          WHERE n.notificationtype_id=:nt_id AND (lastsenddate IS NULL OR
-          (TIME_TO_SEC(TIMEDIFF(NOW(), lastsenddate)) / 3600)>:delay_hours)
+        'SELECT n.person_id, n.domain_type FROM {cc_notification} n
+          WHERE n.notificationtype_id = :nt_id AND (NULLIF(lastsenddate, \'\') IS NULL OR 
+                TIMESTAMPDIFF(SECOND, NULLIF(lastsenddate, \'\'), NOW()) / 3600 > :delay_hours)
           GROUP BY n.person_id, n.domain_type',
-          array (':nt_id' => $n->id,
-                 ':delay_hours' => $n->delay_hours
-          ));
+        array(':nt_id' => $n->id,
+              ':delay_hours' => $n->delay_hours
+        ));
 
     // Collect all notifications in this type for each person and domain_type
     foreach ($personANDtypes as $personANDtype) {
@@ -236,13 +237,14 @@ function ct_sendPendingNotifications($max_delayhours = null) {
 
       // Get all logs for each notification after? each lastsenddate
       foreach ($notis as $noti) {
+        $lastsenddate = !empty($noti->lastsenddate) ? $noti->lastsenddate : null;
         $logs = db_query("SELECT l.txt AS text, DATE_FORMAT(datum, '%e.%c.%Y %H:%i') date FROM {cdb_log} l
                           WHERE domain_type=:domain_type AND domain_id=:domain_id
                             AND (:lastsenddate IS NULL OR TIME_TO_SEC(TIMEDIFF(datum, :lastsenddate))>0)
                           ORDER BY datum DESC",
                           array (":domain_type" => $personANDtype->domain_type,
                                  ":domain_id" => $noti->domain_id,
-                                 ":lastsenddate" => $noti->lastsenddate,
+                                 ":lastsenddate" => $lastsenddate,
                           ));
         $messages = array();
         foreach ($logs as $log) $messages[] = $log;
@@ -425,6 +427,13 @@ function htmlize($text) {
  *
  * @return string
  */
+function l(string $name, string $url, ?array $params = null): string {
+    $query = $params
+        ? '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986)
+        : '';
+    return '<a href="' . htmlspecialchars($url . $query, ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($name, ENT_QUOTES, 'UTF-8') . '</a>';
+}
+/*löschen 260927-JT
 function l($name, $url, $params = null) {
 
 //   if ($params == null) $param = "";
@@ -441,6 +450,7 @@ function l($name, $url, $params = null) {
   $params = ($params ? '?' . http_build_query($parameter, '', '&') : '');
   return '<a href="' . $url . $param . '">' . $name . '</a>';
 }
+*/
 
 /**
  * Add error div with message to $content
@@ -691,6 +701,8 @@ function churchcore_mail($from, $to, $subject, $content, $htmlmail = false, $wit
     '%username' => (isset($user->cmsuserid) ? $user->cmsuserid : "anonymus"),
     '%useremail' => (isset($user->email) ? $user->email : "anonymus"),
     '%sitename' => getConf('site_name'),
+    '%siteorganisation' => getConf('site_organisation'),
+    '%sitewebsite' => getConf('site_website'),
     '%sitemail' => getConf('site_mail'), '%siteurl' => $base_url,
   );
   // replace variables in content
@@ -1111,8 +1123,12 @@ function drupal_add_header($header) {
   $add_header .= $header . "\n";
 }
 
-function drupal_add_http_header($name, $val, $replace) {
-  header("$name: $val", $replace);
+function drupal_add_http_header(
+    string $name,
+    string $value,
+    bool $replace = true
+): void {
+    header($name . ': ' . $value, $replace);
 }
 
 // ----------------------------------------
@@ -1150,10 +1166,16 @@ function drupal_json_output($mixed, int $status = 200): void {
       header('Expires: 0');
       http_response_code(500);
     }
+    error_log('JSON encoding failed: ' . $e->getMessage());
     echo json_encode([
-      'error'  => 'JSON encoding failed',
-      'detail' => $e->getMessage(),
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        'status' => 'error',
+        'message' => 'JSON encoding failed'
+    ]);
+    //löschen 260927-JT
+    //echo json_encode([
+    //  'error'  => 'JSON encoding failed',
+    //  'detail' => $e->getMessage(),
+    //], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
   }
 
@@ -2399,12 +2421,20 @@ function getAuthTable() {
  * @param string $email
  * @return user object or false
  */
+function churchcore_getPersonByEMail(string $email) {
+    return db_query(
+        "SELECT * FROM {cdb_person} WHERE email = :email",
+        [':email' => $email]
+    )->fetch();
+}
+/* löschen 260927-JT 
 function churchcore_getPersonByEMail($email) {
   $res = db_query("SELECT * FROM {cdb_person}
                    WHERE email='$email'")
                    ->fetch();
   return $res;
 }
+*/
 
 /**
  * get a random string
@@ -2523,7 +2553,7 @@ function db_connect() {
   global $config, $db_pdo;
   try {
     $db_pdo = new PDO("mysql:host={$config["db_server"]};dbname={$config["db_name"]};charset=utf8", $config["db_user"], $config["db_password"],
-                       array ( PDO::ATTR_PERSISTENT => TRUE, PDO::MYSQL_ATTR_INIT_COMMAND => 'SET NAMES utf8'));
+                       array ( PDO::ATTR_PERSISTENT => TRUE, Pdo\Mysql::ATTR_INIT_COMMAND => 'SET NAMES utf8'));
   }
   catch (PDOException $e) {
     $error_message = "<h3>Database connection error</h3>";
@@ -2919,48 +2949,47 @@ function churchcore_isAllowedMasterData($masterDataTables, $tablename) {
  * @param string $table
  */
 function churchcore_saveMasterData($id, $table) {
-  // id not null, UPDATE
+  // Vorhandener Datensatz: UPDATE
   if ($id != "null" && $id != "") {
+    $id = (int)$id;
     $i = 0;
     $sql = "UPDATE {" . $table . "} SET ";
     while (isset($_POST["col" . $i])) {
       if ($_POST["value" . $i] != "null") {
-        $sql .= $_POST["col" . $i] . "='" . str_replace("'", "\'", $_POST["value" . $i]) . "', ";
+        $sql .= $_POST["col" . $i] . "='" . str_replace("'", "\\'", $_POST["value" . $i]) . "', ";
       }
-      else $sql .= $_POST["col" . $i] . "=null, ";
+      else {$sql .= $_POST["col" . $i] . "=null, ";}
       $i++;
     }
     $sql = substr($sql, 0, strlen($sql) - 2);
-    $sql = $sql . " WHERE id=$id";
+    $sql .= " WHERE id=" . $id;
+    $saved_id = $id;
   }
-  // id is null => INSERT
+  // Neuer Datensatz: INSERT
   else {
-    // get MaxId for new record. We dont use auto_inecrement, so the IDs can be choosen
     $arr = db_query("SELECT MAX(id) id FROM {" . $table . "}")->fetch();
-    $max_id = $arr->id + 1;
-
-    $sql = "INSERT INTO {" . $_POST["table"] . "} (id, "; // NEVER TRUST USER INPUT!!!
-    // Build Cols
+    $max_id = ($arr && $arr->id !== null) ? ((int)$arr->id + 1) : 1;
+    $sql = "INSERT INTO {" . $table . "} (id, ";
     $i = 0;
     while (isset($_POST["col" . $i])) {
-      $sql = $sql . $_POST["col" . $i] . ", ";
+      $sql .= $_POST["col" . $i] . ", ";
       $i++;
     }
     $sql = substr($sql, 0, strlen($sql) - 2);
-    // build values
-    $sql = $sql . ") values (" . $max_id . ",";
+    $sql .= ") VALUES (" . $max_id . ", ";
     $i = 0;
     while (isset($_POST["col" . $i])) {
-      if ($_POST["value" . $i] != "null") $sql = $sql . "'" . str_replace("'", "\'", $_POST["value" . $i]) . "', "; // NEVER TRUST USER INPUT!!!
-      else $sql = $sql . "null, ";
+      if ($_POST["value" . $i] != "null") { $sql .= "'" . str_replace("'", "\\'", $_POST["value" . $i]) . "', ";}
+      else {$sql .= "null, ";}
       $i++;
     }
     $sql = substr($sql, 0, strlen($sql) - 2);
-    $sql = $sql . ") ";
+    $sql .= ")";
+    $saved_id = $max_id;
   }
   db_query($sql);
+  return $saved_id;
 }
-
 
  //230219_JT: von churchservice übertragen, damit im core die DB-Abfrage ausgeführt werden kann - Aktuell parallel pflegen!
  //230226_JT: Sorierung soll laut SQL beibehalten werden und keine Array-Klammerung auf Person.

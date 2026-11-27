@@ -143,6 +143,15 @@ function churchcal_createEvent($params, $callCS=true, $withoutPerm = false) {
   global $user, $base_url;
   // if source is another module rights are already checked
   //echo "<script>console.log('churchcal_createEvent',".json_encode($params).");</script>";
+
+  if (!isset($params["category_id"]) || $params["category_id"] === "" || !is_numeric($params["category_id"])) {
+      throw new CTFail("category_id fehlt oder ist ungültig.");
+  }
+  $params["category_id"] = (int) $params["category_id"];
+  if (!isset($params["bezeichnung"])) $params["bezeichnung"] = "";
+  if (!isset($params["repeat_id"])) $params["repeat_id"] = 0;
+  if (!isset($params["intern_yn"])) $params["intern_yn"] = 0;
+
   if (!$withoutPerm && !churchcal_isAllowedToEditCategory($params["category_id"])) {
     throw new CTNoPermission(t('no.create.right.for.cal.id.x', $params["category_id"]), "churchcal");
   }
@@ -315,7 +324,15 @@ function churchcal_updateEvent($params, $callCS = true, $withoutPerm = false) {
   }
   // When empty, load originEvent for later sending Change protocol
   $dummy = churchcal_getCalPerCategory(array ("category_ids" => array(0 => $old_cal->category_id)));
-  $originEvent = (array) $dummy[$old_cal->category_id][$params["id"]];
+  //$originEvent = (array) $dummy[$old_cal->category_id][$params["id"]];
+  $categoryId = $old_cal->category_id;
+  $eventId = $params["id"];
+  if (isset($dummy[$categoryId]) && isset($dummy[$categoryId][$eventId])) {
+      $originEvent = (array) $dummy[$categoryId][$eventId];
+  }
+  else {
+      $originEvent = (array) $old_cal;
+  }
 
   if (isset($params["notizen"])) $params["notizen"] = str_replace('\"', '"', $params["notizen"]);
 
@@ -351,7 +368,18 @@ function churchcal_updateEvent($params, $callCS = true, $withoutPerm = false) {
   // look which are already in DB
   if (!empty($params["exceptions"])) foreach ($params["exceptions"] as $exception) {
     if ($exception["id"] > 0) {
-      $exc[$exception["id"]]->vorhanden = true;
+      //$exc[$exception["id"]]->vorhanden = true;
+      if ($exception["id"] > 0) {
+          if (isset($exc[$exception["id"]])) {
+              $exc[$exception["id"]]->vorhanden = true;
+          }
+          else {error_log(
+                  "churchcal_updateEvent: Ausnahme-ID " .
+                  $exception["id"] .
+                  " wurde in cc_cal_except nicht gefunden."
+              );
+          }
+      }      
     }
     else {
       $add_exc = array ("cal_id" => $params["id"],
@@ -378,7 +406,18 @@ function churchcal_updateEvent($params, $callCS = true, $withoutPerm = false) {
   $add = churchcore_getTableData("cc_cal_add", null, "cal_id=" . $params["id"]);
   // look which are already in DB.
   if (!empty($params["additions"])) foreach ($params["additions"] as $addition) {
-    if ($addition["id"] > 0) $add[$addition["id"]]->vorhanden = true;
+    //if ($addition["id"] > 0) $add[$addition["id"]]->vorhanden = true;
+    if ($addition["id"] > 0) {
+        if (isset($add[$addition["id"]])) {
+            $add[$addition["id"]]->vorhanden = true;
+        }
+        else {error_log(
+                "churchcal_updateEvent: Zusatztermin-ID " .
+                $addition["id"] .
+                " wurde in cc_cal_add nicht gefunden."
+            );
+        }
+    }
     else {
       $add_add = array ("cal_id" => $params["id"],
                         "add_date" => $addition["add_date"],
@@ -537,8 +576,11 @@ function churchcal_saveSplittedEvent($params) {
 
 function churchcal_getCCEventChangeImpact($newEvent, $originEvent, $pastEvent) {
   $changes = array ();
-  $addCalChange = function (&$changes, $status, $startdate = null, $change = null) {
+  /*$addCalChange = function (&$changes, $status, $startdate = null, $change = null) {
     $changes[] = array("status" => $status, "startdate" => $startdate->format("Y-m-d"), "changes" => $change);
+  };*/
+  $addCalChange = function (array &$changes, string $status, DateTimeInterface $startdate, $change = null): void {
+      $changes[] = ["status" => $status, "startdate" => $startdate->format("Y-m-d"), "changes" => $change];
   };
   //echo "<script>console.log('churchcal_getCCEventChangeImpact_originEvent',".json_encode($originEvent).");</script>";
   $splitDate = new DateTime($newEvent["startdate"]);
@@ -905,11 +947,20 @@ function churchcal_getCalPerCategory($params, $withIntern = null) {
     if (isset($data[$arr->id])) $elem = $data[$arr->id];
     else {
       $elem = $arr;
-      $req = churchcore_getTableData("cc_meetingrequest", null, "cal_id=" . $arr->id);
+      /*$req = churchcore_getTableData("cc_meetingrequest", null, "cal_id=" . $arr->id);
       if ($req) {
         $elem->meetingRequest = array();
         foreach ($req as $r) $elem->meetingRequest[$r->person_id] = $r;
-      }
+      }*/
+      // Zusätzliche Sammlungen immer sauber initialisieren
+      $elem->meetingRequest = [];
+      $elem->bookings = [];
+      $elem->csevents = [];
+      $elem->exceptions = [];
+      $elem->additions = [];
+      $req = churchcore_getTableData("cc_meetingrequest", null, "cal_id=" . $arr->id);
+      if ($req) foreach ($req as $r) $elem->meetingRequest[$r->person_id] = $r;
+
     }
     if ($arr->booking_id) {
       $elem->bookings[$arr->booking_id] = array (

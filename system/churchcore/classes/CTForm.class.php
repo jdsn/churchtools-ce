@@ -337,7 +337,7 @@ class CC_Field extends CC_HTMLElement {
       $txt .= '<input name="'.$this->form->getName().'['.$this->getName().']" id="'.$this->form->getName().'_'.$this->getName();
       $txt .= '" type="checkbox"'. ($this->value ? " checked />" : "/>"). $this->label. '</label>'.NL;
     }
-    else if ($this->fieldType = "FILEUPLOAD") {
+    else if ($this->fieldType == "FILEUPLOAD") {
       $txt .= '<label class="" for="'.$this->form->getName().'_'.$this->getName().'"> ';
       $txt .= $this->label. '<span id="image_form">';
       if ($this->value) {

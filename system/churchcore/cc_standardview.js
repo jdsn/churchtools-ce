@@ -200,7 +200,7 @@ StandardTableView.prototype.implantStandardFilterCallbacks = function(this_objec
   });
   $("#"+divid+" input:checkbox").click(function(c) {
     var oldVal=myfilter[$(this).attr("id")];
-    if ($(this).attr("checked")) {
+    if ($(this).prop("checked")) {
       myfilter[$(this).attr("id")]=true;
     }
     else {
@@ -585,18 +585,18 @@ StandardTableView.prototype.addTableContentCallbacks = function(cssid) {
 
       if ($(this).is(":checked")) {
         $("#cdb_content input.checked").not("#markAll").each(function(a) {
-          $(this).attr("checked","true");
+          $(this).prop("checked", true);
           t.getData(false)[$(this).attr("id").substr(5,99)]["checked"]=true;
         });
       }
       else {
         $("#cdb_content input.checked").not("#markAll").each(function(a) {
-          $(this).removeAttr("checked");
+          $(this).prop("checked", false);
           t.getData(false)[$(this).attr("id").substr(5,99)]["checked"]=false;
         });
       }
     }
-    else t.getData(false)[$(this).attr("id").substr(5,99)]["checked"]=$(this).is(":checked");
+    else t.getData(false)[$(this).attr("id").substr(5,99)]["checked"]=$(this).is(":true");
   });
 
   $(cssid+" a").click(function (_content_a) {
@@ -652,7 +652,7 @@ StandardTableView.prototype.mailPerson = function (personId, name, subject) {
       if ((arr.length<5) || (confirm(_("caution.that.email.will.be.send.to.x.persons", arr.length)))) {
         var obj = new Object();
         obj.ids=personId;
-        masterData.settings.sendBCCMail=($("#sendBCCMail").attr("checked")?1:0);
+        masterData.settings.sendBCCMail=($("#sendBCCMail").prop("checked")?1:0);
         if (masterData.settings.sendBCCMail==1)
           if (typeof(masterData.user_pid)=="string")
             obj.ids=obj.ids+","+masterData.user_pid;
@@ -857,16 +857,18 @@ StandardTableView.prototype.tooltipCallbackForFiles = function(id, tooltip, file
     return false;
   });
   tooltip.find("#file_delete").click(function() {
-    if (confirm(_("really.delete.file"))) {
-      churchInterface.jsendWrite({func:"delFile", id:f.id}, function(ok, data) {
-        if (ok) {
-          delete filecontainer[filecontainer_id].files[id];
-          t.renderFiles(filecontainer, filecontainer_id);
-        }
-        else alert(_("error.occured")+": "+data);
-      });
-      t.clearTooltip(true);
+    if (!confirm(_("really.delete.file"))) {
+      return false;
     }
+    churchInterface.jsendWrite({func: "delFile", id: f.id}, function(ok, data) {
+      if (ok) {
+          delete filecontainer[filecontainer_id].files[id];
+          clearTooltip(true);
+          t.renderFiles(filecontainer, filecontainer_id);
+      }
+      else {alert(_("error.occured") + ": " + data);}
+    });
+    return false;
   });
 };
 
@@ -1039,7 +1041,7 @@ StandardTableView.prototype.getSaveObjectFromInputFields = function(id, fieldnam
             else arr[elem]=null;
         }
         else if (masterData.fields[obj["func"]].fields[elem].type=="checkbox") {
-          if ($("#Input" + elem).attr("checked")=="checked")
+          if ($("#Input" + elem).prop("checked"))
             arr[elem] = 1;
           else
             arr[elem] = 0;

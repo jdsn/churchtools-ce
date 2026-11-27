@@ -38,7 +38,11 @@ jQuery(document).ready(function() {
 
     cdb_loadPersonData(function() {
       // Genug Daten um die ersten 50 Personen und Meine Gruppen anzuzeigen.
-      churchInterface.getCurrentView().renderView(false);
+      //churchInterface.getCurrentView().renderView(false);
+      var view = churchInterface.getCurrentView();
+      if (view && typeof view.renderView === "function") {
+        view.renderView(false);
+      }
       jQuery("#searchEntry").focus();
         // Lade nun noch weitere Restdaten, refreshListNecessary legt fest, ob nochmal die Liste zu aktualisieren ist
         cdb_loadRelations(function(refreshListNecessary) {

@@ -271,11 +271,14 @@ ChurchInterface.prototype.setAllDataLoaded = function (val) {
 ChurchInterface.prototype.isAllDataLoaded = function () {
   return this.allDataLoaded;
 };
-
-
 ChurchInterface.prototype.historyCreateStep = function (hash) {
-  jQuery.history.load(hash);
+  if (hash == null) hash = "";
+  location.hash = hash;
 };
+
+//ChurchInterface.prototype.historyCreateStep = function (hash) {
+//  jQuery.history.load(hash);
+//};
 
 /**
  * History Callback fuer jquery.history.js
@@ -292,10 +295,15 @@ ChurchInterface.prototype.history = function (hash) {
   }
   var arr = hash.split("/");
   // Wenn kein Hash vorhanden ist, wird erstmal die StandardViewName angezeigt
-  if (t.views[arr[0]]==null && (masterData.views==null || masterData.views[arr[0]]==null)) {
-    arr[0]=t.standardviewname+"/";
-    jQuery.history.load(arr.join("/"));
+  if (t.views[arr[0]] == null &&
+      (masterData.views == null || masterData.views[arr[0]] == null)) {
+    arr[0] = t.standardviewname + "/";
+    t.historyCreateStep(arr.join("/"));
   }
+  //if (t.views[arr[0]]==null && (masterData.views==null || masterData.views[arr[0]]==null)) {
+  //  arr[0]=t.standardviewname+"/";
+  //  jQuery.history.load(arr.join("/"));
+  //}
   else {
     if (t.views[arr[0]] == null) {
       t.loadLazyView(arr[0], function(currentView) {
@@ -319,7 +327,7 @@ ChurchInterface.prototype.progressURLFilter = function (arr) {
   var doRefresh = false;
   each(arr, function(k,a) {
     if (a.indexOf("searchEntry:")==0) {
-      t.currentView.filter["searchEntry"] = a.substr(12,99);
+      t.currentView.filter["searchEntry"] = decodeURIComponent(a.substr(12,99));
     }
     else if ((a.indexOf("filter")==0) && (a.indexOf(":")>1)) {
       t.currentView.filter[a.substr(0,a.indexOf(":"))] = a.substr(a.indexOf(":")+1,99);
@@ -389,9 +397,21 @@ function history(hash) {
 };
 
 ChurchInterface.prototype.activateHistory = function (standardviewname) {
-  this.standardviewname=standardviewname;
-  jQuery.history.init(history,{ unescape: ",:/"});
+  this.standardviewname = standardviewname;
+  var t = this;
+  function onNavigate() {
+    const hash = location.hash.replace(/^#/, "");
+    t.history(hash);
+  }
+  window.addEventListener("hashchange", onNavigate);
+  // Initialer Aufruf
+  onNavigate();
 };
+
+//ChurchInterface.prototype.activateHistory = function (standardviewname) {
+//  this.standardviewname=standardviewname;
+//  jQuery.history.init(history,{ unescape: ",:/"});
+//};
 
 ChurchInterface.prototype.registerView = function (viewName, viewObject) {
   this.views[viewName]=viewObject;
@@ -446,11 +466,11 @@ ChurchInterface.prototype.jsend = function (name, obj, func, async, get, overwri
   if (overwriteModulename!=null) modulename=overwriteModulename;
   if (async==null) async=true;
   if (get==null) get=false;
-  
-  // 260207-JT: Testing der Dateunübertragung - Problem ist das async = false bei der Bookings-Abfrage für bereits vorhandene Bookings
+  // 260207-JT: Testing der Datenübertragung - Problem ist das async = false bei der Bookings-Abfrage für bereits vorhandene Bookings
   //if (obj.func != "pollForNews") console.log(name, obj, func, async, get, overwriteModulename);
   
   if (!t.fatalErrorOccured) {
+    //console.log("jsend",obj);
     this.setStatus(name);
     jQuery.ajax({
       url: "index.php?q="+modulename+"/ajax",
@@ -459,9 +479,8 @@ ChurchInterface.prototype.jsend = function (name, obj, func, async, get, overwri
       async: async,
       type: (get?"GET":"POST"),
       success : function(json) {
-        if (json==null)
-          alert(_("error.occured")+": JSON-Result is null!");
-
+        //console.log("SUCCESS erreicht", json);
+        if (json==null) alert(_("error.occured")+": JSON-Result is null!");
         t.clearStatus();
         // Error = ist was schlimmes passiert!
         if (json.status=="error")  {
@@ -472,17 +491,38 @@ ChurchInterface.prototype.jsend = function (name, obj, func, async, get, overwri
         }
         // Wenn es success oder fail ist, �bergebe an die Anwendung zur�ck.
         else if (func!=null)
+        {
+          //console.log("jsend3",json);
           func(json.status=="success", json.data);
-      },
-      error: function(jqXHR, textStatus, errorThrown) {
-        t.fatalErrorOccured=true;
-        if ((jqXHR.status!=0) || (errorThrown!="")) {
-          t.setStatus(_("error.occured"));
-          t.throwFatalError("<b>"+_("description")+": "+jqXHR.status+" "+textStatus+(errorThrown!=null?errorThrown:'')+"</b><br/><br/>"+jqXHR.responseText);
         }
+      },
+
+      error: function(jqXHR, textStatus, errorThrown) {
+        t.fatalErrorOccured = true;
+        // Technische Details nur in der Browser-Konsole
+        if ((jqXHR.status!=0) || (errorThrown!="")) {          
+          console.error("AJAX Error", {
+            status: jqXHR.status,
+            textStatus: textStatus,
+            errorThrown: errorThrown,
+            response: jqXHR.responseText
+          });
+          // Benutzerfreundliche Meldung
+          t.throwFatalError(
+            "<b>" + _("error.occured") + "</b><br><br>" +
+              _("please.contact.administrator")
+          );
+        }
+        //error: function(jqXHR, textStatus, errorThrown) {
+        //  t.fatalErrorOccured=true;
+        //  if ((jqXHR.status!=0) || (errorThrown!="")) {
+        //    t.setStatus(_("error.occured"));
+        //    t.throwFatalError("<b>"+_("description")+": "+jqXHR.status+" "+textStatus+(errorThrown!=null?errorThrown:'')+"</b><br/><br/>"+jqXHR.responseText);
+        //  }
         else t.setStatus(_("cancel")+"...");
       }
     });
+    //console.log("jsend2",obj);
   }
 };
 
@@ -526,12 +566,19 @@ ChurchInterface.prototype.setStatus = function (status, hideAutomatically) {
  * Loescht den Status in der Statuszeile
  */
 ChurchInterface.prototype.clearStatus = function () {
+  const t = this;
+  if (t.statusClockTimer != null) window.clearTimeout(t.statusClockTimer);
+  const now = new Date();
+  jQuery("#cdb_status").html("<i>" + escapeHtml(now.toStringDe(true)) + "</i>");
+  t.statusClockTimer = window.setTimeout(function () {t.clearStatus();}, 10000);
+};
+/* ToDo: löschen 260627-JT
+ChurchInterface.prototype.clearStatus = function () {
   var t=this;
   dt = new Date();
   jQuery("#cdb_status").html("<i>"+dt.toStringDe(true)+"</i>");
   window.setTimeout(function() {t.clearStatus(); },10000);
-};
-
+};*/
 
 ChurchInterface.prototype.loadLazyView = function (view, callWhenLoaded) {
   var t = this;

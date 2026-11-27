@@ -347,7 +347,7 @@ function home__memberlist_printview(): string {
         return '';
     }
 
-    require_once ASSETS . '/fpdf186/fpdf.php';
+    require_once ASSETS . '/fpdf19/fpdf.php';
 
     $pdf = new PDF('P', 'mm', 'A4');
     $pdf->AliasNbPages();

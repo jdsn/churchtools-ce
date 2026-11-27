@@ -159,7 +159,7 @@ function churchcore__filedownload() {
       ':id' => getVar('id'),
       ':filename' => getVar('filename'),
     ]
-  )->fetchObject();
+  )->fetch();
   if (!$file) {
     drupal_not_found();
     return;
@@ -180,18 +180,14 @@ function churchcore__filedownload() {
     drupal_not_found();
     return;
   }
-  /* ---------------------------------------------------------
-   * MIME-Type sicher bestimmen
-   * --------------------------------------------------------- */
+  // MIME-Type bestimmen
   $ext = strtolower(pathinfo($file->bezeichnung, PATHINFO_EXTENSION));
   if (!empty($ext) && isset($mime_types[$ext])) {
     $content_type = $mime_types[$ext];
   } else {
     $content_type = 'application/octet-stream';
   }
-  /* ---------------------------------------------------------
-   * HTTP-Header setzen (Drupal 9 / PHP 8 safe)
-   * --------------------------------------------------------- */
+  // HTTP-Header
   drupal_add_http_header('Content-Type', $content_type);
 
   // RFC 5987: UTF-8 sichere Dateinamen
@@ -203,17 +199,14 @@ function churchcore__filedownload() {
   }
   drupal_add_http_header('Content-Length', (string) filesize($filepath));
   drupal_add_http_header('Cache-Control', 'private', true);
-  /* ---------------------------------------------------------
-   * Output Buffer sauber beenden (PHP 8 sicher)
-   * --------------------------------------------------------- */
+  // Vorhandene Output-Buffer entfernen
   while (ob_get_level() > 0) {
     ob_end_clean();
   }
   // Datei ausgeben
   fpassthru($handle);
   fclose($handle);
-  // Drupal-Ausführung sauber beenden
-  drupal_exit();
+  return;
 }
 
 /**

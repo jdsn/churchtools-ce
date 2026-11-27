@@ -273,7 +273,6 @@ function churchresource_createBooking($params, $sendEMails = true) {
     'repeatType'  => false,
     'exceptions'  => $exceptions,
     'additions'   => $additions,
-    'conflicts'   => getVar("conflicts", false, $params),
     'bookingUrl'  => $base_url . "?q=churchresource&id=" . $booking->id,
     'pending'     => getVar("status_id", false, $params) == CR_PENDING,
     'succesful'   => getVar("status_id", false, $params) == CR_APPROVED,
@@ -616,7 +615,7 @@ function churchresource_operateResourcesFromChurchCal($params) {
       foreach ($params["bookings"][$booking->id] as $key=>$val) $save[$key] = $val;
       $save["cc_cal_id"] = $params["id"];
       
-      if (!isset($params["bookings"][$booking->id]["status_id"])) $save["status_id"] = $newbookingstatus;
+      if (!isset($params["bookings"][$booking->id]["status_id"])) $save["status_id"] = $newBookingstatus;
       else {
 
         if($params["bookings"][$booking->id]["status_id"]==CR_CANCELED){
@@ -789,12 +788,11 @@ function getBookings($from = null, $to = null, $status_id_in = "") {
     $res2 = db_query("SELECT * FROM {cr_exception}
                       WHERE booking_id= $b->id
                       ORDER by except_date_start");
-
     foreach ($res2 as $e) $b->exceptions[$e->id] = $e;
+
     $res2 = db_query("SELECT * FROM {cr_addition}
                       WHERE booking_id= $b->id
                       ORDER by add_date");
-
     foreach ($res2 as $a) $b->additions[$a->id] = $a;
 
     if (isset($b->cc_cal_id)) {

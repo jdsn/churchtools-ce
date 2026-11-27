@@ -7,9 +7,8 @@
   <meta name="description" content="ChurchTools">
   <meta name="author" content="">
 
-  <link href="<?= ASSETS ?>/ui/custom-theme/jquery-ui-1.10.3.custom.css" rel="stylesheet">
-  <link href="<?= BOOTSTRAP ?>/css/bootstrap.min.css" rel="stylesheet">
-  <!--  link href="<?= ASSETS ?>/ui/jquery-ui-1.8.18.custom.css" rel="stylesheet"-->
+  <link href="<?= ASSETS ?>/jquery-ui-<?= UI_CUSTOM_VERSION ?>/custom-theme/jquery-ui.custom.css" rel="stylesheet">  
+  <link href="<?= ASSETS ?>/bootstrap-<?= BOOTSTRAP_VERSION ?>/css/bootstrap.min.css" rel="stylesheet">
   <link href="<?= INCLUDES ?>/churchtools.css?<?= JS_VERSION ?>" rel="stylesheet">
 
 <?php if (!$embedded): ?>
@@ -17,17 +16,30 @@
 <?php endif; ?>
 
   <link href="<?= ASSETS ?>/alert-plugin/jquery.alert.css" rel="stylesheet"> <!221218_JT>
-  <link href="<?= BOOTSTRAP ?>/css/bootstrap-responsive.css" rel="stylesheet">
-  <!--<link href="<?= BOOTSTRAP ?>/css/bootstrap-responsive.min.css" rel="stylesheet">-->
+  <link href="<?= ASSETS ?>/bootstrap-<?= BOOTSTRAP_VERSION ?>/css/bootstrap-responsive.css" rel="stylesheet">
+  <!-- <link href="<?= ASSETS ?>/bootstrap-<?= BOOTSTRAP_VERSION ?>/css/bootstrap-responsive.min.css" rel="stylesheet">-->
 
-  <script src="<?= ASSETS ?>/js/jquery-2.1.1.min.js"></script>
-  <script src="<?= ASSETS ?>/js/jquery-migrate-1.2.1.min.js"></script>
-  <!--script src="<?= ASSETS ?>/js/jquery-3.7.1.min.js"></script> <!260109_JT:Damit müssten alles Assets neu gemacht werden, auch Fullcalender>
-  <script src="<?= ASSETS ?>/js/jquery-migrate-3.6.0.min.js"></script-->
-  <script src="<?= ASSETS ?>/ui/jquery-ui-1.10.3.min.js"></script>
+  <script src="<?= ASSETS ?>/jquery-<?= JQUERY_VERSION ?>/jquery-<?= JQUERY_VERSION ?>.min.js"></script>
+  <script src="<?= ASSETS ?>/jquery-<?= JQUERY_VERSION ?>/jquery-migrate-<?= JQUERY_MIGRATE_VERSION ?>.min.js"></script>
+
+  <script src="<?= ASSETS ?>/jquery-ui-<?= UI_CUSTOM_VERSION ?>/jquery-ui.min.js"></script>
+  <!--<script src="<?= ASSETS ?>/jquery-ui-<?= UI_CUSTOM_VERSION ?>/jquery-ui.min.js"></script>-->
   <script src="<?= ASSETS ?>/alert-plugin/jquery.alert.js"></script> <!--221218_JT -->
 
-  <script src="<?=BOOTSTRAP?>/js/bootstrap.js"></script>
+  <script src="<?= ASSETS ?>/bootstrap-<?= BOOTSTRAP_VERSION ?>/js/bootstrap.js"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <script>
+  window.ASSET_SETTINGS = <?php echo json_encode([
+    'jquery'               => JQUERY_VERSION,
+    'jqueryMigrate'        => JQUERY_MIGRATE_VERSION,
+    'uiCustom'             => UI_CUSTOM_VERSION,
+    'bootstrap'            => BOOTSTRAP_VERSION,
+    'bootstrapMultiselect' => BOOTSTRAP_MULTISELECT_VERSION,
+    'fullcalendar'         => FULLCALENDAR_VERSION,
+  ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?>;
+  </script>
 
   <script src="<?= CHURCHCORE ?>/shortcut.js"></script>
   <script src="<?= CHURCHCORE ?>/churchcore.js?<?= JS_VERSION ?>"></script>
@@ -130,7 +142,7 @@
               <li class="divider"></li>
       <?php endif; ?>
 
-             <li><a href="http://www.feg-nuernberg.de" target="_blank">www.feg-nuernberg.de / v<?=$config["version"]?></small></a></li>
+             <li><a href="https://<?= $sitewebsite ?>/" target="_blank"><?= $sitewebsite ?> / v<?=$config["version"]?></small></a></li>
              <li><a href="?q=about"><?= t('about')?> <?= $sitename ?></a></li>
              <li class="divider"></li>
 

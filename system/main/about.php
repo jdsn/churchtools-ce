@@ -81,7 +81,7 @@ addFilter('add_about_text', 'getAboutText');
 
 function getAboutText($txt) {
   return $txt.'<p>' . t("churchtools.claim") . '<br/>'
-  . t("read.more") . ': <a href="http://www.feg-nuernberg.de/" target="_clean">www.feg-nuernberg.de</a>
+  . t("read.more") . ': <a href="https://' . getConf("site_website") . '/" target="_clean">' . getConf("site_website") . '</a>
   </p>
   ChurchTools 2.0  is licensed under the following license: MIT license
   <br/>The MIT License (MIT)

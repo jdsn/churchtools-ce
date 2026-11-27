@@ -3,39 +3,35 @@
 /**
  * Handle file uploads via XMLHttpRequest
  */
-class qqUploadedFileXhr {
-    /**
-     * Save the file to the specified path
-     * @return boolean TRUE on success
-     */
+/*class qqUploadedFileXhr {
     function save($path) {
         $input = fopen("php://input", "r");
-        $temp = tmpfile();
-        $realSize = stream_copy_to_stream($input, $temp);
-        fclose($input);
-
-        if ($realSize != $this->getSize()){
- 			return false;
-        }
-
+        if ($input === false) return false;
         $target = fopen($path, "w");
-        fseek($temp, 0, SEEK_SET);
-        stream_copy_to_stream($temp, $target);
+        if ($target === false) {
+            fclose($input);
+            return false;
+        }
+        $this->realSize = stream_copy_to_stream($input, $target);
         fclose($target);
-
+        fclose($input);
+        if ($this->realSize === false || $this->realSize <= 0) {
+            @unlink($path);
+            return false;
+        }
         return true;
     }
     function getName() {
         return $_GET['qqfile'];
     }
-    function getSize() {
-        if (isset($_SERVER["CONTENT_LENGTH"])){
-            return (int)$_SERVER["CONTENT_LENGTH"];
-        } else {
-            throw new Exception('Getting content length is not supported.');
+    public function getSize() {
+        if (isset($_SERVER["CONTENT_LENGTH"])) {
+            return (int) $_SERVER["CONTENT_LENGTH"];
         }
+
+        return 0;
     }
-}
+}*/
 
 /**
  * Handle file uploads via regular form post (uses the $_FILES array)
@@ -104,7 +100,7 @@ class qqFileUploader {
     /**
      * Returns array('success'=>true) or array('error'=>'error message')
      */
-    function handleUpload($uploadDirectory, $replaceOldFile = FALSE){
+    /*function handleUpload($uploadDirectory, $replaceOldFile = FALSE){
       global $files_dir;
         if (!is_writable($uploadDirectory)){
             return array('error' => "Server error. Upload directory $uploadDirectory isn't writable.");
@@ -195,6 +191,175 @@ class qqFileUploader {
             return array('error'=> 'Could not save uploaded file.' .
                 'The upload was cancelled, or server error encountered');
         }
+    }*/
+    function handleUpload($uploadDirectory, $replaceOldFile = FALSE) {
+        global $files_dir;
+
+        if (!is_dir($uploadDirectory) || !is_writable($uploadDirectory)) {
+            return array(
+            'error' => "Server error. Upload directory $uploadDirectory isn't writable."
+            );
+        }
+
+        if (!$this->file) {
+            return array('error' => 'No files were uploaded.');
+        }
+
+        $size = $this->file->getSize();
+
+        if ($size <= 0) {
+            return array('error' => 'File is empty');
+        }
+
+        if ($size > $this->sizeLimit) {
+            return array('error' => 'File is too large');
+        }
+
+        $pathinfo = pathinfo($this->file->getName());
+
+        $filename = $pathinfo['filename'] ?? '';
+        $ext = strtolower($pathinfo['extension'] ?? '');
+
+        if ($filename === '' || $ext === '') {
+            return array('error' => 'File has no valid name or extension.');
+        }
+
+        if ($this->allowedExtensions &&
+            !in_array($ext, $this->allowedExtensions, true)) {
+            $these = implode(', ', $this->allowedExtensions);
+
+            return array(
+            'error' => 'File has an invalid extension, it should be one of ' .
+                        $these . '.'
+            );
+        }
+
+        if (!$replaceOldFile) {
+            while (file_exists($uploadDirectory . $filename . '.' . $ext)) {
+            $filename .= random_int(10, 99);
+            }
+        }
+
+        $temporaryFile = $uploadDirectory . $filename . '.' . $ext;
+
+        if (!$this->file->save($temporaryFile)) {
+            return array(
+            'error' => 'Could not save uploaded file. ' .
+                        'The upload was cancelled, or server error encountered'
+            );
+        }
+
+        $photoDirectory = rtrim($files_dir, '/') . '/fotos/';
+
+        if (!is_dir($photoDirectory) || !is_writable($photoDirectory)) {
+            @unlink($temporaryFile);
+
+            return array(
+            'error' => 'Das Fotoverzeichnis ist nicht vorhanden oder nicht beschreibbar.'
+            );
+        }
+
+        $imageInfo = @getimagesize($temporaryFile);
+
+        if ($imageInfo === false) {
+            @unlink($temporaryFile);
+
+            return array(
+            'error' => 'Fehler bei der Ermittlung des Bildformates. ' .
+                        'Bitte ein valides JPG- oder PNG-Bild hochladen.'
+            );
+        }
+
+        $width = (int) $imageInfo[0];
+        $height = (int) $imageInfo[1];
+        $imageType = (int) $imageInfo[2];
+
+        if ($width <= 0 || $height <= 0) {
+            @unlink($temporaryFile);
+
+            return array('error' => 'Das Bild besitzt ungültige Abmessungen.');
+        }
+
+        if ($imageType !== IMAGETYPE_JPEG &&
+            $imageType !== IMAGETYPE_PNG) {
+            @unlink($temporaryFile);
+
+            return array('error' => 'Bildformat wird nicht unterstützt.');
+        }
+
+        if ($imageType === IMAGETYPE_PNG) {
+            $sourceImage = @imagecreatefrompng($temporaryFile);
+        }
+        else {
+            $sourceImage = @imagecreatefromjpeg($temporaryFile);
+        }
+
+        if ($sourceImage === false) {
+            @unlink($temporaryFile);
+
+            return array('error' => 'Das Bild konnte nicht gelesen werden.');
+        }
+
+        if ($width > $height) {
+            $newWidth = 235;
+            $newHeight = max(
+            1,
+            (int) round($height * $newWidth / $width)
+            );
+        }
+        else {
+            $newHeight = 200;
+            $newWidth = max(
+            1,
+            (int) round($width * $newHeight / $height)
+            );
+        }
+
+        $targetImage = imagecreatetruecolor($newWidth, $newHeight);
+
+        if ($targetImage === false) {
+            @unlink($temporaryFile);
+
+            return array('error' => 'Das Zielbild konnte nicht erzeugt werden.');
+        }
+
+        // Weißer Hintergrund für transparente PNG-Dateien.
+        $white = imagecolorallocate($targetImage, 255, 255, 255);
+        imagefill($targetImage, 0, 0, $white);
+
+        imagecopyresampled(
+            $targetImage,
+            $sourceImage,
+            0,
+            0,
+            0,
+            0,
+            $newWidth,
+            $newHeight,
+            $width,
+            $height
+        );
+
+        // Die verarbeitete Datei wird immer als echtes JPEG gespeichert.
+        $newFilename = md5(uniqid('', true)) . '.jpg';
+        $destinationFile = $photoDirectory . $newFilename;
+
+        $saved = imagejpeg(
+            $targetImage,
+            $destinationFile,
+            90
+        );
+
+        @unlink($temporaryFile);
+
+        if (!$saved) {
+            return array('error' => 'Das bearbeitete Bild konnte nicht gespeichert werden.');
+        }
+
+        return array(
+            'success' => true,
+            'filename' => $newFilename
+        );
     }
 }
 

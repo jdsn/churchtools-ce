@@ -55,7 +55,7 @@ SongView.prototype.getData = function(sorted) {
 };
 
 
-SongView.prototype.renderFilter = function () {
+/*löschen//SongView.prototype.renderFilter = function () {
   var t=this;
 
   if ((masterData.settings.filterSongcategory=="") || (masterData.settings.filterSongcategory==null))
@@ -97,26 +97,135 @@ SongView.prototype.renderFilter = function () {
   filter=this.filter;
   this.implantStandardFilterCallbacks(this, "cdb_filter");
   this.renderCalendar();
+};*/
+
+SongView.prototype.renderFilter = function () {
+  var t=this;
+
+  if ((masterData.settings.filterSongcategory=="") ||
+      (masterData.settings.filterSongcategory==null))
+    delete masterData.settings.filterSongcategory;
+  else if (t.filter["searchEntry"]==null)
+    t.filter["filterSongcategory"]=masterData.settings.filterSongcategory;
+
+  if ((masterData.settings.searchStandard!="true") ||
+      (masterData.settings.searchStandard==null))
+    delete masterData.settings.searchStandard;
+  else
+    t.filter["searchStandard"]=masterData.settings.searchStandard;
+
+  var rows = new Array();
+  var form = new CC_Form();
+
+  form.setHelp("ChurchService-Filter");
+  form.addHtml('<div id="filterKategorien"></div>');
+
+  /*
+   * Song-Kategorien für Filter aufbauen.
+   * Zusätzlich virtuelle Kategorie 0 = "Unbekannt"
+   */
+  var songcategories = new Object();
+
+  songcategories[0] = {
+    id: 0,
+    bezeichnung: "Unbekannt",
+    sortkey: 0
+  };
+
+  each(masterData.songcategory, function(k, category) {
+    songcategories[k] = category;
+  });
+
+  form.addSelect({
+    data:t.sortMasterData(songcategories),
+    label:"Song-Kategorien",
+    selected:t.filter["filterSongcategory"],
+    freeoption:true,
+    cssid:"filterSongcategory",
+    type:"medium",
+    func:function(s) {
+
+      // "Unbekannt" immer im Filter anbieten
+      if (s.id==0)
+        return true;
+
+      return (masterData.auth.viewsongcategory!=null)
+          && (masterData.auth.viewsongcategory[s.id]);
+    }
+  });
+
+  form.addCheckbox({
+    cssid:"searchStandard",
+    label:"Arrangements anzeigen",
+    checked:masterData.settings.searchStandard=="true"
+  });
+
+  rows.push(form.render(true));
+  rows.push("<div id=\"cdb_filtercover\"></div>");
+
+  $("#cdb_filter").html(rows.join(""));
+
+  each(this.filter, function(k,a) {
+    $("#"+k).val(a);
+  });
+
+  // Callbacks
+  filter=this.filter;
+
+  this.implantStandardFilterCallbacks(this, "cdb_filter");
+  this.renderCalendar();
 };
 
-
 SongView.prototype.checkFilter = function(a) {
-  if (a==null) return false;
+
+  if (a==null)
+    return false;
+
   var song=allSongs[a.id];
+
   if (churchInterface.views.SongView.filter!=null) {
+
     var filter=churchInterface.views.SongView.filter;
-    if ((filter.searchEntry!=null) && (song.bezeichnung.toLowerCase().indexOf(filter.searchEntry.toLowerCase())==-1)
-        && (filter.searchEntry!=a.active_arrangement_id) && (filter.searchEntry!="#"+a.id))
+
+    if ((filter.searchEntry!=null)
+        && (song.bezeichnung.toLowerCase()
+              .indexOf(filter.searchEntry.toLowerCase())==-1)
+        && (filter.searchEntry!=a.active_arrangement_id)
+        && (filter.searchEntry!="#"+a.id))
       return false;
 
-    if ((filter.filterSongcategory!=null)
-          && (song.songcategory_id!=filter.filterSongcategory))
-      return false;
+    /*
+     * Song-Kategorie filtern
+     */
+    if (filter.filterSongcategory!=null) {
 
-    if (!churchcore_inArray(song.songcategory_id, masterData.auth.viewsongcategory))
-      return false;
+      if (filter.filterSongcategory=="0") {
 
+        // Unbekannt: keine bzw. Kategorie 0
+        if (song.songcategory_id!=0 &&
+            song.songcategory_id!="0" &&
+            song.songcategory_id!=null &&
+            song.songcategory_id!="")
+          return false;
+
+      }
+      else if (song.songcategory_id!=filter.filterSongcategory) {
+        return false;
+      }
+    }
+
+    /*
+     * Normale Kategorien weiterhin über Berechtigung prüfen.
+     * Kategorie 0 = "Unbekannt" davon ausnehmen.
+     */
+    if (song.songcategory_id!=0 &&
+        song.songcategory_id!="0" &&
+        !churchcore_inArray(
+          song.songcategory_id,
+          masterData.auth.viewsongcategory))
+      return false;
   }
+
   return true;
 };
 
@@ -203,8 +312,13 @@ SongView.prototype.renderEntryDetail = function(pos_id) {
       rows.push('&nbsp; Takt: '+arrangement.beat);
       rows.push('<p>L&auml;nge: '+arrangement.length_min+":"+arrangement.length_sec);
       rows.push('<p>Bemerkung:<br/><p><small> '+(arrangement.note!=null?arrangement.note.htmlize():"")+'</small>');
-      if (arrangement.modified_date!=null) rows.push('<p><small><i>Letzte Änderung: '+arrangement.modified_date.toDateEn(true).toStringDe(false)+'</small></i>');
-
+      if (arrangement.modified_date!=null) rows.push('<p><small><i>'+_("modified.date")+': '+arrangement.modified_date.toDateEn(true).toStringDe(false)+'</small></i>');
+      if (arrangement.modified_vorname || arrangement.modified_name) {
+        var modifiedPerson =
+            ((arrangement.modified_vorname || "") + " " +
+            (arrangement.modified_name || "")).trim();
+        if (modifiedPerson != "") rows.push('<small><i> '+_("by")+' ' + modifiedPerson + '   </i></small>');
+      }
     rows.push('</div>');
     rows.push('<div class="span6">');
 
@@ -225,7 +339,13 @@ SongView.prototype.renderEntryDetail = function(pos_id) {
 
   rows.push('</div>');
   rows.push('<div class="pull-right">');
-  if (song.modified_date!=null) rows.push('<p><small><i>Letzte Änderung: '+song.modified_date.toDateEn(true).toStringDe(false)+'</small></i> ');
+  if (song.modified_date!=null) rows.push('<p><small><i>'+_("modified.date")+': '+song.modified_date.toDateEn(true).toStringDe(false)+'</small></i> ');
+  if (song.modified_vorname || song.modified_name) {
+    var modifiedPerson =
+        ((song.modified_vorname || "") + " " +
+        (song.modified_name || "")).trim();
+    if (modifiedPerson != "") rows.push('<small><i> '+_("by")+' ' + modifiedPerson + '   </i></small>');
+  }
   if (masterData.auth.editsong)
     rows.push('<a href="#" class="delete-song">'+form_renderImage({src:"trashbox.png", width:16})+'</a>&nbsp; ');
   rows.push('<small>#'+song.id+'</small></div>');
@@ -706,7 +826,7 @@ SongView.prototype.messageReceiver = function(message, args) {
   if (message=="filterChanged") {
     if (args[0]=="filterSongcategory" || args[0]=="searchStandard") {
       if (args[0]=="searchStandard")
-        masterData.settings[args[0]]=$("#"+args[0]).attr("checked")=="checked";
+        masterData.settings[args[0]]=$("#"+args[0]).prop("checked");
       else
         masterData.settings[args[0]]=$("#"+args[0]).val();
       churchInterface.jsendWrite({func:"saveSetting", sub:args[0], val:masterData.settings[args[0]]});

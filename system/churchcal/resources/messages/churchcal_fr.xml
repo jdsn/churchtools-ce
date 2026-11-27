@@ -6,6 +6,7 @@
   <entry key="year">Année</entry>  
   <entry key="month">Mois</entry>  
   <entry key="week">Semaine</entry>  
+  <entry key="two.weeks">2 Semaines</entry>
 
   <entry key="no.calendar.available">Aucun calendrier disponible.</entry>
 </properties>

@@ -450,8 +450,8 @@ GroupView.prototype.renderAddEntry = function() {
     $("#divnewentry select").each(function (i, s){
       obj[$(this).attr("id")]=$(this).val();
     });
-    if ($("#forceCreate").attr("checked")=="checked") {
-      obj["force"]="checked";
+    if ($("#forceCreate").prop("checked")) {
+      obj["force"]=true;
     }
     churchInterface.jsendWrite(obj, function(ok, json) {
       if (json.result=="exist") {
@@ -463,7 +463,7 @@ GroupView.prototype.renderAddEntry = function() {
         churchInterface.loadMasterData(function() {
           t.filter=new Object();
           t.filter.searchEntry=json.id;
-          if ($("#forceDontHide").attr("checked")=="checked") {
+          if ($("#forceDontHide").prop("checked")) {
             t.renderList();
             t.renderListMenu();
           }
@@ -962,20 +962,20 @@ GroupView.prototype.editAutomaticEMails = function(g_id) {
         alert("Bitte erst einen Teilnehmerstatus auswählen!");
         return;
       }
-      if (($("#aktiv_yn").attr("checked")=="checked") && (($("#sender_pid").val()=="")||($("#sender_pid").val()==0))) {
+      if (($("#aktiv_yn").prop("checked")) && (($("#sender_pid").val()=="")||($("#sender_pid").val()==0))) {
         alert("Es muss eine Person als Absender genommen werden!");
         return;
       }
       else {
         churchInterface.jsendWrite({func:"saveGroupAutomaticEMail", id:g_id,
             status_no:$("#groupMemberType").val(),
-            aktiv_yn:($("#aktiv_yn").attr("checked")=="checked"?1:0),
+            aktiv_yn:($("#aktiv_yn").prop("checked")?1:0),
             sender_pid:$("#sender_pid").val() ===""?0:$("#sender_pid").val(),
             email_betreff:$("#email_betreff").val(),
             email_inhalt:CKEDITOR.instances.editor.getData()},
           function(ok, data) {
             if (ok) {
-              alert("Automatische E-Mail für "+masterData.groupMemberTypes[$("#groupMemberType").val()].bezeichnung+" wurde gespeichert"+($("#aktiv_yn").attr("checked")=="checked"?" und ist aktiviert!":"."));
+              alert("Automatische E-Mail für "+masterData.groupMemberTypes[$("#groupMemberType").val()].bezeichnung+" wurde gespeichert"+($("#aktiv_yn").prop("checked")?" und ist aktiviert!":"."));
             }
             else alert("Fehler: "+status);
           });
@@ -993,7 +993,7 @@ GroupView.prototype.editAutomaticEMails = function(g_id) {
         function(ok, data) {
         if (ok) {
           if (data==null) {
-            $("#aktiv_yn").removeAttr("checked");
+            $("#aktiv_yn").prop("checked", false);
             $("#sender_pid").val("");
             $("#email_betreff").val("Infomail zur Gruppe "+masterData.groups[g_id].bezeichnung)
             if (masterData.settings.signature!=null)
@@ -1001,8 +1001,8 @@ GroupView.prototype.editAutomaticEMails = function(g_id) {
           }
           else {
             if (data.aktiv_yn==1)
-              $("#aktiv_yn").attr("checked","checked");
-            else $("#aktiv_yn").removeAttr("checked");
+              $("#aktiv_yn").prop("checked", true);
+            else $("#aktiv_yn").prop("checked", false);
             $("#sender_pid").val(data.sender_pid);
             $("#email_betreff").val(data.email_betreff);
             CKEDITOR.instances.editor.setData(data.email_inhalt);
@@ -1872,7 +1872,7 @@ GroupView.prototype.renderFurtherFilter = function () {
     // Callbacks
     this.implantStandardFilterCallbacks(this, "addfilter");
     $("#addfilter a").click(function(c) {
-      this_object.filter[$(this).attr("id")]=$(this).attr("checked");
+      this_object.filter[$(this).attr("id")]=$(this).prop("checked");
       if ($(this).attr("id")=="reset_personfilter") {
         delete this_object.filter["filterStatus"];
         delete this_object.filter["filterStation"];

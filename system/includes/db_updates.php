@@ -2390,16 +2390,25 @@ function run_db_updates($db_version) {
     db_query("ALTER TABLE {cdb_gemeindeperson_gruppe_archive} CHANGE aenderunguser aenderunguser VARCHAR( 70 ) NULL DEFAULT NULL");	
     db_query("ALTER TABLE {cdb_gruppe} CHANGE aenderunguser aenderunguser VARCHAR( 70 ) NULL DEFAULT NULL");	
     db_query("ALTER TABLE {cdb_tag} CHANGE aenderunguser aenderunguser VARCHAR( 70 ) NULL DEFAULT NULL");	
-
     set_version("2.605");
 
   case '2.605':
     $res=db_query("select count(*) c from {cc_config} where name='site_organisation'")->fetch();
       if ($res->c===0) db_query("insert into {cc_config} values ('site_organisation', 'Organisationsname')");
-
     set_version("2.606");
 
-    //ToDo: Eventuell die cc_wikicategory WHERE id = 0 lösche, da diese nicht mehr gebraucht wird
+  case '2.606':
+    $res=db_query("select count(*) c from {cc_config} where name='site_website'")->fetch();
+      if ($res->c===0) db_query("insert into {cc_config} values ('site_website', 'www.website.de')");
+    set_version("2.607");
+
+
+  //case '2.607':
+
+
+  //  set_version("2.608");
+    //ToDo: Eventuell die cc_wikicategory WHERE id = 0 löschen, da diese nicht mehr gebraucht wird
+    // keine DB-Änderungen, nur die Version wird erhöht, da die Version 2.606 zu viele Anpassungen erhalten hat
 
   } //end switch
 

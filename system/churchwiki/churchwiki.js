@@ -57,8 +57,14 @@ WikiView.prototype.renderSidebar = function () {
   }
   $("#sidebar").html(rows.join(""));
   if (!churchcore_handyformat()) // This is not for mobile, otherwise it as fixed over the content
-    $("#navlist").affix({offset: {top: 15}});
-
+  //  $("#navlist").affix({offset: {top: 15}});
+  $(window).on("scroll", function () {
+    if ($(window).scrollTop() > 15) {
+      $("#navlist").addClass("fixed");
+    } else {
+      $("#navlist").removeClass("fixed");
+    }
+  });
 
   $("a.editwiki").click(function(k) {
     t.editMode(true);
@@ -66,7 +72,7 @@ WikiView.prototype.renderSidebar = function () {
   });
 
   $("#showonstartpage").change(function(k) {
-  if ($(this).attr("checked")=="checked")
+  if ($(this).prop("checked"))
     currentPage.auf_startseite_yn=1;
   else
     currentPage.auf_startseite_yn=0;
@@ -363,7 +369,7 @@ WikiView.prototype.renderPage = function (content) {
     return false;
   });
   $("#showonstartpage").change(function(k) {
-    if ($(this).attr("checked")=="checked")
+    if ($(this).prop("checked"))
       currentPage.auf_startseite_yn=1;
     else
       currentPage.auf_startseite_yn=0;

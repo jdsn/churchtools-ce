@@ -13,15 +13,16 @@
 function churchcal_main() {
   global $config, $base_url, $config, $embedded;
 
-  drupal_add_css(ASSETS . '/fullcalendar/fullcalendar.css');
-  if (isset($_GET["printview"])) drupal_add_css(ASSETS . '/fullcalendar/fullcalendar.print.css');
+  drupal_add_css(ASSETS . '/fullcalendar-'.FULLCALENDAR_VERSION.'/fullcalendar.css');
+  if (isset($_GET["printview"])) drupal_add_css(ASSETS . '/fullcalendar-'.FULLCALENDAR_VERSION.'/fullcalendar.print.css');
   if (isset($_GET["printview"])) drupal_add_css(INCLUDES . '/churchtools-pdf.css');
 	
   drupal_add_css(ASSETS . '/simplecolorpicker/jquery.simplecolorpicker.css');
   drupal_add_js(ASSETS . '/simplecolorpicker/jquery.simplecolorpicker.js');
 
-  drupal_add_js(ASSETS . '/fullcalendar/moment.min.js');
-  drupal_add_js(ASSETS . '/fullcalendar/fullcalendar.min.js');
+  //drupal_add_js(ASSETS . '/fullcalendar-'.FULLCALENDAR_VERSION.'/moment.min.js');  //v2.1.1 hat die with local aktuell nicht
+  drupal_add_js(ASSETS . '/fullcalendar-'.FULLCALENDAR_VERSION.'/moment-with-locales.min.js');
+  drupal_add_js(ASSETS . '/fullcalendar-'.FULLCALENDAR_VERSION.'/fullcalendar.min.js');
 
   drupal_add_js(CHURCHCORE . '/cc_events.js');
   drupal_add_js(CHURCHCORE . '/cc_abstractview.js');
@@ -528,7 +529,6 @@ function churchcal_delAddition($params) {
  */
 function churchcal_deleteEvent($params, $source = null, $callCS = true) {
   global $user;
-  
   $id = $params["event"]["id"];
   $originEvent = $params["event"];
   if (!churchcal_isAllowedToEditEvent($id)) throw new CTNoPermission("AllowToEditEvent", "churchcal");
@@ -650,7 +650,7 @@ function churchcal_getEventsFromOtherModules() {
   $res = db_query("SELECT e.id, e.datum AS startdate, e.bezeichnung, category_id
                    FROM {cs_event} e, {cs_category} c
                    WHERE e.category_id=c.id AND c.show_in_churchcal_yn=1");
-  $arrs = null;
+  $arrs = []; //$arrs = null;
   foreach ($res as $arr) {
     $arrs[$arr->id] = $arr;
   }
@@ -826,10 +826,16 @@ function churchcal_deleteCategory($params) {
                  ->fetch();
   if ($c->c > 0) throw new CTFail(t('deleting.failed.because.of.remaining.services'));
 
-  $db = db_query("SELECT c.id FROM {cs_event} e, {cc_cal} c WHERE c.category_id=:category_id AND e.cc_cal_id = c.id",
+  /*$db = db_query("SELECT c.id FROM {cs_event} e, {cc_cal} c WHERE c.category_id=:category_id AND e.cc_cal_id = c.id",
             array(":category_id" => $id));
   foreach ($db as $cal) {
     churchcal_deleteEvent(array("id"=>$cal->id));
+  }*/
+
+  $db = db_query("SELECT c.* FROM {cs_event} e, {cc_cal} c WHERE c.category_id = :category_id AND e.cc_cal_id = c.id",
+      array(":category_id" => $id));
+  foreach ($db as $cal) {
+      churchcal_deleteEvent(array("event" => (array) $cal));
   }
 
   db_query("DELETE FROM {cc_cal}         WHERE category_id=:id", array (":id" => $id));
@@ -865,9 +871,10 @@ function churchcal_isAllowedToEditEvent($id) {
  * @return array cal events
  */
 function churchcal_getCalEvents() {
+  global $user;
   $ret = array ();
   $ret["csevents"] = churchcal_getEventsFromOtherModules();
-  if ($user != null) $ret["calevents"] = churchcal_getAllEvents(); // TODO: which user?
+  if ($user !== null) $ret["calevents"] = churchcal_getAllEvents(); // TODO: which user?
   else $ret["calevents"] = churchcal_getAllEvents("intern_yn=0");
 
   return $ret;
@@ -937,7 +944,7 @@ function churchcal_updateICalSource($id, $ical_import = null, $delete_from_date 
   if (!$cat) throw new CTException("No calcategory found");
   include_once (ASSETS . '/ics-parser/class.iCalReader.php');
 
-  if ($delete_from_date !== null) {
+  /*if ($delete_from_date !== null) {
     db_query("DELETE FROM {cc_cal} WHERE category_id = :id and startdate >= :delete_from_date" , 
     array(":id" => $id,
           ":delete_from_date" => $delete_from_date,
@@ -947,6 +954,21 @@ function churchcal_updateICalSource($id, $ical_import = null, $delete_from_date 
     if ($cat->ical_source_url !== null) $ical   = new ICal($cat->ical_source_url);
     if ($ical_import !== null)  $ical   = new ICal($ical_import);
     $events = $ical->events();
+  }*/
+
+  if ($delete_from_date !== null) {
+      db_query("DELETE FROM {cc_cal} WHERE category_id = :id AND startdate >= :delete_from_date",
+          [
+              ":id" => $id,
+              ":delete_from_date" => $delete_from_date,
+          ]
+      );
+  } 
+  else {
+      $ical = null;
+      if ($ical_import !== null) {$ical = new ICal($ical_import);
+      } elseif (!empty($cat->ical_source_url)) $ical = new ICal($cat->ical_source_url);
+      if ($ical !== null) $events = $ical->events();
   }
   if (!$events) {
         if ($delete_from_date == null) ct_log("iCal Source from $cat->bezeichnung could not readed and processed!", 2, "calcategory", $id);
@@ -998,7 +1020,7 @@ function churchcal__ical() {
   drupal_add_http_header('Cache-Control', 'private', true);
   $content = drupal_get_header();
 
-  $catNames = null;
+  $catNames = [];//$catNames = null;
 
   if (($security = getVar("security")) && ($id = getVar("id"))) {
     $db = db_query("SELECT * FROM {cc_calcategory}

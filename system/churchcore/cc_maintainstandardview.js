@@ -369,7 +369,7 @@ MaintainStandardView.prototype.renderEditEntry = function (id, table_id) {
       if (($(this).val()=="") && ($(this).hasClass("nullable")))
         obj["value"+k]=null;
       else if ($(this).attr("type")=="checkbox") {
-        if ($(this).attr("checked")=="checked")
+        if ($(this).prop("checked"))
           obj["value"+k]=1;
            else
           obj["value"+k]=0;
