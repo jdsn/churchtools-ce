@@ -120,7 +120,7 @@ function churchdb_getAllowedPersonData($cond = '', $fields = "p.id p_id, gp.id g
       $allPersons[$d->person_id]->gruppentypen = $gruppentypen;
     }
   }
-
+ 
   return $allPersons;
 }
 
@@ -151,10 +151,13 @@ function getAuthForDomain($id, $domain_type) {
                    WHERE domain_type=:domain AND domain_id=:id",
                    array(":domain" => $domain_type, ":id" => $id));
   $arr_auth = null;
+  $arr = [];
   foreach ($res as $p) {
     if ($p->daten_id == null) $arr_auth[$p->auth_id] = $p->auth_id;
     else {
       $arr = isset($arr_auth[$p->auth_id]) ? $arr_auth[$p->auth_id] : array();
+      if (! is_array($arr) ) { $arr = array($arr); }
+      //241117-JT: ToDo: Hier scheint das Problem zu liegen !!!! Das muss anders gemacht werden!!
       $arr[$p->daten_id] = $p->daten_id;
       $arr_auth[$p->auth_id] = $arr;
     }
@@ -518,8 +521,8 @@ function churchdb_getPersonDetails($id, $withComments = true) {
       }
     }
   }
-
-  $sql = "SELECT " . join($sqlFields, ",");
+  //$sql = "SELECT " . join($sqlFields, ",");
+  $sql = "SELECT " . join(",",$sqlFields);
   if ($userIsLeader || user_access('view alldetails', "churchdb") || user_access('administer persons', "churchcore")) {
     $sql .= ', p.letzteaenderung, p.aenderunguser, p.createdate, if (loginstr IS NULL , 0 , 1) AS einladung, p.active_yn, p.lastlogin';
   }
@@ -532,8 +535,10 @@ function churchdb_getPersonDetails($id, $withComments = true) {
   if ($person!==false) {
     if ($withComments) {
       $auth = user_access("view comments", "churchdb");
-      if ($auth!=null) {
-        $comments = db_query("SELECT id, text, person_id, datum, comment_viewer_id, relation_name
+      $auth_edit = user_access("edit comments", "churchdb"); //231022-JT
+      if ($auth!=null || $auth_edit!=null) {
+//      if ($auth!=null) {
+          $comments = db_query("SELECT id, text, person_id, datum, comment_viewer_id, relation_name
                               FROM {cdb_comment}
                               WHERE relation_id=:relid AND relation_name like 'person%'
                               ORDER BY datum DESC",
@@ -551,6 +556,7 @@ function churchdb_getPersonDetails($id, $withComments = true) {
       }
     }
     $person->auth = getAuthForPerson($id);
+    $person->auth_edit = getAuthForPerson($id); //231022-JT
     if (($oldGroups = getOldGroupRelations($id)) && isset($oldGroups[$id])) $person->oldGroups = $oldGroups[$id];
   }
   return $person;
@@ -1443,14 +1449,27 @@ function getPersonalNews($p_id) {
 }
 
 /**
- * count member of Group
+ * count members of Group /220520-JT: Members einer Gruppe sind nicht nur Members, sodnern auch Leiter und Mitarbeiter. Daher 0,1,2,4 
  *
  * @param int $g_id
  */
 function churchdb_countMembersInGroup($g_id) {
   $res = db_query("SELECT COUNT(*) c
                    FROM {cdb_gemeindeperson_gruppe} p
-                   WHERE gruppe_id=$g_id AND status_no=0")
+                   WHERE gruppe_id=$g_id AND ((status_no=0) OR (status_no=1) OR (status_no=2) OR (status_no=4))")
+               ->fetch();
+  return $res->c;
+}
+
+/** (JT-201101 neu
+ * count applicants of Group
+ *
+ * @param int $g_id
+ */
+function churchdb_countApplicantsInGroup($g_id) {
+  $res = db_query("SELECT COUNT(*) c
+                   FROM {cdb_gemeindeperson_gruppe} p
+                   WHERE gruppe_id=$g_id AND status_no=-2")
                ->fetch();
   return $res->c;
 }

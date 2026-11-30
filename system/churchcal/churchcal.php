@@ -907,7 +907,8 @@ function churchcal_updateICalSource($id) {
       $data["startdate"] = churchcore_icalToDate($event["DTSTART"]);
       if (isset($event["DTEND"]))
         $data["enddate"] = churchcore_icalToDate($event["DTEND"]);
-      $data["bezeichnung"] = utf8_encode(getVar("SUMMARY", "", $event));
+      //$data["bezeichnung"] = utf8_encode(getVar("SUMMARY", "", $event));
+      $data["bezeichnung"] = mb_convert_encoding( getVar("SUMMARY", "", $event), 'UTF-8', mb_list_encodings());
       $data["category_id"] = $id;
       $data["repeat_id"] = 0;
       $data["intern_yn"] = 0;

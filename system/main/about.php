@@ -81,7 +81,7 @@ addFilter('add_about_text', 'getAboutText');
 
 function getAboutText($txt) {
   return $txt.'<p>' . t("churchtools.claim") . '<br/>'
-  . t("read.more") . ': <a href="http://www.churchtools.de" target="_clean">www.churchtools.de</a>
+  . t("read.more") . ': <a href="http://www.feg-nuernberg.de/" target="_clean">www.feg-nuernberg.de</a>
   </p>
   ChurchTools 2.0  is licensed under the following license: MIT license
   <br/>The MIT License (MIT)
@@ -155,6 +155,7 @@ function check_db_constraints($small = true) {
                     array('cdb_gemeindeperson', 'status_id', 'cdb_status', 'id'),
                     array('cdb_gemeindeperson', 'familienstand_no', 'cdb_familienstand', 'id'),
                     array('cdb_gemeindeperson', 'nationalitaet_id', 'cdb_nationalitaet', 'id'),
+					          array('cdb_gemeindeperson', 'zugangdurch_id', 'cdb_zuabdurch', 'id'),
                     array('cdb_gemeindeperson_gruppe', 'gemeindeperson_id', 'cdb_gemeindeperson', 'id'),
                     array('cdb_gemeindeperson_gruppe', 'gruppe_id', 'cdb_gruppe', 'id'),
                     array('cdb_gemeindeperson_gruppe', 'followup_count_no', 'cdb_followup_typ', 'id'),

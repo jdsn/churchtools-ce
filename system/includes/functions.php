@@ -18,11 +18,12 @@
  * @return nothing
  *
  **/
-function __autoload($class_name)
+function my_autoload($class_name)
 {
   if (file_exists(CHURCHCORE.CLASSES."/".$class_name.'.class.php')) include CHURCHCORE.CLASSES."/".$class_name.'.class.php';
   else include constant(strtoupper($GLOBALS['currentModule'])).CLASSES."/".$class_name.'.class.php';
 }
+spl_autoload_register('my_autoload');
 
 function includePlugins() {
   $res = glob("system/main/plugins/*.php");

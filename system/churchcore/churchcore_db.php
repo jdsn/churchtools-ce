@@ -663,11 +663,8 @@ function churchcore_getModulesSorted($withCoreModule = false, $withOfflineModule
 function churchcore_mail($from, $to, $subject, $content, $htmlmail = false, $withTemplate = true, $priority = 2) {
   global $base_url, $files_dir, $user;
 
-  $header = "";
   $body = "";
-  // $header.='MIME-Version: 1.0' . "\n";
   if ($htmlmail) {
-    // $header.='Content-type: text/html; charset=utf-8' . "\n"; //'Content-Transfer-Encoding: quoted-printable'. "\n" .
     if ($withTemplate) {
       if (file_exists("$files_dir/mailtemplate.html")) $body = file_get_contents("$files_dir/mailtemplate.html");
       else $body = file_get_contents("system/includes/mailtemplate.html");
@@ -676,8 +673,6 @@ function churchcore_mail($from, $to, $subject, $content, $htmlmail = false, $wit
       $body = "%content";
   }
   else {
-    // $header.='Content-type: text/plain; charset=utf-8' . "\n"; //'Content-Transfer-Encoding: quoted-printable'. "\n"
-    // .
     if ($withTemplate) {
       if (file_exists("$files_dir/mailtemplate.plain")) $body = file_get_contents("$files_dir/mailtemplate.plain");
       else $body = file_get_contents("system/includes/mailtemplate.plain");
@@ -685,15 +680,12 @@ function churchcore_mail($from, $to, $subject, $content, $htmlmail = false, $wit
     else
       $body = "%content";
   }
-  // $header.="From: $from\n";
-
-  // $header.='X-Mailer: PHP/' . phpversion();
 
   $variables = array (
     '%username' => (isset($user->cmsuserid) ? $user->cmsuserid : "anonymus"),
     '%useremail' => (isset($user->email) ? $user->email : "anonymus"),
     '%sitename' => getConf('site_name'),
-    '%sitemail' => getConf('site_mail', 'info@churchtools.de'), '%siteurl' => $base_url,
+    '%sitemail' => getConf('site_mail'), '%siteurl' => $base_url,
   );
   // replace variables in content
   $content = strtr($content, $variables);
@@ -701,14 +693,14 @@ function churchcore_mail($from, $to, $subject, $content, $htmlmail = false, $wit
   $variables["%content"] = $content;
 
   ct_log("Speichere Mail an $to von $from - $subject", 2, -1, "mail");
-  // mail($to, "=?utf-8?Q?".php_quot_print_encode($subject)."?=\n", strtr($body, $variables), $header);
+
   $dt = new DateTime();
   if ($to == null) $to = "";
   db_query("INSERT INTO {cc_mail_queue} (receiver, sender, subject, body, htmlmail_yn, priority, modified_date, modified_pid)
             VALUES (:receiver, :sender, :subject, :body, :htmlmail_yn, :priority, :modified_date, :modified_pid)",
             array (":receiver" => $to,
                    ":sender" => $from,
-                   ":subject" => php_quot_print_encode($subject),
+                   ":subject" => $subject,
                    ":body" => strtr($body, $variables),
                    ":htmlmail_yn" => ($htmlmail ? 1 : 0),
                    ":priority" => $priority,
@@ -744,6 +736,7 @@ function churchcore_systemmail($recipients, $subject, $content, $htmlmail = fals
  * send mails per PHP
  *
  * @param number $maxmails; default MAX_MAILS
+ * like: https://github.com/lutvit/php-mail/blob/master/send_mail.php
  */
 function churchcore_sendMails_PHPMAIL($maxmails = MAX_MAILS) {
   global $config, $base_url;
@@ -764,49 +757,67 @@ function churchcore_sendMails_PHPMAIL($maxmails = MAX_MAILS) {
     $db = db_query("SELECT * FROM {cc_mail_queue}
                     WHERE send_date IS NULL
                     ORDER BY priority LIMIT $maxmails");
+    //JT-240703 Einbau das die Mail-Adressen mit Klammer gesendet werden
     if ($db) {
       $counter = 0;
       $counter_error = 0;
       foreach ($db as $mail) {
-        $header = 'MIME-Version: 1.0' . "\n";
-        $body = $mail->body;
+        $header = 'MIME-Version: 1.0' . "\r\n";
         if ($mail->htmlmail_yn == 1) {
-          $header .= 'Content-type: text/html; charset=utf-8' . "\n"; // 'Content-Transfer-Encoding: quoted-printable'."\n" .
-          $body .= '<img src="' . $base_url . '?q=cron&standby=true&mailqueue_id=' . $mail->id . '"/>';
+          $header .= 'Content-type: text/html; charset=utf-8' . "\r\n"; // 'Content-Transfer-Encoding: quoted-printable'."\n" .
+          $body = $mail->body;
+          //$body .= '<img src="' . $base_url . '?q=cron&standby=true&mailqueue_id=' . $mail->id . '"/>'; //240714-JT: Warum das überhaupt.
         }
-        else
-          $header .= 'Content-type: text/plain; charset=utf-8' . "\n"; // 'Content-Transfer-Encoding: quoted-printable'."\n" .
+    	  else {
+          $header .= 'Content-type: text/plain; charset=utf-8' . "\r\n"; // 'Content-Transfer-Encoding: quoted-printable'."\n" .
+          $header .= 'Content-Transfer-Encoding: base64' . "\r\n"; //JT-210123 aus https://dev.to/lutvit/how-to-make-the-php-mail-function-awesome-3cii
+          $body = base64_encode($mail->body);
+        }
 
         // See churchtools.example.config for more details
         if (getConf("mail_with_user_from_address", "0") == "0") {
-          $from = getConf('site_mail', 'info@churchtools.de');
+          $from = getConf('site_mail');
+
           if (strpos($mail->sender, "<")>0 && strpos($from, "<")===false) {
-            $from = substr($mail->sender, 0, strpos($mail->sender, "<")-1) . " <$from>";
+            $from = "=?utf-8?B?" . base64_encode(substr($mail->sender, 0, strpos($mail->sender, "<")-1)) . "?= <" . $from . ">"; //JT-210123
+            $from_name = "=?utf-8?B?" . base64_encode(substr($mail->sender, 0, strpos($mail->sender, "<")-1)) . "?="; //JT-210123
+            $from_mail = substr($mail->sender, strpos($mail->sender, "<"),strpos($mail->sender, ">")); //JT-210123 für replay-to
           }
-          $header.="From: $from\n";
-          if ($mail->sender!=getConf('site_mail', 'info@churchtools.de')) {
-            $header.="Reply-To: $mail->sender\n";
-            $header.="Return-Path: $mail->sender\n";
+          else {
+            $from = "<" . $from . ">"; //JT-240718
+            $from_name = ''; //JT-210228
+            $from_mail = "<" . $mail->sender . ">"; //JT-210228 Es kam keine Rückmail-Adresse mit
           }
+          $header.="From: ". $from ."\r\n";
+          $header.="Reply-To: " . $from_name . " " . $from_mail . "\r\n";  //JT-210123
+          $header.="Return-Path:" . $from_name . " " . $from_mail . "\r\n";  //JT-210123
         }
         else {
-          $header.="From: ".$mail->sender."\n";
+          $header.="From: <" . $mail->sender . ">\r\n";
+          $header.="Reply-To: <" . $mail->sender . ">\r\n";  //JT-240703 auch Einbau der 
+          $header.="Return-Path: ".$mail->sender."\r\n";  //JT-240703
         }
-
+        
         $header .= 'X-Mailer: PHP/' . phpversion();
         $error = 0;
         $counter++;
         // if test is set, do not send real mails, only simulate it!
-        if (!isset($config["test"])) {
-          if (!mail($mail->receiver, "=?utf-8?Q?" . $mail->subject . "?=\n", $body, $header)) {
+       
+        //$subject = "=?utf-8?B?" . base64_encode($mail->subject) . "?=";
+        //$subject = "=?utf-8?Q?" . $mail->subject . "?=\r\n";
+        //$subject = "=?utf-8?Q?" . php_quot_print_encode($mail->subject) . "?=\r\n";
+        $subject = mb_encode_mimeheader($mail->subject, 'UTF-8', 'Q', "\r\n");
+	
+		    if (!isset($config["test"])) {
+          if (!mail("<".$mail->receiver.">", $subject, $body, $header)) {
             $counter_error++;
             $error = 1;
           }
         }
         db_query("UPDATE {cc_mail_queue} SET send_date=NOW(), error=$error WHERE id=$mail->id");
       }
-      if ($counter > 0) ct_log("$counter E-Mails wurden gesendet. " .
-           ($counter_error > 0 ? "$counter_error davon konnten nicht gesendet werden!" : ""), 2, -1, "mail");
+      if ($counter > 0) ct_log(t('x.mails.sent',$counter) . 
+           ($counter_error > 0 ? t('x.thereof.could.not.be.sent', $counter_error) : ""), 2, -1, "mail");
     }
     db_query("UPDATE {cc_config} SET value='0' WHERE name='currently_mail_sending'");
   }
@@ -1640,21 +1651,40 @@ function churchcore_getDateField($longtext, $shorttext, $column_name, $eol = '<b
  */
 function churchcore_getFieldChanges($fields, $oldArr, $newArr, $cutDates = true) {
   $txt = "";
+// error_reporting(E_ALL);
+// ini_set('display_errors', true);
+// ini_set('html_errors', false);
+
+//  $oldArr = get_object_vars($oldArr); //JT.191027 umstellen des stdClass Objekt in Array
+//  $oldValues = array_values($oldArr);
+
   foreach ($newArr as $name => $value) {
-    $oldVal = null;
+    $oldVal = "";
+//    $oldVal = null;
     if (isset($fields[$name])) {
-      if ($oldArr != null) $oldVal = $oldArr->$fields[$name]["sql"];
+//      if ($oldArr != null) $oldVal = $oldArr->$fields[$name]["sql"]; !!!!!!!!!!!!!!!
 
-      if ($fields[$name]["type"] == "date") {
-        // only compare year and day of dates, time doesn't matter
-        if ($cutDates && $fields[$name]["type"] == "date") $oldVal = substr($oldVal, 0, 10);
+	  //Wenn keine $oldArr vorhanden ist, dann soll null sein !!!!! 	  
+	  if ($oldArr != null && isset($oldArr->$name)) {
+	    $oldVal = churchcore_getFieldChanges_oldData($oldArr, $name);
+	  }
+//	  print_r($name);
+//	  print_r(": ");
+//	  print_r($newValue);	  
+//	  print_r("//");
+//	  print_r($oldVal);	  
+//	  print_r("</p>");
 
-        $oldVal = churchcore_stringToDateDe($oldVal);
-        $value  = churchcore_stringToDateDe($value);
-      }
+	  if ($fields[$name]["type"] == "date") {
+	    // only compare year and day of dates, time doesn't matter
+	    if ($cutDates && $fields[$name]["type"] == "date") $oldVal = substr($oldVal, 0, 10);
+
+		$oldVal = churchcore_stringToDateDe($oldVal);
+		$value  = churchcore_stringToDateDe($value);
+	  }
       //TODO: != null probably can be omitted
-      if ($oldVal != null && $value != $oldVal) $txt .= $fields[$name]["text"] .
-           ": $value  (" . t('previously') . ": $oldVal)\n";
+      if ($oldVal != null && $value != $oldVal) $txt .= $fields[$name]["text"] . ": $value  (" . t('previously') . ": $oldVal)\n";
+//      if ($value != $oldVal) $txt .= $fields[$name]["text"] . ": $value  (" . t('previously') . ": $oldVal)\n";
       else if ($oldVal == null && $value != null) $txt .= $fields[$name]["text"] . ": $value (" . t('new') . ")\n";
     }
     // For infos which are not in the field-set
@@ -1666,8 +1696,18 @@ function churchcore_getFieldChanges($fields, $oldArr, $newArr, $cutDates = true)
       else if ($oldVal != $value) $txt .= "$name: $value (" . t('previously') . ": $oldVal)\n";
     }
   }
-
   return $txt ? $txt : null;
+}
+
+/**
+ * Neue Funktion, damit die alten Werte auch ausgelesen werden können.
+ * JT-200915
+ */
+function churchcore_getFieldChanges_oldData($oldArr, $findName) {
+		foreach ($oldArr as $name => $value) {
+			if ($findName == $name) $oldValue = $value;	
+		}
+	return $oldValue;
 }
 
 /**
@@ -2044,6 +2084,8 @@ function array_in_array($array1, $in_array2) {
  * @return Ambigous <boolean, multitype:NULL , NULL>
  */
 function _implantAuth($auth_table, $IamAdmin, $res, $auth) {
+  $arr = [];
+  $arr2 = [];
   foreach ($res as $entry) {
     $auth_entry = null;
     if (isset($auth_table[$entry->auth_id])) {
@@ -2065,12 +2107,15 @@ function _implantAuth($auth_table, $IamAdmin, $res, $auth) {
           $auth[$auth_entry->modulename][$auth_entry->auth] = $auth2;
         }
         else {
-          $arr = array ();
+
           if (isset($auth[$auth_entry->modulename][$auth_entry->auth])) {
             $arr = $auth[$auth_entry->modulename][$auth_entry->auth];
+            ## FIXME: TODO: JDSN: in some cases a scalar is returned instead of array - research where this value comes from
+            if (! is_array($arr)) { $arr = array($arr); }
           }
           // Datenautorisierung nicht mit true, sondern mit [id]=id. 1. Implode geht und 2. Direkter Zugriff geht!
 
+          //241117-JT: ToDo: Hier scheint das Problem zu liegen !!!! Das muss anders gemacht werden!!
           $arr[$entry->daten_id] = $entry->daten_id;
           $auth[$auth_entry->modulename][$auth_entry->auth] = $arr;
         }
@@ -2310,7 +2355,7 @@ function churchcore_getPersonByEMail($email) {
 function random_string($l = 20) {
   $c = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxwz0123456789";
   $s = "";
-  for(; $l > 0; $l--) $s .= $c{rand(0, strlen($c) - 1)};
+  for(; $l > 0; $l--) $s .= $c[rand(0, strlen($c) - 1)];
 
   return str_shuffle($s);
 }
@@ -2849,3 +2894,38 @@ function churchcore_saveMasterData($id, $table) {
   }
   db_query($sql);
 }
+
+
+ //230219_JT: von churchservice übertragen, damit im core die DB-Abfrage ausgeführt werden kann - Aktuell parallel pflegen!
+ //230226_JT: Sorierung soll laut SQL beibehalten werden und keine Array-Klammerung auf Person.
+  function churchcore_getBlockAbsents($year = null) {
+    if (user_access("view", "churchdb")) {
+      $user = $_SESSION["user"];
+      include_once (CHURCHDB . '/churchdb_db.php');
+      $groups = churchdb_getMyGroups($user->id, true, true);
+      $allPersonIds = churchdb_getAllPeopleIdsFromGroups($groups);
+
+      if (count($groups) > 0 && count($allPersonIds) > 0) {
+        $sql = "SELECT p.id p_id, p.name, p.vorname, DATE_FORMAT(a.startdate, '%d.%m.') AS startdate_short,
+                  DATE_FORMAT(a.startdate, '%d.%m.%Y') AS startdate, DATE_FORMAT(a.enddate, '%d.%m.%Y') AS enddate,
+                  a.bezeichnung, ar.bezeichnung reason
+                FROM {cdb_person} p, {cs_absent} a, {cs_absent_reason} ar
+                WHERE a.absent_reason_id=ar.id AND p.id=a.person_id
+                AND p.id in (" . db_implode($allPersonIds) . ") ";
+        if ($year == null) $sql .= "AND DATEDIFF(a.enddate,NOW())>=-1 AND DATEDIFF(a.startdate,NOW())<=31"; 
+        //JT_200927: Enddate muss auch mit hinein, damit auch die aktuellen Abwesenheiten ersichtlich sind.
+        else $sql .= "AND (DATE_FORMAT(a.startdate, '%Y')=$year OR DATE_FORMAT(a.enddate, '%Y')=$year)";
+        $sql .= "
+                ORDER BY a.startdate";
+
+        $db = db_query($sql);
+        $people = array ();
+        foreach ($db as $a) {
+          //if (!isset($people[$a->p_id])) $people[$a->p_id] = array ();
+          //$people[$a->p_id][] = $a;
+          $people[] = $a;
+        }
+        return $people;
+      }
+    }
+  }

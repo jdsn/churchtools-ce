@@ -1833,17 +1833,17 @@ function run_db_updates($db_version) {
 
 	    // Report
 	    db_query("CREATE TABLE {crp_report} (
-  id int(11) NOT NULL AUTO_INCREMENT,
-  query_id int(11) NOT NULL,
-  bezeichnung varchar(50) NOT NULL,
-  sortkey int(11) NOT NULL DEFAULT '0',
-  rows varchar(255) NOT NULL,
-  cols varchar(255) NOT NULL,
-  aggregatorName varchar(255) DEFAULT NULL,
-  PRIMARY KEY (id)
+		  id int(11) NOT NULL AUTO_INCREMENT,
+		  query_id int(11) NOT NULL,
+		  bezeichnung varchar(50) NOT NULL,
+		  sortkey int(11) NOT NULL DEFAULT '0',
+		  crp_rows varchar(255) NOT NULL,
+		  crp_cols varchar(255) NOT NULL,
+		  aggregatorName varchar(255) DEFAULT NULL,
+		  PRIMARY KEY (id)
       ) ENGINE=InnoDB  DEFAULT CHARSET=utf8 AUTO_INCREMENT=5");
 
-  db_query("INSERT INTO {crp_report} (id, query_id, bezeichnung, sortkey, rows, cols, aggregatorName) VALUES
+  db_query("INSERT INTO {crp_report} (id, query_id, bezeichnung, sortkey, crp_rows, crp_cols, aggregatorName) VALUES
     (1, 1, 'Anzahl Personen Gesamt', 10, 'Monat', 'Station,Mitglied', 'Anzahl Personen'),
     (2, 1, 'Anzahl neuer Personen', 20, 'Monat', 'Station', 'Anzahl neuer Personen'),
     (3, 2, 'Gruppentypen', 10, 'Datum', 'Gruppentyp', 'Anzahl Personen'),

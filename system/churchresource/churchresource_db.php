@@ -17,9 +17,10 @@ function churchresource_getEventChangeImpact($newEvent, $pastEvent, $originEvent
   $addCRChange = function (&$changes, $booking, $status, $startdate = null, $change = null) {
     $resource = churchcore_getTableData("cr_resource", null, "id = " . $booking["resource_id"]);
     $booking["resource"] = $resource[$booking["resource_id"]]->bezeichnung;
-    $changes[] = array("booking" => $booking, "status" => $status, "startdate" => $startdate->format("Y-m-d"),
+    $changes[] = array("booking" => $booking, "status" => $status, "startdate" => $startdate,
           "changes" => $change);
   };
+//    $changes[] = array("booking" => $booking, "status" => $status, "startdate" => $startdate->format("Y-m-d"), //JT-210418: Format erzeugt Fehler, da hier die Umsetzung nicht klappt, warum auch ohne Uhrzeit?!
 
   $splitDate = new DateTime($newEvent["startdate"]);
 
@@ -563,9 +564,10 @@ function churchresource_operateResourcesFromChurchCal($params) {
         // on date change set status to need confirmation!
         if ((strtotime($save["startdate"]) != strtotime($booking->startdate)) ||
              (strtotime($save["enddate"]) != strtotime($booking->enddate))) {
-          // But only if I am not an admin and resource is not autoaccept!
+          // But only if I am not an admin and resource is not autoaccept! '
+		  //20220225-JT: Booking-ID wurde übergeben und nicht Ressource-ID!
           if (!user_access("administer bookings", "churchresource")
-              && $resources[$booking->id]->autoaccept_yn == 0) {
+              && $resources[$booking->resource_id]->autoaccept_yn == 0) {
             $save["status_id"] = CR_PENDING;
           }
         }

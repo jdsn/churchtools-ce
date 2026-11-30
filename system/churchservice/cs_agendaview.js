@@ -6,7 +6,6 @@ function AgendaView(options) {
   this.allDataLoaded=false;
   this.templatesLoaded=false;
 }
-
 Temp.prototype = ListView.prototype;
 AgendaView.prototype = new Temp();
 
@@ -83,10 +82,10 @@ AgendaView.prototype.renderMenu = function() {
 //  menu.addEntry("Fakten exportieren", "aexport", "share");
   if (user_access("edit agenda templates"))
     menu.addEntry("Neue Vorlage erstellen", "anewtemplate", "star");
-  menu.addEntry("Druckansicht", "aprintview", "print");
-  menu.addEntry("Exportieren zu Songbeamer", "aexportsb", "share");
-  menu.addEntry("Exportieren zu ProPresenter5", "aexportpp", "share");
-  menu.addEntry(_("help"), "ahelp", "question-sign");
+    menu.addEntry("Druckansicht", "aprintview", "print");
+	  menu.addEntry("Exportieren zu Songbeamer", "aexportsb", "share"); 
+//	  menu.addEntry("Exportieren zu ProPresenter5", "aexportpp", "share"); //JT200821: wir brauchen den ProPresenter nicht.
+//	  menu.addEntry(_("help"), "ahelp", "question-sign"); //JT210805: ist nicht im Help bei uns enthalten
 
   if (!menu.renderDiv("cdb_menu",churchcore_handyformat()))
     $("#cdb_menu").hide();
@@ -117,6 +116,7 @@ AgendaView.prototype.renderMenu = function() {
   }
 };
 
+
 AgendaView.prototype.exportCurrentAgendaToSongBeamer = function () {
   var rows=new Array();
   rows.push("object AblaufPlanItems: TAblaufPlanItems");
@@ -126,27 +126,46 @@ AgendaView.prototype.exportCurrentAgendaToSongBeamer = function () {
     if (a.arrangement_id>0)
       song=getSongFromArrangement(a.arrangement_id);
 
-    if (a.header_yn==1 || a.arrangement_id>0) {
-      rows.push("\r\n    item");
-      var bez=a.bezeichnung;
-      if (song!=null) {
+    //if (a.header_yn==1 || a.arrangement_id>0) {
+		rows.push("\r\n    item");
+	  
+	 var bez=a.bezeichnung;
+	 if (song!=null) {
         if (bez!="") bez=bez+" - ";
         bez=bez+song.bezeichnung;
       }
-      rows.push("\r\n      Caption = '"+bez+"'");
-      if (a.header_yn==0)
-        rows.push("\r\n      Color = clBlue");
-      else
-        rows.push("\r\n      Color = 4227327");
-      if (song!=null) {
-        if (masterData.songwithcategoryasdir==1)
+	  if (a.responsible!="") {
+		bez=""+t.renderFieldResponsible(a.responsible, t.currentAgenda.event_ids)+" | "+bez;
+//        bez=""+a.responsible+respondValue+" | "+bez;
+      }
+	  rows.push("\r\n      Caption = '"+bez+"'");
+
+// Farben der einzelnen Texte 
+	  if (a.header_yn>0) {
+			rows.push("\r\n      Color = clRed"); //Überschrift
+			rows.push("\r\n      BGColor = clBlack"); 
+			}
+		else
+		if (a.arrangement_id>0)  
+			rows.push("\r\n      Color = clBlue"); //Song
+		else {
+			rows.push("\r\n      Color = clWhite"); // Text
+			rows.push("\r\n      BGColor = 16748544"); // alt: BGColor = clGray"	
+		}
+	
+	  if (song!=null) {
+        if (masterData.songwithcategoryasdir==1){
           rows.push("\r\n      FileName = '"+masterData.songcategory[song.songcategory_id].bezeichnung+"\\"+song.bezeichnung+".sng'");
-        else
+	      rows.push("\r\n      Lang = (1)"); // 211101-JT: Damit nur die erste Sprache als Standard angezeigt wird. Hier soll noch ein Button eingebaut werden.
+		}
+        else {
           rows.push("\r\n      FileName = '"+song.bezeichnung+".sng'");
+	  	  rows.push("\r\n      Lang = (1)"); // 211101-JT: Damit nur die erste Sprache als Standard angezeigt wird. Hier soll noch ein Button eingebaut werden.
+		}
       }
       rows.push("\r\n    end");
     }
-  });
+  );
   rows.push(">\r\nend\r\n");
 
   churchInterface.downloadFile("ablaufplan", "col", rows.join(""));
@@ -256,24 +275,33 @@ AgendaView.prototype.getNewItem = function(options) {
 
 AgendaView.prototype.deleteAgenda = function(agenda) {
   var t=this;
-  if (confirm("Wirklich den aktuellen Ablaufplan mit allen seinen Positionen löschen?")) {
-    if (agenda.event_ids!=null) {
-      each(agenda.event_ids, function(k,a) {
-        if (allEvents[a]!=null)
-          allEvents[a].agenda=false;
-      });
-    }
-    churchInterface.jsendWrite({func:"deleteAgenda", id:agenda.id}, function(ok, data) {
-      if (!ok) alert("Fehler beim Löschen der Agenda: "+data);
-      else {
-        if (t.currentAgenda.id==agenda.id){
-          t.currentAgenda=null;
-        }
-        delete allAgendas[agenda.id];
-        t.renderView();
+  $.confirm("Wirklich den aktuellen Ablaufplan mit allen seinen Positionen löschen?",{
+    title: _('delete'),
+    callEvent:function(){
+      if (agenda.event_ids!=null) {
+        each(agenda.event_ids, function(k,a) {
+          if (allEvents[a]!=null)
+            allEvents[a].agenda=false;
+        });
       }
-    });
-  }
+      churchInterface.jsendWrite({func:"deleteAgenda", id:agenda.id}, function(ok, data) {
+        if (!ok) $.alert("Fehler beim Löschen der Agenda: "+data);
+        else {
+          if (t.currentAgenda.id==agenda.id){
+            t.currentAgenda=null;
+          }
+          delete allAgendas[agenda.id];
+          t.renderView();
+        }
+      });
+    },
+    cancelEvent:function(){
+    //$.alert('Canceled')
+    },
+    cancelButton: _('no'),
+    confirmButton: _('yes')
+  })
+
 };
 
 AgendaView.prototype.getCountCols = function() {
@@ -309,7 +337,8 @@ AgendaView.prototype.saveAgenda = function(agenda, func) {
 
   churchInterface.jsendWrite(obj, function(ok, data) {
     if (!ok) {
-      alert("Fehler beim Speichern: "+data);
+      $.alert("Fehler beim Speichern: "+data,{
+        title: _('conflicts'), confirmButton: _('close')});
       agenda.items=null;
       t.renderList();
     }
@@ -356,7 +385,6 @@ AgendaView.prototype.renderField = function(o, dataField, smallVersion) {
           // Song als URL!!
           if (user_access("viewsong"))
             s='<a href="#" class="view-song" data-song-id="'+song.id+'" data-arrangement-id="'+o.arrangement_id+'">'+s+'</a>';
-
           if (o.bezeichnung=="")
             bezeichnung=(!$("#printview").val()?"Song: ":"")+"<i>"+s+"</i>";
           else bezeichnung=bezeichnung+ "<i> - "+s+'</i>';
@@ -375,8 +403,8 @@ AgendaView.prototype.renderField = function(o, dataField, smallVersion) {
     if (t.agendaAllowedToEdit(t.currentAgenda)) {
       rows.push('&nbsp; <span class="hoverreactor">');
       rows.push('<a href="#" class="edit-item" data-id="'+o.id+'">'+form_renderImage({src:"options.png", width:16})+'</a> ');
-      rows.push('<a href="#" class="delete-item" data-id="'+o.id+'">'+form_renderImage({src:"trashbox.png", width:16})+'</a> ');
-      rows.push('<span class="dropdown" data-id="'+o.id+'"><a href="#" class="dropdown-toggle" data-toggle="dropdown" data-id="'+o.id+'">'+form_renderImage({src:"plus.png",width:16})+'</a>');
+      rows.push('&nbsp; <a href="#" class="delete-item" data-id="'+o.id+'">'+form_renderImage({src:"trashbox.ico", width:16})+'</a> ');
+      rows.push('&nbsp; <span class="dropdown" data-id="'+o.id+'"><a href="#" class="dropdown-toggle" data-toggle="dropdown" data-id="'+o.id+'">'+form_renderImage({src:"plus.png",width:16})+'</a>');
       rows.push('<ul class="dropdown-menu" role="menu" aria-labelledby="dLabel">');
       rows.push('<li><a href="#" class="add-item post">Position dahinter einfügen</a></li>');
       rows.push('<li><a href="#" class="add-item song post">Song dahinter einfügen</a></li>');
@@ -403,8 +431,8 @@ AgendaView.prototype.renderField = function(o, dataField, smallVersion) {
       rows.push('<small>'+o.servicegroup[dataField.substr(12,99)].htmlize()+'</small>');
   }
   else if (dataField.indexOf("responsible")==0) {
-    rows.push(t.renderFieldResponsible(o[dataField], t.currentAgenda.event_ids));
-  }
+      rows.push(t.renderFieldResponsible(o[dataField], t.currentAgenda.event_ids));
+    }
   else {
     rows.push(o[dataField]);
   }
@@ -460,7 +488,8 @@ AgendaView.prototype.rerenderField = function(input, dataField) {
 AgendaView.prototype.saveServiceGroupNote = function (data, servicegroup_id) {
   churchInterface.jsendWrite({func:"saveServiceGroupNote", item_id:data.id, servicegroup_id:servicegroup_id,
       note:data.servicegroup[servicegroup_id]}, function(ok, data) {
-        if (!ok) alert("Fehler beim Speichern: "+data);
+        if (!ok) $.alert("Fehler beim Speichern: "+data,{
+          title: _('conflicts'), confirmButton: _('close')});
       });
 };
 
@@ -470,9 +499,9 @@ AgendaView.prototype.renderAddButtons = function() {
   var form = new CC_Form();
   form.addHtml('<p><div class="bottom-field well"> ');
   form.addButton({label:"Neue Position", htmlclass:"add-item post btn-small"});
-  form.addHtml('&nbsp;');
+  form.addHtml("&nbsp &nbsp;");   
   form.addButton({label:"Neuer Song", htmlclass:"add-item post song btn-small"});
-  form.addHtml('&nbsp;');
+  form.addHtml("&nbsp &nbsp;");    
   form.addButton({label:"Neue Überschrift", htmlclass:"add-item post header btn-small"});
   form.addHtml('</div>');
   $("#cdb_content").append(form.render());
@@ -537,7 +566,7 @@ AgendaView.prototype.addFurtherListCallbacks = function(cssid, smallVersion) {
       if (song!=null) {
         song.active_arrangement_id=arr_id;
         churchInterface.setCurrentLazyView("SongView", true, function(view) {
-          view.setFilter("searchEntry", "#"+getSongFromArrangement(arr_id).id);
+          view.setFilter("searchEntry", encodeURIComponent("#")+getSongFromArrangement(arr_id).id);
         });
       }
     });
@@ -644,7 +673,7 @@ AgendaView.prototype.addFurtherListCallbacks = function(cssid, smallVersion) {
                   var arrangement_id=$(this).attr("data-arrangement-id");
                   allSongs[song_id].active_arrangement_id=arrangement_id;
                   churchInterface.setCurrentLazyView("SongView", false, function(view) {
-                    view.filter["searchEntry"]="#"+song_id;
+                    view.filter["searchEntry"]=decodeURIComponent("#")+song_id;
                     delete view.filter["filterSongcategory"];
                   });
                   return false;
@@ -652,20 +681,25 @@ AgendaView.prototype.addFurtherListCallbacks = function(cssid, smallVersion) {
 
                 element.find("a.delete-item").click(function() {
                   if (churchcore_countObjectElements(t.currentAgenda.items)==1) {
-                    alert("Position kann nicht gelöscht werden. Es muß mindestens eine Position bestehen bleiben!");
+                    $.alert("Position kann nicht gelöscht werden. Es muß mindestens eine Position bestehen bleiben!",{
+                      title: _('conflicts'), confirmButton: _('close')}); //221218_JT
                   }
                   else {
-                    if (confirm("Position "+t.currentAgenda.items[id].bezeichnung+" wirklich löschen?")) {
-                      t.deleteItem(t.currentAgenda.items[id], function() {
-                        t.renderList();
-                      });
-                    }
+                    $.confirm("Position '"+t.currentAgenda.items[id].bezeichnung+"' wirklich löschen?",{
+                      title: _('delete'),
+                      callEvent:function(){
+                        t.deleteItem(t.currentAgenda.items[id], function() {
+                          t.renderList();
+                        });
+                      },
+                      cancelEvent:function(){
+                      //$.alert('Canceled')
+                      },
+                      confirmButton: _('yes'),cancelButton: _('no')
+                    })
                   }
                   return false;
                 });
-
-
-
               }
             }
         });
@@ -712,7 +746,6 @@ AgendaView.prototype.addFurtherListCallbacks = function(cssid, smallVersion) {
       }).disableSelection();
     }
   }
-
 
 };
 
@@ -816,7 +849,8 @@ AgendaView.prototype.editItem = function(item) {
         $(this).dialog("close");
         t.editItem(res);
       }
-      else alert("Keine weitere Position vorhanden!");
+      else $.alert("Keine weitere Position vorhanden!",{
+        title: _('conflicts'), confirmButton: _('close')});
     },
     ">>": function() {
       var res=t.getNextItem(item);
@@ -824,7 +858,8 @@ AgendaView.prototype.editItem = function(item) {
         $(this).dialog("close");
         t.editItem(res);
       }
-      else alert("Keine weitere Position vorhanden!");
+      else $.alert("Keine weitere Position vorhanden!",{
+        title: _('conflicts'), confirmButton: _('close')});
     },
     "Speichern": function() {
       each(form.getAllValsAsObject(), function(k,a) {
@@ -870,7 +905,8 @@ AgendaView.prototype.saveItem = function(item, func) {
 
   item.func="saveItem";
   churchInterface.jsendWrite(item, function(ok, data) {
-    if (!ok) alert("Fehler: "+data);
+    if (!ok) $.alert("Fehler: "+data,{
+      title: _('conflicts'), confirmButton: _('close')});
     else {
       item.id=data;
       t.currentAgenda.items[item.id]=item;
@@ -884,7 +920,8 @@ AgendaView.prototype.deleteItem = function(item, func) {
 
   item.func="deleteItem";
   churchInterface.jsendWrite(item, function(ok, data) {
-    if (!ok) alert("Fehler: "+data);
+    if (!ok) $.alert("Fehler: "+data,{
+      title: _('conflicts'), confirmButton: _('close')});
     else {
       delete t.currentAgenda.items[item.id];
       if (func!=null) func();
@@ -932,7 +969,8 @@ AgendaView.prototype.loadTemplates = function () {
     t.templatesLoaded=true;
     if (user_access("view agenda")) {
       churchInterface.jsendRead({func:"loadAllAgendaTemplates"}, function(ok, data) {
-        if (!ok) alert("Fehler beim Laden der Daten: "+data);
+        if (!ok) $.alert("Fehler beim Laden der Daten: "+data,{
+          title: _('conflicts'), confirmButton: _('close')});
         else {
           if (data!=null) {
             each(data, function(k,a) {
@@ -1027,7 +1065,8 @@ AgendaView.prototype.getListHeader = function () {
 
     if (ids.length>0) {
       churchInterface.jsendRead({func:"loadAgendas", ids:ids}, function(ok, data) {
-        if (!ok) alert("Fehler beim Laden der Daten: "+data);
+        if (!ok) $.alert("Fehler beim Laden der Daten: "+data,{
+          title: _('conflicts'), confirmButton: _('close')});
         else {
           if (data!=null) {
             if (allAgendas==null) allAgendas=new Object();
@@ -1070,7 +1109,9 @@ AgendaView.prototype.getListHeader = function () {
         form.addHtml(churchInterface.views.ListView.currentEvent.startdate.toStringDe(true));
         form.addHtml("</legend>");
 
-        form.addHtml("Zum Erstellen des Ablaufplanes kann nun eine Vorlage ausgewählt werden:");
+        form.addHtml("Zum Erstellen des Ablaufplanes kann nun eine Vorlage ausgewählt werden. <br>");
+        form.addHtml("Bei der Auswahl wird im Hintergrund der Ablaufplan erstellt. Bitte hierbei eventuell einen kleinen Moment abwarten.");
+        form.addHtml("<br /> &nbsp;");
 
         var arr2=new Array();
         if (allAgendas!=null) {
@@ -1173,10 +1214,11 @@ AgendaView.prototype.getListHeader = function () {
   if (user_access("edit agenda", t.currentAgenda.calcategory_id)
     && (t.currentAgenda.template_yn==0 || user_access("edit agenda templates", t.currentAgenda.calcategory_id))
     && !$("#printview").val()) {
-    form.addHtml('<span class="hoverreactor">');
+//form.addHtml('<span class="hoverreactor">'); //220328-JT: Damit die Icons immer sichtabr sind.
+    form.addHtml("&nbsp &nbsp;");   
     form.addImage({src:"options.png", width:20, htmlclass:"edit-agenda", label:"Editieren", link:true});
-    form.addImage({src:"trashbox.png", width:20, htmlclass:"delete-agenda", label:"Löschen", link:true});
-    form.addHtml("</span>");
+    form.addHtml("&nbsp &nbsp;");   
+    form.addImage({src:"trashbox.ico", width:20, htmlclass:"delete-agenda", label:"Löschen", link:true});
   }
   if ($("#printview").val()) {
     form.addHtml('<span id="pdf-hover" style="display:none">');
@@ -1326,7 +1368,7 @@ AgendaView.prototype.renderListHeader = function(smallVersion) {
         	((masterData.settings["viewgroup_agenda"+sg.id]=="1") ||
         	 (masterData.settings["viewgroup_agenda"+sg.id]==null))) {
           rows.push('<tr data-id="'+sg.id+'"><td class="hoveractor"><b>'+sg.bezeichnung+'&nbsp;&nbsp;</b>');
-          rows.push(form_renderImage({src:"trashbox.png", width:18, link:true,
+          rows.push(form_renderImage({src:"trashbox.ico", width:18, link:true,
                           hover:true, data:[{name:"id", value:sg.id}], htmlclass:"delete-servicegroup"}));
           rows.push('<td style="width:90%"><small>');
           each(churchcore_sortMasterData(masterData.service), function(i,service) {
@@ -1468,7 +1510,8 @@ AgendaView.prototype.loadItems = function (agenda_id, func) {
   var t=this;
   churchInterface.jsendRead({func:"loadAgendaItems", agenda_id:agenda_id}, function(ok, data) {
     t.currentAgenda.items=new Object();
-    if (!ok) alert("Fehler beim Laden der Daten: "+data);
+    if (!ok) $.alert("Fehler beim Laden der Daten: "+data,{
+      title: _('conflicts'), confirmButton: _('close')});
     else {
       if (data!=null) t.currentAgenda.items=data;
       if (func!=null) func();
@@ -1575,7 +1618,7 @@ AgendaView.prototype.renderTimes = function() {
     each(t.currentAgenda.event_ids, function(i,a) {
       if ((t.currentAgenda.template_yn==1 || churchcore_inArray(a, item.event_ids)) && item.header_yn==0) {
         var rows=new Array();
-        rows.push(time[a].toStringDeTime()+"h");
+        rows.push(time[a].toStringDeTime()); //220410-JT: +"h" herausgenommen, da dies für eine Uhrzeit nicht passt.
         time[a].setSeconds(time[a].getSeconds() + item.duration*1);
         elem.find('tr[id="'+item.id+'"] td[data-field=time'+a+']').html(rows.join(""));
       }

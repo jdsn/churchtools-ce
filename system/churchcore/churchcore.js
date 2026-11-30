@@ -21,6 +21,7 @@ function _(s) {
   each(arguments, function(k,a) {
     if (k>0) res=res.replace("{"+(k-1), a).replace("}","");
   });
+//  console.log (res);
   return res;
 }
 
@@ -619,7 +620,10 @@ Date.prototype.toStringDe = function (withTime) {
   if (this==null) return null;
   if (this==0) return "Kein Datum";
   if ((withTime!=null) && (withTime==true)) {
-    withTime=" "+this.getHours()+":";
+   if (this.getHours()<10) //JT
+     withTime=" 0"+this.getHours();//JT
+    else withTime=" "+this.getHours()+":";//JT
+ //JT    withTime=" "+this.getHours()+":";
     if (this.getMinutes()<10)
       withTime=withTime+"0"+this.getMinutes();
     else withTime=withTime+this.getMinutes();
@@ -650,7 +654,10 @@ Date.prototype.toStringDe = function (withTime) {
 Date.prototype.toStringDeTime = function () {
   if (this==null) return null;
   if (this==0) return "Kein Datum";
-  withTime=this.getHours()+":";
+  if (this.getHours()<10) //JT
+    withTime="0"+this.getHours()+":";//JT
+  else withTime=this.getHours()+":";//JT
+ //JT withTime=this.getHours()+":";
   if (this.getMinutes()<10)
     withTime=withTime+"0"+this.getMinutes();
   else withTime=withTime+this.getMinutes();
@@ -1057,6 +1064,288 @@ function churchcore_getAllDatesWithRepeats(o) {
   return dates;
 }
 
+//220418_JT aus cs_listview übertragen und mit Ladungen ergänzt, 230215_JT: oldThis ergänzt damit BackgroundFenster angesteuert werden können
+function editAbsent (pid, name, fullday, currentAbsent, oldThis) {
+  var oldThisFunk=oldThis;
+  var this_object=this;
+  var d=new Date();
+    
+  this_object.currentDate=d.withoutTime();
+  var rows = new Array();
+  if (currentAbsent==null) {
+    var currentAbsent=new Object();
+    if (fullday==null) fullday=true;
+
+    currentAbsent.startdate=this_object.currentDate.toStringDe(false).toDateDe(false);
+    currentAbsent.enddate=new Date(currentAbsent.startdate);
+    if (fullday)
+      currentAbsent.enddate.addDays(7);
+    else {
+      currentAbsent.startdate.setHours(10);
+      currentAbsent.enddate.setHours(20);
+    }
+  }
+  else
+    fullday=churchcore_isFullDay(currentAbsent.startdate, currentAbsent.enddate);
+
+  if (pid==null) {
+    pid=masterData.user_pid;
+    name=masterData.user_name;
+  }
+
+  if (allPersons[pid]==null)
+    allPersons[pid]=new Object();
+
+  var form = new CC_Form(_("new.absence.for", name));
+  if (masterData.auth.manageabsent)
+    form = new CC_Form(_("new.absence.for", '<a href="#" id="changePerson"><font style="text-decoration:underline">'+name+'</font> <small>('+_("change")+')</small></a>'));
+  form.addHtml("<table><tr><td>");
+  form.addInput({
+    cssid:"inputStartdate",
+    label:_("from"),
+    c_ontrolgroup:false,
+    separator:"&nbsp;",
+    value:currentAbsent.startdate.toStringDe(),
+    type:"small"
+  });
+  form.addHtml("<div id=\"dp_startdate\" style=\"position:absolute;background:#e7eef4;z-index:12001;\"/>");
+
+  if (fullday!=true) {
+    form.addHtml("<td>");
+    var hours=_getHoursArray();
+    form.addSelect({
+      data:hours,
+      cssid:"inputStarthour",
+      label:_("hour"),
+      selected:currentAbsent.startdate.getHours(),
+      htmlclass:"input-mini"
+    });
+    form.addHtml("<td>");
+
+    var minutes=_getMinutesArray();
+    form.addSelect({
+      data:minutes,
+      label:_("minutes"),
+      cssid:"inputStartminutes",
+      selected:currentAbsent.startdate.getMinutes(),
+      type:"mini"
+    });
+    form.addHtml("<td>");
+  }
+
+  form.addHtml("<td>");
+  form.addInput({
+    cssid:"inputEnddate",
+    label:_("until"),
+    c_ontrolgroup:false,
+    separator:"&nbsp;",
+    value:currentAbsent.enddate.toStringDe(),
+    type:"small"
+  });
+  form.addHtml("<div id=\"dp_enddate\" style=\"position:absolute;background:#e7eef4;z-index:12001;\"/>");
+  form.addHtml("<td>");
+
+  if (fullday!=true) {
+    form.addSelect({
+      data:hours,
+      cssid:"inputEndhour",
+      label:_("hour"),
+      selected:currentAbsent.enddate.getHours(),
+      htmlclass:"input-mini"
+    });
+    form.addHtml("<td>");
+
+    form.addSelect({
+      data:minutes,
+      label:_("minutes"),
+      cssid:"inputEndminutes",
+      selected:currentAbsent.enddate.getMinutes(),
+      type:"mini"
+    });
+    form.addHtml("<tr><td colspan=2>");
+  }
+
+  form.addSelect({
+    data:churchcore_sortData(masterData.absent_reason,"sortkey"),
+    selected:currentAbsent.absent_reason_id, //230101_JT: es hat ansonsten den Grund nicht übernommen
+    label:_("reason"),
+    cssid:"inputAbsentReason",
+    type:"medium"
+  });
+  form.addHtml("<td colspan=2>");
+  form.addInput({
+    value:currentAbsent.bezeichnung,
+    label:_("comment"),
+    cssid:"inputBezeichnung",
+    type:"medium"
+  });
+  form.addHtml("<td>");
+  form.addHtml("<tr><td>");
+  form.addCheckbox({label:_("all.day"), checked:fullday, cssid:"wholeday"});
+  form.addHtml("<tr><td colspan=4>");
+  form.addLink("", "addabsent", _("save.absence"));
+  form.addHtml("</table>");
+
+  rows.push(form.render(false, "inline"));
+
+  if (allPersons[pid].absent!=null) {
+    rows.push('<legend>'+_("already.entered.absence")+'</legend>');
+    rows.push('<div style="max-height:180px; overflow-y:auto; overflow-x:auto">');
+    rows.push('<table class="table table-condensed"><tr><th>'+_("date")+'<th>'+_("reason")+'<th>'+_("comment")+'<th>');
+    var sum=new Object();
+    each(churchcore_sortData(allPersons[pid].absent, "startdate", true), function(k,a) {
+      if (currentAbsent.id!=a.id) {
+        if ((a.startdate.getHours()==0) && (a.enddate.getHours()==0))
+          rows.push('<tr><td>'+a.startdate.toStringDe(false)+" - "+a.enddate.toStringDe(false));
+        else
+          rows.push('<tr><td>'+a.startdate.toStringDe(true)+" - "+a.enddate.toStringDe(true));
+        rows.push("<td>"+masterData.absent_reason[a.absent_reason_id].bezeichnung);
+        rows.push("<td><small>"+(a.bezeichnung!=null?a.bezeichnung:"")+"</small>");
+        rows.push('<td><a href="#" id="editabsent_'+a.id+'">'+form_renderImage({src:"options.png", width:16})+'</a>&nbsp');
+        rows.push('<a href="#" id="delabsent_'+a.id+'">'+form_renderImage({src:"trashbox.png", width:16})+'</a>');
+        if (sum[a.startdate.getFullYear()]==null)
+        sum[a.startdate.getFullYear()]=new Object();
+        if (sum[a.startdate.getFullYear()][a.absent_reason_id]==null)
+          sum[a.startdate.getFullYear()][a.absent_reason_id]=0;
+        sum[a.startdate.getFullYear()][a.absent_reason_id]=sum[a.startdate.getFullYear()][a.absent_reason_id]
+               +(a.enddate-a.startdate)/1000/24/60/60+1;
+      }
+    });
+    rows.push('</table>');
+    rows.push("<p><small><i>Summe:</i><br/>");
+    each(sum, function(k,years) {
+      rows.push(k+": ");
+      each(years, function(i,sum) {
+        rows.push(masterData.absent_reason[i].bezeichnung+": "+Math.round(sum)+"  ");
+      });
+      rows.push("<br/>");
+    });
+    rows.push("</small></p>");
+    rows.push('</div>');
+  }
+  var elem=this.form_showDialog("Abwesenheiten bearbeiten", rows.join(""), 620, 600, {
+    "Schliessen": function() {
+      $(this).dialog("close");
+    }
+  });
+  $("#inputStartdate").click(function() {
+    this_object.form_implantDatePicker("dp_startdate", currentAbsent.startdate.toStringDe(), function(dateText) {
+      currentAbsent.startdate=dateText.toDateDe();
+      $("#inputStartdate").val(dateText);
+      currentAbsent.enddate=new Date(currentAbsent.startdate);
+      currentAbsent.enddate.addDays(7);
+      $("#inputEnddate").val(currentAbsent.enddate.toStringDe());
+    });
+  });
+  $("#inputEnddate").click(function() {
+    this_object.form_implantDatePicker("dp_enddate", currentAbsent.enddate.toStringDe(), function(dateText) {
+      currentAbsent.enddate=dateText.toDateDe();
+      $("#inputEnddate").val(dateText);
+    });
+  });
+  elem.find("#inputStarthour").change(function() {
+    elem.find("#inputEndhour").val($(this).val()+1);
+  });
+  elem.find("#wholeday").change(function() {
+    elem.dialog("close");
+    if ($(this).attr("checked")=="checked") {
+      currentAbsent.startdate=currentAbsent.startdate.toStringDe(false).toDateDe(false);
+      currentAbsent.enddate=currentAbsent.enddate.toStringDe(false).toDateDe(false);
+    }
+    else {
+      currentAbsent.startdate.setHours(10);
+      currentAbsent.enddate.setHours(12);
+    }
+    this_object.editAbsent(pid, name, $(this).attr("checked")=="checked", currentAbsent, oldThisFunk);
+  });
+  elem.find("a").click(function() {
+    if ($(this).attr("id").indexOf("addabsent")==0) {
+      var d=$("#inputStartdate").val();
+      currentAbsent.startdate=d.toDateDe(true);
+      var d=$("#inputEnddate").val();
+      currentAbsent.enddate=d.toDateDe(true);
+      currentAbsent.func="saveAbsent";
+      currentAbsent.person_id=pid;
+      currentAbsent.absent_reason_id=$("#inputAbsentReason").val();
+      currentAbsent.bezeichnung=$("#inputBezeichnung").val();
+      if (!fullday) {
+        currentAbsent.startdate.setHours($("#inputStarthour").val());
+        currentAbsent.startdate.setMinutes($("#inputStartminutes").val());
+        currentAbsent.enddate.setHours($("#inputEndhour").val());
+        currentAbsent.enddate.setMinutes($("#inputEndminutes").val());
+      }
+      elem.html(_("save.data"));
+      churchInterface.jsendWrite(currentAbsent, function(ok, data) {
+        if (ok) {
+          if (allPersons[pid].absent==null)
+            allPersons[pid].absent=new Array();
+          currentAbsent.id=data;
+          allPersons[pid].absent[data]=currentAbsent;
+          elem.dialog("close");
+//          console.log (masterData.modulename);
+          if(masterData.modulename=='churchservice')
+            oldThisFunk.renderCalendar();
+          if(masterData.modulename=='churchcore')
+            oldThisFunk.renderBoxAbsent();
+          this_object.editAbsent(pid, name, null, null, oldThisFunk);
+        }
+        else $.alert(_("error.while.saving")+data);
+      });
+    }
+    else if ($(this).attr("id").indexOf("delabsent")==0) {
+      var absent_id=$(this).attr("id").substr(10,99);
+      elem.html(_('save.data'));     
+      $.confirm(_("really.delete.absence"),{
+        title: _('delete'),
+        callEvent:function(){
+          churchInterface.jsendWrite({func:"delAbsent", id:absent_id}, function(ok, data) {
+            if (ok) {
+              each(allPersons[pid].absent, function(k,a) {
+                if ((a!=null) && (a.id==absent_id))
+                  delete allPersons[pid].absent[k];
+              });
+              elem.dialog("close");
+              if(masterData.modulename=='churchservice')
+                oldThisFunk.renderCalendar();
+              if(masterData.modulename=='churchcore')
+                oldThisFunk.renderBoxAbsent();
+              this_object.editAbsent(pid, name, null, null, oldThisFunk);
+             }
+            else $.alert(_("error.while.removing")+data);
+          });
+        },
+        cancelEvent:function(){
+          elem.dialog("close");
+          this_object.editAbsent(pid, name, null, null, oldThisFunk);
+        },
+        confirmButton: _('yes'),cancelButton: _('no')
+      })
+    }
+    else if ($(this).attr("id").indexOf("editabsent_")==0) {
+      var absent_id=$(this).attr("id").substr(11,99);
+      elem.dialog("close");
+      this_object.editAbsent(pid, name, false, $.extend({},allPersons[pid].absent[absent_id],true),oldThisFunk);
+    }
+    else if ($(this).attr("id").indexOf("changePerson")==0) {
+      var rows=new Array();
+      rows.push(form_renderInput({
+        label:_("name.of.person"),
+        cssid:"inputPerson"
+      }));
+      var elemPerson=this_object.form_showDialog(_("select.person.for.absence"), rows.join(""), 400, 400);
+      elemPerson.dialog("addbutton", _("cancel"), function() {
+        $(this).dialog("close");
+      });
+      this_object.form_autocompletePersonSelect("#inputPerson", false, function(divid, ui) {
+        elemPerson.dialog("close");
+        elem.dialog("close");
+        this_object.editAbsent(ui.item.value, ui.item.label, null, null, oldThisFunk);
+      });
+    }
+    return false;
+  });
+};
+
 function getNotification(domain_type, domain_id) {
   if (masterData.notification[domain_type]==null) return false;
   if (masterData.notification[domain_type][domain_id]==null) return false;
@@ -1074,9 +1363,9 @@ $(document).ready(function() {
       if (obj!=null) {
         obj.func="sendEmailToAdmin";
         churchInterface.jsendWrite(obj, function(ok, data) {
-          if (!ok) alert(data);
+          if (!ok) $.alert(data);
           else {
-            alert(_("email.was.sent"));
+            $.alert(_("email.was.sent"));
             elem.dialog("close");
           }
         }, null, false, "about");

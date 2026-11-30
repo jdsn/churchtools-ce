@@ -1,6 +1,7 @@
 
 loadPersonJS=false;
 masterData=null;
+var allPersons = new Object();
 
 function showFirstServiceRequests(max) {
   var counter=0;
@@ -256,6 +257,85 @@ function renderOpenMeetingRequests(refresh) {
   }
 }
 
+//230220_JT: Eingebaut von tielen aus ChurchService "churchservice_getAbsents" um die Absent-Texte zu steuern
+function renderBoxAbsent() {
+//  var t=this;
+  var txt="";
+  $("#service-absents").show();
+    //Lade Daten!
+  churchInterface.jsendRead({func:"getBlockAbsents"}, function(ok, json) {
+    if (json!=null) {
+      //console.log (json); 
+      //230226_JT: Sorierung ist bereits bei der DB-Abfrage vorhanden, aber wurde aufrund Personen-Array zunichte gemacht.
+        each(json, function(m,b) {
+            if (b.startdate == b.enddate) txt=txt+b.startdate;
+              else txt=txt+b.startdate_short+' - '+b.enddate;
+            txt=txt+" - "+ b.vorname + " " + b.name + " - ";
+            txt=txt+b.reason;
+            if (b.bezeichnung != '') txt=txt+"<small> ...( "+b.bezeichnung+")</small><br/>";
+              else txt=txt+"<br/>";
+        });  
+      $("#service-absents").html(txt);
+    }
+  });
+}
+
+function renderBtnAbsents(selected, hint) {
+  var t=this;
+  var form = new CC_Form();
+    form.addButton({label:_("maintain.absence")});
+    $("#cc_getAbsents").html(form.render(false, "vertical"));
+    $("#cc_getAbsents input.btn").click(function(k,a) {
+      editAbsent(masterData.user_pid,masterData.user_name,null,null,t);
+    });
+}
+
+
+function loadBlockAbsent(nextFunction) {
+    churchInterface.setStatus("Lade Abwesenheiten...");
+    //Lade Daten!
+    churchInterface.jsendRead({func:"getBlockAbsents"}, function(ok, json) {
+      if (json!=null) {
+        each(json, function(k,a) {
+          if (allPersons[a.person_id]==null)
+            allPersons[a.person_id]=new Object();
+          if (allPersons[a.person_id].absent==null)
+            allPersons[a.person_id].absent=new Object();
+          a.startdate=a.startdate.toDateEn(true);
+          a.enddate=a.enddate.toDateEn(true);
+          allPersons[a.person_id].absent[a.id]=a;
+        });
+      }
+      //    churchInterface.getCurrentView().renderCalendar();
+  
+      churchInterface.clearStatus();
+      if (nextFunction!=null) nextFunction();
+    });
+}
+
+
+function cc_loadAbsent(nextFunction) {
+  churchInterface.setStatus("Lade Abwesenheiten...");
+  //Lade Daten!
+  churchInterface.jsendRead({func:"getAbsent"}, function(ok, json) {
+    if (json!=null) {
+      each(json, function(k,a) {
+        if (allPersons[a.person_id]==null)
+          allPersons[a.person_id]=new Object();
+        if (allPersons[a.person_id].absent==null)
+          allPersons[a.person_id].absent=new Object();
+        a.startdate=a.startdate.toDateEn(true);
+        a.enddate=a.enddate.toDateEn(true);
+        allPersons[a.person_id].absent[a.id]=a;
+      });
+    }
+//    churchInterface.getCurrentView().renderCalendar();
+
+    churchInterface.clearStatus();
+    if (nextFunction!=null) nextFunction();
+  });
+}
+
 
 jQuery(document).ready(function() {
   $(".span4").sortable();
@@ -270,7 +350,7 @@ jQuery(document).ready(function() {
         ui.draggable.removeAttr("style");
           $( this ).append("<li class=\"ct_whitebox\">"+ui.draggable.html()+"</li>");
           ui.draggable.remove();
-/*
+                  /*
                   $( this )
                       .addClass( "ui-state-highlight" )
                       .find( "label" )
@@ -278,15 +358,22 @@ jQuery(document).ready(function() {
         }
       }
   });
+
   churchInterface.setAllDataLoaded(true);
   churchInterface.setModulename("home");
   renderServiceRequests();
+
   churchInterface.jsendRead({func:"getMasterData"}, function(ok, data) {
     if (ok) {
       masterData=data;
       renderForum();
+      renderBtnAbsents(); //230101_JT
       renderOpenMeetingRequests();
       renderNextMeetingRequests();
     }
   });
+
+    //Lade Abwesenheits-Daten!
+    cc_loadAbsent(); //230101_JT
 });
+

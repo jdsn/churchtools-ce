@@ -33,6 +33,7 @@ function churchdb_getAuth() {
   $cc_auth = addAuth($cc_auth, 107, 'view tags', 'churchdb', null, t('view.tags'), 1);
   $cc_auth = addAuth($cc_auth, 108, 'view history', 'churchdb', null, t('view.history'), 1);
   $cc_auth = addAuth($cc_auth, 113, 'view comments', 'churchdb', 'cdb_comment_viewer', t('view.comments'), 1);
+  $cc_auth = addAuth($cc_auth, 124, 'edit comments', 'churchdb', 'cdb_comment_viewer', t('edit.comments'), 1); //231022-JT: Neu
   $cc_auth = addAuth($cc_auth, 105, 'view address', 'churchdb', null, t('view.address'), 1);
   $cc_auth = addAuth($cc_auth, 103, 'view alldetails', 'churchdb', null, t('view.alldetails'), 1);
   $cc_auth = addAuth($cc_auth, 116, 'view archive', 'churchdb', null, t('view.archive'), 1);
@@ -134,8 +135,8 @@ function churchdb_main() {
   drupal_add_js(CHURCHDB . '/cdb_main.js');
 
   // API v3
-  $content = '<script type="text/javascript" src="https://maps.google.com/maps/api/js?sensor=true"></script>';
-
+ // $content = '<script type="text/javascript" src="https://maps.google.com/maps/api/js?sensor=true"></script>';//231231-JT: Rausnehmen, damit das nicht noch weiter geladen wird.
+  $content = '';
   // id for direct access of a person
   if ($id = getVar("id")) $content .= "<input type='hidden' id='filter_id' value='$id'/>";
 
@@ -166,7 +167,7 @@ function churchdb_main() {
  */
 function getExternalGroupData() {
   global $user;
-  $res = db_query("SELECT id, bezeichnung, treffzeit, zielgruppe, max_teilnehmer,
+  $res = db_query("SELECT id, bezeichnung, abschlussdatum, treffzeit, zielgruppe, max_teilnehmer, treffpunkt, notiz,
                    geolat, geolng, treffname, versteckt_yn, valid_yn, distrikt_id, offen_yn, oeffentlich_yn
                    FROM {cdb_gruppe}
                    WHERE oeffentlich_yn=1 AND versteckt_yn=0 AND valid_yn=1");
@@ -178,8 +179,26 @@ function getExternalGroupData() {
                            ":person_id" => $user->id,
                     ))->fetch();
     if ($db) $g->status_no = $db->status_no;
+
+    // JT-210405: Um die "Teilnehmer" - Anzahl zu erhalten und weiter zu geben
+     $db = db_query("SELECT COUNT(*) countMembersInGroup
+                       FROM {cdb_gemeindeperson_gruppe} gpg
+                       WHERE gpg.gruppe_id=:gruppe_id AND status_no=0",
+                       array (":gruppe_id" => $g->id,
+                        ))->fetch();
+    if ($db) $g->countMembersInGroup = $db->countMembersInGroup;
+
+	// JT-210405: Um die "Teilnahme beantragt" - Anzahl zu erhalten und weiter zu geben
+     $db = db_query("SELECT COUNT(*) countApplicantsInGroup
+                       FROM {cdb_gemeindeperson_gruppe} gpg
+                       WHERE gpg.gruppe_id=:gruppe_id AND status_no=-2",
+                       array (":gruppe_id" => $g->id,
+                        ))->fetch();
+    if ($db) $g->countApplicantsInGroup = $db->countApplicantsInGroup;
+
     $arr[$g->id] = $g;
   }
+
   return $arr;
 }
 
@@ -201,7 +220,8 @@ function sendConfirmationMail($mail, $vorname = "", $g_id) {
       'groupName' => $g->bezeichnung,
     );
     $content = getTemplateContent('email/groupRequestSent', 'churchdb', $data);
-    $res = churchcore_mail(getConf('site_mail'), $mail, "[". getConf('site_name'). "] ". '<i>'.$g->bezeichnung.'</i>', $content, true, true, 2);
+//    $res = churchcore_mail(getConf('site_mail'), $mail, "[". getConf('site_name'). "] ". '<i>'.$g->bezeichnung.'</i>', $content, true, true, 2); //220122-JT: <i> wird angezeigt!
+	$res = churchcore_mail(getConf('site_mail'), $mail, "[". getConf('site_name'). "] ". $g->bezeichnung, $content, true, true, 2); //220122-JT:
   }
 }
 
@@ -248,7 +268,8 @@ function externmapview_main() {
   drupal_add_js(createI18nFile("churchdb"));
 
   // API v3
-  $content = '<script type="text/javascript" src="https://maps.google.com/maps/api/js?sensor=true"></script>';
+  // $content = '<script type="text/javascript" src="https://maps.google.com/maps/api/js?sensor=true"></script>';//231231-JT: Rausnehmen, damit das nicht noch weiter geladen wird.
+  $content = '';
 
   // id for direct access of a person
   if ($id = getVar("g_id")) $content .= "<input type='hidden' id='g_id' value='$id'/>";
@@ -271,6 +292,7 @@ function externmapview__ajax() {
   $name    = getVar("Nachname");
   $groupId = getVar("g_id");
   $email   = getVar("E-Mail-Adresse");
+  $address = getVar("Adresse");
   $fon     = getVar("Telefon");
   $comment = getVar("Kommentar");
 
@@ -325,6 +347,7 @@ function externmapview__ajax() {
           'surname' => $surname,
           'name'    => $name,
           'email'   => $email,
+		  'address'  => $address,
           'phone'   => $fon,
           'comment' => $comment,
           ),
@@ -388,12 +411,12 @@ function getBirthdaylistContent($desc, $diff_from, $diff_to, $extended = false) 
       // Add 1 to age, so we know the number of the next birthday :-)
       if ($diff_from > 0) $arr->age = $arr->age + 1;
 
-      // link to access person on churchDB
+      // link to access person on churchDB //220520-JT: Den Personenlink soll jeder dürfen! (if ($see_details)  $txt .= "<a data-person)
       if ($extended) {
         if (!$arr->imageurl) $arr->imageurl = "nobody.gif";
         $txt .= "<img class='' width='42px' style='max-width:42px;' src='$base_url$files_dir/fotos/" . $arr->imageurl . "'/>";
         $txt .= "<td>";
-        if ($see_details) $txt .= "<a data-person-id='$arr->person_id' href='$base_url?q=churchdb#PersonView/searchEntry:#" . $arr->person_id . "'>";
+        $txt .= "<a data-person-id='$arr->person_id' href='$base_url?q=churchdb#PersonView/searchEntry:#" . $arr->person_id . "'>";
         $txt .= $arr->vorname . " ";
         if (!empty($arr->spitzname)) $txt .= "($arr->spitzname) ";
         $txt .= $arr->name . (!$compact ? "<td> ". $arr->age : ""). "<td>". (!$compact ? $arr->geburtsdatum_d : $arr->geburtsdatum_compact);
@@ -402,11 +425,11 @@ function getBirthdaylistContent($desc, $diff_from, $diff_to, $extended = false) 
       }
       else {
         if (!$arr->imageurl) $arr->imageurl = "nobody.gif";
-        if ($see_details) $txt .= "<a data-person-id='$arr->person_id' href='$base_url?q=churchdb#PersonView/searchEntry:#" . $arr->person_id . "'>";
+        $txt .= "<a data-person-id='$arr->person_id' href='$base_url?q=churchdb#PersonView/searchEntry:#" . $arr->person_id . "'>";
         $txt .= "<img class='' width='42px' style='max-width:42px;' src='$base_url$files_dir/fotos/" . $arr->imageurl . "'/>";
         if ($see_details) $txt .= "</a>";
         $txt .= "<td>";
-        if ($see_details) $txt .= "<a class='tooltip-person' data-id='$arr->person_id' href='$base_url?q=churchdb#PersonView/searchEntry:#" . $arr->person_id . "'>";
+        $txt .= "<a class='tooltip-person' data-id='$arr->person_id' href='$base_url?q=churchdb#PersonView/searchEntry:#" . $arr->person_id . "'>";
         $txt .= $arr->vorname . " ";
         if (!empty($arr->spitzname)) $txt .= "($arr->spitzname) ";
         $txt .= $arr->name;
@@ -502,18 +525,24 @@ function subscribeGroup() {
   $mygroups = array ();
   foreach ($res as $p) $mygroups[$p->gruppe_id] = $p;
 
-  // get all open groups
+ // get all open groups JT200808-Sortierung der Gruppen!
   $res = db_query("SELECT * FROM {cdb_gruppe} p
-                   WHERE offen_yn=1 AND ((abschlussdatum IS NULL) OR (DATE_ADD( abschlussdatum, INTERVAL 1 DAY ) > NOW( )))");
+                   WHERE offen_yn=1 AND ((abschlussdatum IS NULL) OR (DATE_ADD( abschlussdatum, INTERVAL 1 DAY ) > NOW( )))
+				   ORDER BY bezeichnung");
   $txt = "";
   $txt_subscribe = "";
   $txt_unsubscribe = "";
   foreach ($res as $g) {
     // groups user is not member of
+	$tn_max = $g->max_teilnehmer;
+    $tn_count = churchdb_countMembersInGroup($g->id);
+	$ap_count = churchdb_countApplicantsInGroup($g->id);
+	$tn_ap_count = $tn_max - ($tn_count + $ap_count);
     if (!isset($mygroups[$g->id]) || $mygroups[$g->id]->status_no == -1) {
-      if ($g->max_teilnehmer == null || churchdb_countMembersInGroup($g->id) < $g->max_teilnehmer) {
+//      if ($g->max_teilnehmer == null || churchdb_countMembersInGroup($g->id) < $g->max_teilnehmer) {  //JT-201101: alt
+      if ($g->max_teilnehmer == null || $tn_ap_count >= 1) {
         $txt_subscribe .= "<option value='$g->id'>$g->bezeichnung";
-        if ($g->max_teilnehmer) $txt_subscribe .= " (max. $g->max_teilnehmer)";
+        if ($g->max_teilnehmer) $txt_subscribe .= " ( $tn_ap_count | $tn_max )";
       }
     }
     // groups user is member of
@@ -531,7 +560,7 @@ function subscribeGroup() {
     $txt .= '<P><button class="btn" type="submit" name="btn">' . t("send") . '</button>';
     $txt .= '</form>';
   }
-
+  
   return $txt;
 }
 
@@ -554,10 +583,12 @@ function churchdb_getBlockBirthdays() {
       $txt .= "<p style='line-height:100%' align='right'><a href='?q=churchdb/birthdaylist'>" .  t("more.birthdays") . "</a>";
     }
   }
+// JT-210111: Anpassung der Buttons, da die Mitgliederliste nicht gut in den Geburtstagen versteckt war.
+/*
   if (user_access("view memberliste", "churchdb")) {
     $txt .= "<p style='line-height:100%' align='right'><a href='?q=home/memberlist'>" . t("list.of.members") . "</a>";
   }
-
+*/
   return $txt;
 }
 
@@ -574,10 +605,10 @@ function churchdb_getTodos() {
   if (!$mysupergroups) $mysupergroups = array (-1);
 
   $groups = db_query("
-      SELECT p.id, p.vorname, p.name, g.bezeichnung, gpg.status_no, s.bezeichnung AS status
+      SELECT p.id, p.vorname, p.name, g.bezeichnung, g.distrikt_id, gpg.status_no, s.bezeichnung AS status
       FROM {cdb_person} p, {cdb_gruppe} g, {cdb_gemeindeperson} gp, {cdb_gemeindeperson_gruppe} gpg, {cdb_gruppenteilnehmerstatus} s
       WHERE s.intern_code=gpg.status_no AND gpg.gemeindeperson_id=gp.id AND gp.person_id=p.id AND gpg.gruppe_id=g.id
-        AND ((gpg.gruppe_id IN (" . db_implode($mygroups) . ") AND gpg.status_no<-1)
+        AND ((gpg.gruppe_id IN (" . db_implode($mygroups) . ") AND gpg.status_no<0)
           OR (gpg.gruppe_id IN (" . db_implode($mysupergroups) . ") AND gpg.status_no=-1))
       ORDER BY status");
 
@@ -598,10 +629,13 @@ function churchdb_getTodos() {
   $status = "";
   $count = 0;
   foreach ($arr as $status) {
-    $txt .= "<li><p>$status->status &nbsp;<label class='pull-right badge badge-" .
-         ($status->status_no == -1 ? "important" : "info") . "'>" . count($status->content) . "</label>";
-    foreach ($status->content as $g) {
-      $txt .= "<br/><small><a href='?q=churchdb#PersonView/searchEntry:#$g->id'>$g->vorname $g->name</a> - $g->bezeichnung</small>";
+// JT-201120: die Selektion sollte eigentlich nicht hart einprogrammiert werden, eher über ein Datenbankfeld in der Gruppendatei oder Distrikt-Feld
+    if ($g->distrikt_id != "19") {
+      $txt .= "<li><p>$status->status &nbsp;<label class='pull-right badge badge-" .
+        ($status->status_no == -1 ? "important" : "info") . "'>" . count($status->content) . "</label>";
+      foreach ($status->content as $g) {
+        $txt .= "<br/><small><a href='?q=churchdb#PersonView/searchEntry:#$g->id'>$g->vorname $g->name</a> - $g->bezeichnung</small>"; 
+      }
     }
   }
   if ($txt != "") $txt = '<ul>' . $txt . '</ul>';
@@ -647,15 +681,15 @@ function churchdb_blocks() {
     2 => array (
         "label" => t("who.is.online"),
         "col" => 1,
-        "sortkey" => 3,
+        "sortkey" => 5,
         "html" => getWhoIsOnline(),
         "help" => '',
         "class" => '',
     ),
     3 => array (
         "label" => t("manage.my.membership"),
-        "col" => 1,
-        "sortkey" => 2,
+        "col" => 2,
+        "sortkey" => 9,
         "html" => subscribeGroup(),
         "help" => '',
         "class" => '',
@@ -671,7 +705,7 @@ function churchdb_blocks() {
     5 => array (
         "label" => "ChurchMailer",
         "col" => 1,
-        "sortkey" => 2,
+        "sortkey" => 4,
         "html" => churchdb_getForum(),
         "help" => '',
         "class" => '',
@@ -691,15 +725,18 @@ function churchdb__birthdaylist() {
             . getBirthdaylistContent(t("today"), 0, 0, true)
             . getBirthdaylistContent(t("next.x.days", 30), 1, 30, true) .
          "</ul>";
-  if (user_access("view memberliste", "churchdb")) {
-    $txt .= "<p style='line-height:100%' align='right'><a href='?q=home/memberlist'>" . t("list.of.members") . "</a>";
-  }
+// JT-210111: Anpassung der Buttons, da die Mitgliederliste nicht gut in den Geburtstagen versteckt war.
+//  if (user_access("view memberliste", "churchdb")) {
+//    $txt .= "<p style='line-height:100%' align='right'><a href='?q=home/memberlist'>" . t("list.of.members") . "</a>";
+//  }
 
   return $txt;
 }
 
 /**
  * get VCard (send header and echo result)
+ * //JT-191214: ' ;CHARSET=utf-8 'hinzugefuegt
+ * //JT-210206: Zusätzlich Org und TITLE hinzugefügt und die if-Bedingung bei Firmenadresse 
  */
 function churchdb__vcard() {
   $id = getVar("id");
@@ -710,8 +747,11 @@ function churchdb__vcard() {
   $sql = "
     SELECT  concat(
       'BEGIN:VCARD\n','VERSION:3.0\n',
-      'N:',name,';',vorname,'\n',
-      'NICKNAME:',spitzname,'\n',
+      'FN;CHARSET=utf-8:',vorname,' ',name,'\n',
+      'N;CHARSET=utf-8:',name,';',vorname,'\n',
+      'ORG;CHARSET=utf-8:',firma,'\n',
+      'TITLE;CHARSET=utf-8:',position,'\n',
+      'NICKNAME;CHARSET=utf-8:',spitzname,'\n',
       'EMAIL;TYPE=INTERNET:',email,'\n',
       'TEL;type=HOME;type=VOICE:',telefonprivat,'\n',
       'TEL;type=WORK;type=VOICE:',telefongeschaeftlich,'\n',
@@ -719,7 +759,7 @@ function churchdb__vcard() {
 
   if (user_access("view alldetails", "churchdb")) {
     $sql .= "
-      'ADR;TYPE=HOME;type=pref:;',zusatz,';',strasse,';',ort,';;',plz,';',land,'\n',
+      if(firma = '',concat('ADR;TYPE=HOME;type=pref;CHARSET=utf-8:;',zusatz,';',strasse,';',ort,';;',plz,';',land,'\n'),concat('ADR;TYPE=WORK;type=pref;CHARSET=utf-8:;',zusatz,';',strasse,';',ort,';;',plz,';',land,'\n')),
       if(geburtsdatum is null,'',concat('BDAY:',geburtsdatum,'\n')),";
   }
   $sql .= "

@@ -200,8 +200,11 @@ function churchcal_createEvent($params, $callCS=true, $withoutPerm = false) {
   // Do Notification (abo)
   $data = db_query("select * from {cc_calcategory} where id=:id", array(":id"=>$params["category_id"]))->fetch();
   $txt = $user->vorname . " " . $user->name . " hat im Kalender ";
-  if ($data!=false)
+  $category = ""; //211101-JT: 
+  if ($data!=false){
     $txt .= $data->bezeichnung;
+    $category = $data->bezeichnung; //211101-JT: 
+	}
   else
     $txt .= $params["category_id"];
   $txt .= " einen neuen Termin angelegt:<br>";
@@ -209,14 +212,19 @@ function churchcal_createEvent($params, $callCS=true, $withoutPerm = false) {
   ct_notify("category", $params["category_id"], $txt);
   // Inform creator when I am allowed and when it is not me!
   if ($callCS) {
+//    if (((getVar("informMe", "true") == "true"))
+//           || ((getVar("informCreator", "true") == "true")
+//               && !empty($params["modified_pid"]) && $params["modified_pid"]!=$user->id)) { 
+// 220107-JT:Anpassung der If-Clause, damit auch User-Abweichende Nachrichten heraus gehen
     if (((getVar("informMe", "true") == "true"))
-           || ((getVar("informCreator", "true") == "true")
-               && !empty($params["modified_pid"]) && $params["modified_pid"]!=$user->id)) {
+           || (!empty($params["modified_pid"]) && $params["modified_pid"]!=$user->id)) {
       if (empty($params["modified_pid"])) $params["modified_pid"] = $user->id;
       $data = (array) churchcal_getEventChangeImpact(array ("newEvent" => $params, "originEvent" => null, "pastEvent" => null));
       $data["new"] = true;
       $data["caption"] = $params["bezeichnung"];
-      $data["startdate"]   = churchcore_stringToDateDe($params["startdate"]);
+      $data["category"] = $category;  //211101-JT: um auch die Kalenderbezeichnung zu haben
+      $data["changer"] = $user->vorname . " " . $user->name ;  //211101-JT: um auch den Änderer zu haben  
+      $data["startdate"] = churchcore_stringToDateDe($params["startdate"]);
       $data["eventUrl"]  = $base_url . "?q=churchcal&category_id="
                             . $params["category_id"] . "&id=" . $params["id"];
       $p = db_query("SELECT name, vorname, IF(spitzname, spitzname, vorname) AS nickname
@@ -387,37 +395,48 @@ function churchcal_updateEvent($params, $callCS = true, $withoutPerm = false) {
 
   // Notification
   $data = db_query("select * from {cc_calcategory} where id=:id", array(":id"=>$params["category_id"]))->fetch();
-  $txt = $user->vorname . " " . $user->name . " hat einen Termin angepasst im Kalender ";
-  if ($data!=false)
-    $txt .= $data->bezeichnung;
-  else
-    $txt .= $params["category_id"];
+  $txt = "<b>" . $user->vorname . " " . $user->name . "</b> hat einen Termin angepasst im Kalender ";
+  $category = ""; //211101-JT: 
+  if ($data!=false){
+    $txt .= "<b>" . $data->bezeichnung . "</b>";
+    $category = $data->bezeichnung; //211101-JT: 
+	}
+  else 
+	$txt .= $params["category_id"];
+
   $txt .= " auf:<br>";
   $txt .= churchcore_CCEventData2String($params);
   ct_notify("category", $params["category_id"], $txt);
 
   // Inform creator when I am allowed and when it is not me!
-  if ($callCS && getVar("informCreator", "true")=="true" && $originEvent["modified_pid"]!=$user->id) {
-    $data = (array) churchcal_getEventChangeImpact(array ("newEvent" => $params, "originEvent" => $originEvent, "pastEvent" => null));
-    if (!empty($data["bookings"]) || !empty($data["cal"])) {
-      $data["new"]       = false;
-      $data["caption"]   = $params["bezeichnung"];
-      $data["startdate"] = churchcore_stringToDateDe($params["startdate"]);
-      $data["eventUrl"]  = $base_url . "?q=churchcal&category_id="
-                            . $params["category_id"] . "&id=" . $params["id"];
-      $p = db_query("SELECT name, vorname, IF(spitzname, spitzname, vorname) AS nickname
-                      FROM {cdb_person}
-                      WHERE id=:id",
-                      array(":id" => $originEvent["modified_pid"]))
-                      ->fetch();
-      $data["p"] = $p;
+  
+  //220107-JT:Anpassung der If-Clause, damit auch User-Abweichende Nachrichten heraus gehen
+//  if ($callCS && getVar("informCreator", "true")=="true" && $originEvent["modified_pid"]!=$user->id) {  
+  if ($callCS) {
+	if (getVar("informCreator", "true")=="true" && $originEvent["modified_pid"]!=$user->id) {
+		$data = (array) churchcal_getEventChangeImpact(array ("newEvent" => $params, "originEvent" => $originEvent, "pastEvent" => null));
+		if (!empty($data["bookings"]) || !empty($data["cal"])) {
+		  $data["new"]       = false;
+		  $data["caption"]   = $params["bezeichnung"];
+		  $data["category"] = $category;  //211101-JT: um auch die Kalenderbezeichnung zu haben
+		  $data["changer"] = $user->vorname . " " . $user->name ;  //211101-JT: um auch den Änderer zu haben  
+		  $data["startdate"] = churchcore_stringToDateDe($params["startdate"]);
+		  $data["eventUrl"]  = $base_url . "?q=churchcal&category_id="
+								. $params["category_id"] . "&id=" . $params["id"];
+		  $p = db_query("SELECT name, vorname, IF(spitzname, spitzname, vorname) AS nickname
+						  FROM {cdb_person}
+						  WHERE id=:id",
+						  array(":id" => $originEvent["modified_pid"]))
+						  ->fetch();
+		  $data["p"] = $p;
 
-      // get populated template and send email
+		  // get populated template and send email
 
-      $lang = getUserLanguage($params["modified_pid"]);
-      $content = getTemplateContent('email/informCreator', 'churchcal', $data, null, $lang);
-      churchcore_sendEMailToPersonIDs($originEvent["modified_pid"], "[" . getConf('site_name') . "] " . t2($lang, 'information.for.your.event'), $content, null, true);
-    }
+		  $lang = getUserLanguage($originEvent["modified_pid"]); //211108-JT:umgestellt auf originEvent
+		  $content = getTemplateContent('email/informCreator', 'churchcal', $data, null, $lang);
+		  churchcore_sendEMailToPersonIDs($originEvent["modified_pid"], "[" . getConf('site_name') . "] " . t2($lang, 'information.for.your.event'), $content, null, true);
+		}
+	}
   }
 
   return array("cseventIds" => $newCSIds, "bookingIds" => $newBookingIds);
@@ -551,7 +570,7 @@ function getOneEventOutOfSeries($originEvent, $d) {
   // Set Hours and Minutes from startdate
   $enddate->setTime($ds->format('H'), $ds->format('i'), 0);
   // Add difference from origin end to start date
-  $enddate->modify("+" . $de->getTimestamp() - $ds->getTimestamp() . " seconds");
+  $enddate->modify("+" . ($de->getTimestamp() - $ds->getTimestamp()) . " seconds");
   $originEvent["enddate"] = $enddate->format('Y-m-d H:i');
   return $originEvent;
 }

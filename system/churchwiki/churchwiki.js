@@ -20,18 +20,50 @@ var masterData=null;
 
 WikiView.prototype.renderSidebar = function () {
   var rows = new Array();
-
+  var t=this;
+  hirBlank='';
   var text=$("#editor").html();
+
   rows.push('<ul id="navlist" class="hidden-phone nav nav-list bs-docs-sidenav affix-top">');
-  rows.push('<li><a href="#start">'+_("to.the.top")+'</a>');
-  reg = new RegExp("<h(1|2)>(.*)</h(1|2)>","gi");
+  
+  if (!t.printview) {
+    //rows.push('<a class="btn wiki-link" data-doc-id="main" href="#">'+_("main.page")+'</a>&nbsp;');
+    if (masterData.auth.edit[currentPage.wikicategory_id]) {
+      rows.push('<a class="btn editwiki" href="#">'+_("edit.text")+'</a>');
+      rows.push('<br>');
+      if (currentPage.modified_date!=null)
+        rows.push(form_renderCheckbox({controlgroup:false, cssid:"showonstartpage", checked:currentPage.auf_startseite_yn==1, label:_("show.on.start.page")}));
+    }
+  }
+
+  rows.push('<hr>');
+  //rows.push('<li>');
+  rows.push('<a href="#start">'+_("to.the.top")+'</a>');
+  rows.push('<br>');
+  reg = new RegExp("<h(1|2|3|4|5|6)>(.*)</h(1|2|3|4|5|6)>","gi"); //240219-JT: Erweitert, damit alle Überschtiften enthalten sind.
+
   var result;
   while ((result = reg.exec(text)) !== null) {
-    rows.push('<li><a href="#'+result[2]+'">'+result[2]+'</a>');
+    //console.log("renderSidebar", result);
+    //rows.push('<li>');
+    if(result[1]=='1') hirBlank = '';
+    if(result[1]=='2') hirBlank = '&nbsp&nbsp';
+    if(result[1]=='3') hirBlank = '&nbsp&nbsp&nbsp&nbsp';
+    if(result[1]=='4') hirBlank = '&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp';
+    if(result[1]=='5') hirBlank = '&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp';
+    if(result[1]=='6') hirBlank = '&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp';
+    rows.push('<a href="#'+result[2]+'">'+hirBlank+''+result[2]+'</a>');
+    rows.push('<br>');
   }
   $("#sidebar").html(rows.join(""));
   if (!churchcore_handyformat()) // This is not for mobile, otherwise it as fixed over the content
     $("#navlist").affix({offset: {top: 15}});
+
+
+  $("a.editwiki").click(function(k) {
+    t.editMode(true);
+    return false;
+  });
 
 };
 
@@ -50,7 +82,7 @@ WikiView.prototype.editMode = function (setToEdit) {
 
   if ((edit==false) && (setToEdit)) {
     edit=true;
-    $("a.editwiki").html("&Auml;nderungen speichern");
+    $("a.editwiki").html(_("save.changes")); //"&Auml;nderungen speichern");
     $("#editor").attr("contenteditable","true");
     $("#editor").html(currentPage.text);
 
@@ -94,7 +126,7 @@ WikiView.prototype.editMode = function (setToEdit) {
     var text=CKEDITOR.instances.editor.getData();
     if (text==currentPage.text) {
       drafter.clear();
-      alert(_("no.new.version.cause.no.change"));
+      $.alert(_("no.new.version.cause.no.change"),{title: _('title.alert'), confirmButton: _('close')});
       t.renderPage(currentPage);
     }
     else {
@@ -163,7 +195,8 @@ WikiView.prototype.renderPage = function (content) {
 
   rows.push('<div class="well editable" id="editor">');
   if (content.text==null) content.text="";
-    var text=content.text.replace(/<h(1|2)>(.*)<\/h(1|2)>/gi, '<anchor id="$2"/><h$1>$2</h$1>');
+    //var text=content.text.replace(/<h(1|2)>(.*)<\/h(1|2)>/gi, '<anchor id="$2"/><h$1>$2</h$1>');
+    var text=content.text.replace(/<h(1|2|3|4|5|6)>(.*)<\/h(1|2|3|4|5|6)>/gi, '<anchor id="$2"/><h$1>$2</h$1>');//240229-JT: Anker muss mit H2-H6 erweitert werden.
     text=text.replace(/\[\[([ ()a-zA-Z0-9&;-]*)\]\]/gi, '<a href="#" class="wiki-link" data-doc-id="$1">$1</a>');
     text=text.replace(/\img:(.*)/gi, '<a href="#" data-doc-id="$1">$1</a>');
     //$text = preg_replace('/img:([\w\.-]+)/', '<img src="'.$files_dir.'/files/help/$1"/>', $text);
@@ -183,13 +216,14 @@ WikiView.prototype.renderPage = function (content) {
 
   rows.push('<form class="form-inline">');
 
-
-  if (!t.printview) {
-    rows.push('<a class="btn wiki-link" data-doc-id="main" href="#">'+_("main.page")+'</a>&nbsp;');
-    if (masterData.auth.edit[currentPage.wikicategory_id]) {
-      rows.push('<a class="btn editwiki" href="#">'+_("edit.text")+'</a> &nbsp; &nbsp; ');
-      if (currentPage.modified_date!=null)
-        rows.push(form_renderCheckbox({controlgroup:false, cssid:"showonstartpage", checked:currentPage.auf_startseite_yn==1, label:_("show.on.start.page")}));
+  if (churchcore_handyformat()){ //240219-JT: Damit auch ein Editiren auf dem Händy möglich ist.
+    if (!t.printview) {
+      rows.push('<a class="btn wiki-link" data-doc-id="main" href="#">'+_("main.page")+'</a>&nbsp;');
+      if (masterData.auth.edit[currentPage.wikicategory_id]) {
+        rows.push('<a class="btn editwiki" href="#">'+_("edit.text")+'</a> &nbsp; &nbsp; ');
+        if (currentPage.modified_date!=null)
+          rows.push(form_renderCheckbox({controlgroup:false, cssid:"showonstartpage", checked:currentPage.auf_startseite_yn==1, label:_("show.on.start.page")}));
+      }
     }
   }
 
@@ -209,7 +243,8 @@ WikiView.prototype.renderPage = function (content) {
 
   if (settings.user.id!=-1) {
     if ((masterData.encrypted==null) || (masterData.encrypted==false))
-      rows.push('<br><a href="http://intern.churchtools.de/?q=help&doc=Verschluesselung" target="_clean">'+_("unencrypted")+'</a>');
+      rows.push('<br><a target="_clean">'+_("unencrypted")+'</a>');
+      //rows.push('<br><a href="http://intern.churchtools.de/?q=help&doc=Verschluesselung" target="_clean">'+_("unencrypted")+'</a>');
     else
       rows.push("<br>"+_("encrypted"));
   }
@@ -248,7 +283,8 @@ WikiView.prototype.renderPage = function (content) {
           t.renderFiles();
         }
         else {
-          alert("Sorry, Fehler beim Hochladen aufgetreten! Datei zu gross oder Dateiname schon vergeben?")
+          //alert("Sorry, Fehler beim Hochladen aufgetreten! Datei zu gross oder Dateiname schon vergeben?")
+          $.alert(_("file.upload.error.title"),{title: _('title.alert'), confirmButton: _('close')});
         }
       }
     });
@@ -434,7 +470,7 @@ WikiView.prototype.renderView = function() {
     shortcut.add("esc", function() {
       if (edit) {
         if ((CKEDITOR.instances.editor.getData()==currentPage.text) ||
-            (confirm("Wirklich die Anpassungen verwerfen?"))) {
+            (confirm(_("do.you.really.want.to.discard.the.changes")))) {
           t.renderPage(currentPage);
           CKEDITOR.instances.editor.destroy();
           $("#editor").removeAttr("contenteditable");

@@ -13,13 +13,18 @@
   <link href="<?= INCLUDES ?>/churchtools.css?<?= JS_VERSION ?>" rel="stylesheet">
 
 <?php if (!$embedded): ?>
-  <style> body {padding-top: 60px; padding-bottom: 40px; } </style>
+  <style> body {padding-top: 60px; padding-bottom: 5px; } </style>
 <?php endif; ?>
 
+  <link href="<?= ASSETS ?>/alert-plugin/jquery.alert.css" rel="stylesheet"> <!221218_JT>
   <link href="<?= BOOTSTRAP ?>/css/bootstrap-responsive.min.css" rel="stylesheet">
+  
   <script src="<?= ASSETS ?>/js/jquery-2.1.1.min.js"></script>
   <script src="<?= ASSETS ?>/js/jquery-migrate-1.2.1.min.js"></script>
   <script src="<?= ASSETS ?>/ui/jquery-ui-1.10.3.min.js"></script>
+  <script src="<?= ASSETS ?>/alert-plugin/jquery.alert.js"></script> <!221218_JT >
+
+  <script src="<?=BOOTSTRAP?>/js/bootstrap.js"></script>
 
   <script src="<?= CHURCHCORE ?>/shortcut.js"></script>
   <script src="<?= CHURCHCORE ?>/churchcore.js?<?= JS_VERSION ?>"></script>
@@ -48,11 +53,12 @@
   <link rel="apple-touch-icon-precomposed" sizes="72x72" href="<?= ASSETS ?>/ico/apple-touch-icon-72-precomposed.png">
   <link rel="apple-touch-icon-precomposed" href="<?= ASSETS ?>/ico/apple-touch-icon-57-precomposed.png">
   <?= $add_header; ?>
+
 </head>
 
 <?php if (!$embedded): ?>
 
-<body>
+  <body>
     <div class="navbar navbar-fixed-top <?= $simulate ?  '' : 'navbar-inverse' ?>">
       <div class="navbar-inner">
         <div class="container-fluid">
@@ -65,48 +71,67 @@
             <?php if ($logo): ?><img src="<?= $logo ?>" style="max-width:100px;max-height:32px;margin:-10px 4px -8px 0px"/><?php endif; ?>
             <?= $sitename ?>
           </a>
-
+          
   <?php if (userLoggedIn()): ?>
-          <div class="btn-group pull-right">
-            <?php if ($simulate) :?><a class="btn" href="?q=simulate&link=<?= $q ?>"><?= t('exit.simulation') ?></a><?php endif; ?>
-            <a class="btn dropdown-toggle" data-toggle="dropdown" href="#">
-              <i class="icon-user"></i>&nbsp;<span class="hidden-phone"><?= $user->vorname?> <?= $user->name ?></span>
-              <span class="caret"></span>
-            </a>
-            <ul class="dropdown-menu">
-    <?php if (isset($_SESSION["family"])): ?>
-    <?php // TODO: in bootstrap 3.2.0 this looks nice, in CT dropdown-header is missed - manually added to bootstrap for now ?>
-              <li class="dropdown-header"> <?= t('change.to') ?></li>
-      <?php foreach ($_SESSION["family"] as $family): ?>
-              <li><a href="?q=login&family_id=<?= $family->id?>"><?= $family->vorname?> <?= $family->name ?></a></li>
-      <?php endforeach; ?>
-              <li class="divider"></li>
-    <?php endif; ?>
+    <div class="btn-group pull-right">
+
+      <?php if (user_access("administer persons", "churchcore")): ?>
+
+        <a href="#" id="simulate_person" title="<?=t("simulate.user")?>"><img src="<?=CHURCHCORE?>/images/person_simulate.png" style="max-width:16px;margin-right: 10px;"/></a>
+        <a href="#" id="email_admin" title="<?=t("write.email.to.admin")?>"><img src="<?=CHURCHCORE?>/images/email.png" style="max-width:16px;margin-right: 10px;"/></a>
+        <a href="#" id="language_selector" title="<?=t("please.select.your.language")?>"><img src="<?=CHURCHCORE?>/images/flag_<?=$lang?>.png" style="max-width:16px;margin-right: 10px;"/></a>
+      <?php endif; ?>
+
+
+      <?php if ($simulate) :?><a class="btn" href="?q=simulate&link=<?= $q ?>"><?= t('exit.simulation') ?></a><?php endif; ?>
+
+      <a class="btn dropdown-toggle" data-toggle="dropdown" href="#">
+        <i class="icon-user"></i>&nbsp;<span class="hidden-phone"><?= $user->vorname?> <?= $user->name ?></span>
+        <span class="caret"></span>
+      </a>
+
+      <ul class="dropdown-menu">
+
+      <?php if (isset($_SESSION["family"])): ?>
+        <?php // TODO: in bootstrap 3.2.0 this looks nice, in CT dropdown-header is missed - manually added to bootstrap for now ?>
+                <li class="dropdown-header"> <?= t('change.to') ?></li>
+        <?php foreach ($_SESSION["family"] as $family): ?>
+                <li><a href="?q=login&family_id=<?= $family->id?>"><?= $family->vorname?> <?= $family->name ?></a></li>
+        <?php endforeach; ?>
+                <li class="divider"></li>
+      <?php endif; ?>
+
+      <! 210706-JT: Der Sprung zu den eigenen Daten >
+      <?php if (user_access("view", "churchdb") && !empty($user->id)): ?>
+              <li><a href="?q=churchdb#PersonView/searchEntry:#<?= $user->id?>"><?= t('change.own.profil')?></a></li>
+      <?php endif; ?>
 
               <li><a href="?q=profile"><?= isset($user->password) ? t("change.password"): t("set.password") ?></a></li>
-    <?php if (user_access("view", "churchdb") && !empty($user->email)): ?>
+      <?php if (user_access("view", "churchdb") && !empty($user->email)): ?>
               <li><a href="?q=churchdb/mailviewer"><?= t('sent.messages')?></a></li>
-    <?php endif; ?>
+      <?php endif; ?>
               <li class="divider"></li>
 
-    <?php if (user_access("administer settings", "churchcore")): ?>
+      <?php if (user_access("administer settings", "churchcore")): ?>
               <li><a href="?q=admin"><?= t('admin.settings')?></a></li>
-    <?php endif; ?>
-    <?php if (user_access("administer persons",  "churchcore")): ?>
+      <?php endif; ?>
+      <?php if (user_access("administer persons",  "churchcore")): ?>
               <li><a href="?q=churchauth"><?= t('admin.permissions')?></a></li>
-    <?php endif; ?>
-    <?php if (user_access("administer settings", "churchcore")): ?>
+      <?php endif; ?>
+      <?php if (user_access("administer settings", "churchcore")): ?>
               <li><a href="?q=cron&manual=true"><?= t('start.cronjob')?></a></li>
-    <?php endif; ?>
-    <?php if (user_access("view logfile",        "churchcore")): ?>
+      <?php endif; ?>
+      <?php if (user_access("view logfile",        "churchcore")): ?>
               <li><a href="?q=churchcore/logviewer"><?= t('logviewer')?></a></li>
-    <?php endif; ?>
-    <?php if (user_access("administer settings", "churchcore")): ?>
+      <?php endif; ?>
+      <?php if (user_access("administer settings", "churchcore")): ?>
               <li class="divider"></li>
-    <?php endif; ?>
+      <?php endif; ?>
 
+             <li><a href="http://www.feg-nuernberg.de" target="_blank">www.feg-nuernberg.de / v<?=$config["version"]?></small></a></li>
              <li><a href="?q=about"><?= t('about')?> <?= $sitename ?></a></li>
              <li class="divider"></li>
+
              <li><a href="?q=logout"><?= t('logout') ?></a></li>
            </ul>
          </div>
@@ -115,25 +140,27 @@
              <li class="active"><p><div id="cdb_status" style="color:#999"></div></li>
            </ul>
          </div>
-  <?php else: ?>
-         <div class="pull-right">
-           <ul class="nav">
-              <li<?= ($q == "login") ? ' class="active"' : '' ?>>
-                <a href="?q=login"><i class="icon-user icon-white"></i>&nbsp;<?= t("login") ?></a>
-              </li>
-           </ul>
-         </div>
+    <?php else: ?>
+
+    <div class="pull-right">
+      <ul class="nav">
+        <li<?= ($q == "login") ? ' class="active"' : '' ?>>
+          <a href="?q=login"><i class="icon-user icon-white"></i>&nbsp;<?= t("login") ?></a>
+        </li>
+      </ul>
+    </div>
   <?php endif; ?>
-          <div class="nav-collapse">
-            <ul class="nav">
-  <?php foreach (churchcore_getModulesSorted() as $key): ?>
-    <?php if (getConf($key."_name") && getConf($key."_inmenu") == "1"
-           && (user_access("view", $key) || in_array($key, $mapping["page_with_noauth"]))):?>
-                <li <?= ($q == $key) ? 'class="active"' : "" ?>>
-                <a href="?q=<?= $key ?>"><?= getConf($key."_name") ?></a></li>
-    <?php endif; ?>
-  <?php endforeach; ?>
-            </ul>
+
+  <div class="nav-collapse">
+    <ul class="nav">
+      <?php foreach (churchcore_getModulesSorted() as $key): ?>
+        <?php if (getConf($key."_name") && getConf($key."_inmenu") == "1"
+              && (user_access("view", $key) || in_array($key, $mapping["page_with_noauth"]))):?>
+                    <li <?= ($q == $key) ? 'class="active"' : "" ?>>
+                    <a href="?q=<?= $key ?>"><?= getConf($key."_name") ?></a></li>
+        <?php endif; ?>
+      <?php endforeach; ?>
+      </ul>
               <!--form class="navbar-search pull-right">
                 <input type="text" class="search-query" placeholder="Search">
               </form-->
@@ -141,11 +168,16 @@
         </div>
       </div>
     </div>
+
     <div class="container-fluid" id="page">
-<?php else: ?>
-     <body style="background:none">
-     <div id="page">
+    <?php if (getConf("cronjob_delay") > 0): ?>
+      <img width="0" height="0" src="?q=cron&standby=true" />
+    <?php endif; ?>
+  <?php else: ?>
+      <body style="background:none">
+      <div id="page">
 <?php endif; ?>
+
 <?php if (getConf("site_offline") == 1): ?>
      <div class="alert alert-info"><?= t("offline.mode.is.active") ?></div>
 <?php endif; ?>

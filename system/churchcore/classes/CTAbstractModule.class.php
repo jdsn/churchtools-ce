@@ -262,7 +262,8 @@ abstract class CTAbstractModule implements CTModuleInterface {
         mkdir($downloader_path);
       }
       $temp = $downloader_path . "/" . $params["filename"] . random_string(10) . "." . $params["suffix"];
-      file_put_contents($temp, $params["data"]);
+      file_put_contents($temp, "\xEF\xBB\xBF". $params["data"]); // 211011-JT: Damit die UTF-8 BOM ankommt. https://www.php.net/manual/de/function.file-put-contents.php#99971
+//      file_put_contents($temp, $params["data"]); 
       return $temp;
     }
   }

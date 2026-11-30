@@ -1,19 +1,23 @@
 <h4>Hello <?= $p->nickname ?>!</h4>
 
 <?php if (isset($new) && $new): ?>
-  <p>Event <i><?= $caption ?></i> on <?= $startdate ?> was created for you:<p>
+  <p>Event <b><?= $caption ?></b> on <b><?= $startdate ?></b> was created from <i><?= $changer ?></i> for you:<p>
 <?php else: ?>
-  <p>In your event <i><?= $caption ?></i> am <?= $startdate ?> there were the following changes:<p>
+  <p>In your event <i><?= $caption ?></i> am <?= $startdate ?> there were the following changes from <i><?= $changer ?></i> :<p>
 <?php endif; ?>
 
 <?php if (!empty($cal)) { ?>
-<h4>Calendar</h4>
+<h5>Calendar</h5>
 <ul>
-  <?php foreach ($cal as $b): ?>
-    <li><b><?= substr(churchcore_stringToDateDe($b["startdate"]),0,10) ?> - </b> <i><?= t($b["status"]) ?></i>
+  <?php foreach ($cal as $c): ?>
+	<li><b><?= $category ?></b> <i><?= t($c["status"]) ?></i>
       <ul>
-        <?php foreach ($b["changes"] as $key=>$c): ?>
-          <li> <?= t($key) ?> is now <i><?= $c["new"] ?></i> <font color="gray" style="text-decoration:line-through;">(<?= $c["old"] ?>)</font>
+        <?php foreach ($c["changes"] as $key=>$k): ?>
+			<?php if (isset($new) && $new): ?>
+				<li> <?= t($key) ?>: <i><?= $k["new"] ?></i> 
+			<?php else: ?>
+			    <li> <?= t($key) ?> is now <i><?= $k["new"] ?></i> <font color="gray" style="text-decoration:line-through;">(<?= $k["old"] ?>)</font>
+			<?php endif; ?>
         <?php endforeach; ?>
       </ul>
     </li>
@@ -22,10 +26,10 @@
 <?php } ?>
 
 <?php if (!empty($bookings)) { ?>
-<h4>Bookings</h4>
+<h5>Ressources:</h5>
 <ul>
   <?php foreach ($bookings as $b): ?>
-    <li><b><?= substr(churchcore_stringToDateDe($b["startdate"]),0,10) ?> - <?= $b["booking"]["resource"] ?></b> <i><?= t($b["status"]) ?></i>
+    <li><b><?= $b["booking"]["resource"] ?></b> <i><?= t($b["status"]) ?></i>		
       <ul>
         <?php if (isset($b["changes"])): ?>
           <?php foreach ($b["changes"] as $key=>$c): ?>

@@ -434,5 +434,9 @@ function churchtools_app() {
 
   include (INCLUDES . "/header.php");
   echo $content;
-  include (INCLUDES . "/footer.php");
+  //include (INCLUDES . "/footer.php"); //240615-JT: Footer in den Header umgestellt
+//      echo($base_url); //https://ct.feg-nuernberg.de
+//      echo($files_dir); //sites/ct
+//	  echo($arr->'b8dfd45eadee6b70d3b30d7538d357f0');
+
 }

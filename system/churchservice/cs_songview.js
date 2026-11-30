@@ -360,7 +360,7 @@ SongView.prototype.editSong = function(song_id) {
   form.addInput({label:"Copyright",cssid:"copyright", disabled:!masterData.auth.editsong});
   form.addInput({label:"CCLI-Nummer",cssid:"ccli", disabled:!masterData.auth.editsong});
 
-  var elem = form_showDialog("Song editieren", form.render(false, "horizontal"), 500,500);
+  var elem = form_showDialog("Song editieren", form.render(false, "horizontal"), 530,530);
   if (masterData.auth.editsong) {
     elem.dialog('addbutton', 'Speichern', function() {
       obj=form.getAllValsAsObject();
@@ -412,7 +412,7 @@ SongView.prototype.renderAddEntry = function() {
   form.addInput({label:"BPM", type:"small", cssid:"bpm"});
   form.addInput({label:"Takt", type:"small", cssid:"beat"});
 
-  var elem = form_showDialog("Neuen Song anlegen", form.render(false, "horizontal"), 500,500, {
+  var elem = form_showDialog("Neuen Song anlegen", form.render(false, "horizontal"), 530,530, {
     "Erstellen": function() {
       var obj=form.getAllValsAsObject();
       if (obj!=null) {
@@ -520,7 +520,7 @@ SongView.prototype.editArrangement = function(song_id, arrangement_id) {
   form.addInput({controlgroup_end:true, type:"mini",cssid:"length_sec"});
   form.addTextarea({label:"Bemerkungen",rows:3, cssid:"note"});
 
-  var elem = form_showDialog("Arrangement editieren", form.render(false, "horizontal"), 500,500, {
+  var elem = form_showDialog("Arrangement editieren", form.render(false, "horizontal"), 530,530, {
     "Absenden": function() {
       obj=form.getAllValsAsObject();
       if (obj!=null) {

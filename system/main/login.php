@@ -20,6 +20,7 @@ function login_main() {
     $form->addField("email", "", "INPUT_REQUIRED", t("email.or.username"), true);
     if (getVar("email")) $form->fields["email"]->setValue(getVar("email"));
     $form->addField("password", "", "PASSWORD", t("password"));
+	$form->fields["password"]->setError('<a href="#" id="newpwd">' . t('forgot.password') . '</a>'); //230220JT: Zusätzlich PW-Vergessen anzeigen, da nicht erst bei Fehleingabe
     // TODO: when is this false?
     if (getConf("show_remember_me", 1 ) == 1) $form->addField("rememberMe", "", "CHECKBOX", t("remember.me"));
     $form->addButton(t("login"), "ok");
@@ -204,7 +205,7 @@ function login__newpwd() {
     }
   }
   else {
-    return "No email in parameter";
+    return "No email in parameter / keine eMail im Eingabefeld enthalten";
   }
   $txt .= '<a href="?q=login&email=' . $email . '" class="btn">' . t("back.to.login") . '</a>';
   return $txt;

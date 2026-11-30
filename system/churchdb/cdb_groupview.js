@@ -29,9 +29,8 @@ GroupView.prototype.getNeededJSFiles = function() {
 GroupView.prototype.renderMenu = function() {
   this_object=this;
 
-
   menu = new CC_Menu(_("menu"));
-  menu.addEntry(_("back.to.list.of.persons"), "apersonview", "arrow-left");
+  //menu.addEntry(_("back.to.list.of.persons"), "apersonview", "arrow-left"); 231209-JT: Jetzt über Laschen besser steuerbar.
 
   if (masterData.auth.admingroups || this_object.isPersonSuperLeader(masterData.user_pid))
     menu.addEntry(_("add.new.group"), "anewentry", "cog");
@@ -88,8 +87,38 @@ GroupView.prototype.renderMenu = function() {
       return false;
     });
   }
+};
 
 
+GroupView.prototype.renderListMenu = function() {
+  var t=this;
+  searchEntry=this.getFilter("searchEntry");
+  var navi = new CC_Navi();
+  navi.addEntry(true,"id1",_("list.of.groups"));
+  navi.addEntry(churchInterface.isCurrentView("PersonView"),"apersonview",_("list.of.persons")); //231209_JT: Für den Absprung in die Personenliste
+  navi.addSearch(searchEntry);
+  navi.renderDiv("cdb_search");
+
+  $("#cdb_search a").click(function () {
+    //231209_JT: Damit der absprung direkt aus der Lasche neben der Personenliste geht. Pari in cdb_groupview einbauen.
+    if ($(this).attr("id")=="apersonview") {
+      //menuDepth="amain";
+      $("#cdb_group").html("");
+      if (masterData.settings.churchdbInitView!='PersonView') {
+        masterData.settings.churchdbInitView='PersonView';
+        churchInterface.jsendWrite({func:"saveSetting", sub:"churchdbInitView", val:"PersonView"});
+      }
+      churchInterface.setCurrentView(personView);
+    }
+
+    else if ($(this).attr("id")=="aviewmap") {
+      churchInterface.setCurrentLazyView("MapView", false, function(view) {
+        view.furtherFilterVisible=t.furtherFilterVisible;
+        view.filter = t.filter;
+      });
+    }
+    return false;
+  });
 };
 
 GroupView.prototype.exporter = function() {
@@ -367,18 +396,6 @@ GroupView.prototype.msg_filterChanged = function (id, oldVal) {
   }
 };
 
-GroupView.prototype.renderListMenu = function() {
-  var t=this;
-
-
-  searchEntry=this.getFilter("searchEntry");
-
-  var navi = new CC_Navi();
-  navi.addEntry(true,"id1",_("list.of.groups"));
-  navi.addSearch(searchEntry);
-  navi.renderDiv("cdb_search");
-};
-
 
 
 GroupView.prototype.renderAddEntry = function() {
@@ -565,9 +582,6 @@ GroupView.prototype.checkFilter = function(a) {
     if (!res) return false;
   }
 
-
-
-
   if ((this.filter["searchChecked"]!=null) && (a.checked!=true)) return false;
 
   // Filter der eigenen Gruppen, Bereiche, Status und Station
@@ -648,10 +662,15 @@ GroupView.prototype.renderListEntry = function(group) {
   var filter=false;
   var todo_1=0;
   var todo_2=0;
+  var amILeader=this_object.isPersonLeaderOfGroup(masterData.user_pid, group.id);
+  var amISuperLeader=this.isPersonSuperLeaderOfGroup(masterData.user_pid, group.id);
+  counter=0;
+  leader=0;
 
-  if ((this.filter["filterGruppentyp"]!=null) || (this.filter["filterDistrikt"]!=null)) {
-    counter=0;
-    leader=0;
+//220428-JT: hier sollte eher die Prüfung auf "offene" Gruppen sein
+//230827-JT: Die Filterung war nicht sinnvoll, da damit auch die ToDo´s bei geschlossenen Gruppen nicht ersichtlich wurden.
+//if (group.offen_yn==1) {
+//  if ((this.filter["filterGruppentyp"]!=null) || (this.filter["filterDistrikt"]!=null)) {
     each(allPersons,function(k,a) {
       if (a.gruppe!=null) {
         if (((this_object.filter["filterStatus"]!=null) && (a.status_id!=this_object.filter["filterStatus"]))
@@ -670,8 +689,8 @@ GroupView.prototype.renderListEntry = function(group) {
         }
       }
     });
-  }
-  else counter="";
+//  }
+//  else counter="";
 
   if ((!filter) || (counter>0)) {
     rows.push('<td><a href="#" id="detail'+group.id+'">' + group.bezeichnung+'</a>&nbsp; ');
@@ -684,9 +703,11 @@ GroupView.prototype.renderListEntry = function(group) {
     else if (group.offen_yn==1 && group.oeffentlich_yn==0)
       rows.push(form_renderImage({src:"unlock.png", width:18, label:"Offene Gruppe, Teilnahme kann über Startseite beantragt werden."})+" ");
 
-    if ((todo_1>0) && ((masterData.auth.admingroups) || (this_object.isPersonLeaderOfGroup(masterData.user_pid, group.id))))
+    //if ((todo_1>0) && ((masterData.auth.admingroups) || (this_object.isPersonLeaderOfGroup(masterData.user_pid, group.id)))) //220428-JT
+    if ((todo_1>0) && ((masterData.auth.admingroups) || (amILeader) || (amISuperLeader)))
       rows.push('<span title="Person soll geloescht werden" class="badge badge-important">'+todo_1+'</span>&nbsp;');
-    if ((todo_2>0) && ((masterData.auth.admingroups) || (this_object.isPersonLeaderOfGroup(masterData.user_pid, group.id))))
+    //if ((todo_2>0) && ((masterData.auth.admingroups) || (this_object.isPersonLeaderOfGroup(masterData.user_pid, group.id))))
+    if ((todo_2>0) && ((masterData.auth.admingroups) || (amILeader) || (amISuperLeader)))
       rows.push('<span title="Person hat bzw. wurde auf Antrag auf Teilnahme gestellt" class="badge badge-info">'+todo_2+'</span>&nbsp;');
 
     if (group.distrikt_id!=null)
@@ -813,7 +834,7 @@ GroupView.prototype.isPersonInGroup = function (p_id, g_id) {
   var res = false;
   if ((p_id!=null) && (allPersons[p_id]!=null) && (allPersons[p_id].gruppe!=null)) {
     each(allPersons[p_id].gruppe, function (k,a) {
-      if ((a.id==g_id) && (a.leiter!=99))
+      if ((a.id==g_id) && (a.leiter<99) && (a.leiter>0)) //240227-JT: alle beantragten und gelöschten sind nicht teil der Gruppe.
         res=true;
     });
   }
@@ -824,7 +845,6 @@ GroupView.prototype.isGroupViewableForMembers = function (gruppe_id) {
   if ((masterData.groups[gruppe_id]==null) || (masterData.groups[gruppe_id].versteckt_yn==1)) return false;
   return masterData.groupTypes[masterData.groups[gruppe_id].gruppentyp_id].anzeigen_in_meinegruppen_teilnehmer_yn==1;
 };
-
 
 GroupView.prototype.isGroupOfGroupType = function (gruppe_id, gruppentyp_id) {
   if (masterData.groups[gruppe_id]==null) return false;
@@ -934,7 +954,7 @@ GroupView.prototype.editAutomaticEMails = function(g_id) {
   rows.push('<div id="editor"</div>');
   rows.push('</form>');
 
-  var elem = this.showDialog("Automatische E-Mails verwalten", rows.join(""), 566, 600, {
+  var elem = this.showDialog("Automatische E-Mails verwalten", rows.join(""), 650, 710, {
     "Speichern": function() {
       if ($("#groupMemberType").val()=="") {
         alert("Bitte erst einen Teilnehmerstatus auswählen!");
@@ -996,7 +1016,7 @@ GroupView.prototype.editAutomaticEMails = function(g_id) {
 
 };
 
-
+//220319-JT: Status der Applicants (Beantragte) mit aufnehmen
 GroupView.prototype.getStatsOfGroup = function(g_id) {
   var t = this;
   var stats=new Object();
@@ -1013,7 +1033,8 @@ GroupView.prototype.getStatsOfGroup = function(g_id) {
       each(a.gruppe, function (i, b) {
         if ((b.id==g_id) &&
               ((masterData.settings.hideStatus==null) || (a.status_id!=masterData.settings.hideStatus))) {
-          if ((b.leiter>=0) && (b.leiter!=3)) {
+            // if ((b.leiter>=0) && (b.leiter!=3)) { //220319-JT: Wenn nicht zu loeschen oder supervisor, dann zu zählen!
+            if ((b.leiter!=-1) && (b.leiter!=3)) {
             stats.count_all_people=stats.count_all_people+1;
             if (a.geburtsdatum!=null) {
               var geb=a.geburtsdatum.toDateEn(false);
@@ -1021,7 +1042,8 @@ GroupView.prototype.getStatsOfGroup = function(g_id) {
               stats.count_age_all=stats.count_age_all+1;
             }
           }
-          if ((b.leiter==0)) {
+          // if ((b.leiter==0)) { //220319-JT: Wenn nicht zu loeschen oder supervisor, dann zu zählen!
+          if ((b.leiter>=0) && (b.leiter!=3)) {
             stats.count_all_member=stats.count_all_member+1;
             if (a.geburtsdatum!=null) {
               var geb=a.geburtsdatum.toDateEn(false);
@@ -1137,6 +1159,7 @@ GroupView.prototype.editMailchimp = function (g_id) {
   }
 };
 
+//220313-JT: Anpassung der Darstellung/Aufbau komplett überarbeitet
 GroupView.prototype.renderEntryDetail = function(pos_id, data_id) {
   this_object=this;
   function _getGroupStats(p_id, g_id) {
@@ -1245,17 +1268,7 @@ GroupView.prototype.renderEntryDetail = function(pos_id, data_id) {
 
   // Linke Spalte
   rows.push("<div class=\"left-column span4\">");
-//  if (g.treffpunkt!="")
-  rows[rows.length]='<div id="map_canvasg'+g_id+'" class="map-canvas"></div>';
-
-
-  rows[rows.length]="</div>";
-
-
-
-  // Mittlere Spalte
-  rows.push("<div class=\"middle-column span4\">");
-  rows[rows.length]="<legend>"+g.bezeichnung;
+  rows[rows.length]="<legend>&nbsp;&nbsp;"+g.bezeichnung;
 
   if (editGroup) {
     rows[rows.length]="&nbsp;&nbsp;<a href=\"\" id=\"edit_"+g_id+"\">"+this_object.renderImage("options")+"</a>";
@@ -1271,7 +1284,10 @@ GroupView.prototype.renderEntryDetail = function(pos_id, data_id) {
   if ((g.followup_typ_id!=null) && (g.followup_typ_id>0)) {
     rows.push('FollowUp: '+masterData.followupTypes[g.followup_typ_id].bezeichnung+"<br/>");
   }
-
+  rows[rows.length]=f('gruppentyp_id')+': <a href="#" id="filterGruppentyp'+g.gruppentyp_id+'">'
+            +(masterData.groupTypes[g.gruppentyp_id]!=null?
+                masterData.groupTypes[g.gruppentyp_id].bezeichnung:'<font color="red">Gruppentyp-Id:'+g.gruppentyp_id+'?</font>')+'</a><br/>';
+  
   rows[rows.length]="<small>Teilnehmeranzahl: "+stats.count_all_member;
   if (stats.count_age>0) {
     rows[rows.length]=" &nbsp; &#216; "+Math.round(10*stats.sum_age/stats.count_age)/10+"J.";
@@ -1308,18 +1324,138 @@ GroupView.prototype.renderEntryDetail = function(pos_id, data_id) {
 
   rows[rows.length]="<p>";
   rows[rows.length]="Zielgruppe: "+g.zielgruppe+"<br/>";
-  rows[rows.length]=f('gruppentyp_id')+': <a href="#" id="filterGruppentyp'+g.gruppentyp_id+'">'
-            +(masterData.groupTypes[g.gruppentyp_id]!=null?
-                masterData.groupTypes[g.gruppentyp_id].bezeichnung:'<font color="red">Gruppentyp-Id:'+g.gruppentyp_id+'?</font>')+'</a>';
 
   if (g.max_teilnehmer!=null)
     rows[rows.length]="<p>"+f('max_teilnehmer')+": "+g.max_teilnehmer+"";
 
   if (g.notiz!="")
-    rows[rows.length]="<br/><br/>Notiz: <i>"+g.notiz.replace(/\n/g, '<br/>')+"</i><br/>";
+    rows[rows.length]="<br/><br/>Beschreibung: <i>"+g.notiz.replace(/\n/g, '<br/>')+"</i><br/>";
 
   rows.push('</div><div class="ui-widget">');
 
+
+  rows.push('</div>');
+  rows.push("</div><!--left-->");
+
+
+
+  // Mittlere Spalte
+  rows.push("<div class=\"middle-column span4\">");
+  rows[rows.length]="<br/>";
+  //rows.push("<p></p>");
+  //rows.push('<div class="ui-widget"><legend>Weitere Optionen</legend>');
+  rows.push('<div class="ui-widget">');
+  rows.push('<p>'+form_renderImage({src:'filter.png', width:18}));
+  rows.push('&nbsp;<a href="#" id="grp_to_filter">Gruppe in der Personenliste filtern</a>');
+  if (editGroup) {
+    if ((masterData.groups[g_id].max_teilnehmer==null) || ((masterData.groups[g_id].max_teilnehmer>stats.count_all_member))) {
+      rows.push('<p>'+form_renderImage({src:"person.png", width:18}));
+      rows.push('&nbsp;<a href="#" id="addPerson">Person zur Gruppe hinzuf&uuml;gen</a>');
+    }
+    rows.push('<p>'+form_renderImage({src:'persons.png', width:18}));
+    rows.push('&nbsp;<a href="#" style="width=100%" id="edit_meetinglist">Gruppentreffen pflegen</a>');
+    if ((masterData.groups[g_id].meetingList!=null)
+        && (masterData.groups[g_id].meetingList!="get data")
+        && (masterData.groups[g_id].meetingList.length>0)) {
+      rows.push('<p>'+form_renderImage({src:'trashbox.png', width:18}));
+      rows.push('&nbsp;<a href="#" id="del_last_statistic">Letztes Gruppentreffen zur&uuml;cksetzen</a>');
+    }
+  }
+  rows.push("</div>");
+
+  // Teilnehmerliste anzeigen
+  var amILeader=this_object.isPersonLeaderOfGroup(masterData.user_pid, g_id);
+  var amISuperLeader=this.isPersonSuperLeaderOfGroup(masterData.user_pid, g_id);
+  rows.push('<div class="detail-view-infobox">');
+  rows.push('<p><table><tr style="background:#F4F4F4;">');
+  rows.push('<td><i><a href="#" id="sortdetailname">In der Gruppe</a></i>');
+  rows.push('<td><i><a href="#" id="sortdetaildate">Dabei seit</a></i><td><td>');
+  each(stats.entries, function(i,a) {
+    if (count>0) {
+      count--;
+      rows.push("<tr><td><p><small>");
+      info=_getGroupStats(a.id, g_id);
+      if ((a.comment!=null) && (amILeader || masterData.auth.editgroups))
+        info="&nbsp;"+this_object.renderImage("comment",16,"Kommentar: "+a.comment)+info;
+      style="color:black;";
+      if ((_filterChecker(a))||(a.leiter==3)) style="color:gray";
+      if (a.leiter==-1) style="color:red;text-decoration:line-through;";
+      else if (a.leiter==-2) style="color:#3a87ad;";
+      rows[rows.length]='<a href="#" style="'+style+'" id="person_'+a.id+'" class="tooltip-person" '+(masterData.auth.viewalldata?"data-tooltip-id=\""+a.id+"\"":"")+'>'+a.vorname+" "+a.name;
+      if (a.leiter>0)
+        rows.push(" ("+masterData.groupMemberTypes[a.leiter].bezeichnung+")");
+      if (a.leiter==-2) rows.push("?");
+      rows.push("</a> "+info);
+      rows.push("</small><td>");
+      if (a.date!=null)
+        rows.push('<small>'+a.date.toStringDe()+'</small>');
+        //if ((masterData.auth.editgroups) || ((amILeader) && (a.leiter!=-1)) || (amISuperLeader)) { //220428-JT: Warum das -1?
+        if ((masterData.auth.editgroups) || (amILeader) || (amISuperLeader)) {
+        rows.push('<td style="width:16px;padding:0 1px"><a href="#" id="editPerson_'+a.id+'" data-pid="'+a.id+'" data-gid="'+g_id+'">'+t.renderImage("options",16)+'</a>');
+        rows.push('<td style="width:16px;padding:0 3px 0 0"><a href="#" id="deletePerson_'+a.id+'_'+g_id+'" p_id="'+a.id+'">'+this_object.renderImage("trashbox",16)+'</a>');
+      }
+    }
+  });
+  if (count==0) rows[rows.length]="<tr><td>..";
+  rows.push("</table></div>");
+
+  // Gehört dazu für Meetings - Show 4 last comments
+  var comments=new Array();
+  if (g.meetingList!=null && g.meetingList!="get data" && g.meetingList.length>0) {
+
+    rows.push('<p><small>');
+    rows.push(form_renderImage({src:"box_green.png"})+" Anwesend &nbsp;");
+    rows.push(form_renderImage({src:"box_red.png"})+" Abwesend &nbsp;");
+    rows.push(form_renderImage({src:"box_white.png"})+" Offen &nbsp;");
+    rows.push("x  ausgefallen</small>");
+
+    each(churchcore_sortData(g.meetingList,"datumvon", true), function(k,m) {
+      if (comments.length<4 && m.kommentar!=null) {
+        comments.push(m);
+      }
+    });
+  }
+  if (comments.length>0) {
+    rows.push('<div class="detail-view-infobox">');
+    rows.push("<table><tr><td><i>Die letzten Gruppentreffen-Kommentare");
+    each(comments, function(k,m) {
+      rows.push("<tr><td><p><small>"+m.datumvon.toDateEn().toStringDe()+"<br>"+m.kommentar+'</small>');
+    });
+    rows.push('</table></div>');
+  }
+
+  if ((masterData.auth.viewhistory) && (this_object.range_startday!=null)){
+    var history=new Array();
+    var start=new Date(); start.addDays(this_object.range_startday);
+    var end=new Date(); end.addDays(this_object.range_endday);
+    each(allPersons, function(k,a) {
+      if (a.oldGroups!=null) {
+        each(a.oldGroups, function(i,b) {
+          if ((b.gp_id==g_id) && (b.leiter==-99) && (b.d!=null) && (b.d.toDateEn()>=start) && (b.d.toDateEn()<=end))
+            history.push('<tr><td>'+a.vorname+" "+a.name+"<td>"+b.d.toDateEn().toStringDe());
+        });
+      }
+    });
+    if (history.length>0) {
+      rows.push('<div class="detail-view-infobox">');
+      rows.push("<p><br/><table><tr><td><i>Nicht mehr in der Gruppe</i><td><i>seit</i><td>");
+      rows.push(history.join(""));
+      rows.push("</table></div>");
+    }
+  }
+  // Teilnehmerliste bis hier!
+
+  rows.push("</div><!--middle-->");
+  
+  // Rechte Spalte
+  rows.push("<div class=\"right-column span4\">");
+  //rows[rows.length]='<div id="map_canvasg'+g_id+'" class="map-canvas"></div>';
+   
+  if (masterData.auth.viewtags || this_object.isPersonLeaderOfGroup(masterData.user_pid, g_id))
+  rows.push(this_object.renderTags(g.tags, (masterData.auth.admingroups || this_object.isPersonLeaderOfGroup(masterData.user_pid, g_id)), g_id));
+  
+
+  //Start-Gruppeneinstellungen aufbereiten
   if (editGroup) {
     rows[rows.length]='<legend>Gruppeneinstellungen</legend>';
     if (g.valid_yn==1)
@@ -1345,13 +1481,12 @@ GroupView.prototype.renderEntryDetail = function(pos_id, data_id) {
       rows.push('<br/>&nbsp;<p>'+form_renderImage({src:"email.png", width:18})+'&nbsp; <a href="#" id="editAutomaticEmails">Automatische E-Mails verwalten</a>');
     if (masterData.mailchimp)
       rows.push('<p>'+form_renderImage({src:"mailchimp.png", width:18})+'&nbsp; <a href="#" id="editMailchimp">MailChimp-Listen zuordnen</a>');
-
   }
 
   if (masterData.auth.adminpersons) {
     //rows[rows.length]="<br/><legend>Teilnehmerberechtigungen";
     rows[rows.length]='<p style="margin-bottom:0px">'+form_renderImage({src:"schluessel.png", width:18})+"&nbsp; <a href=\"\" id=\"auth_"+g_id+"\">Gruppenteilnehmer berechtigen</a>";
-//    rows[rows.length]="&nbsp;&nbsp;<a href=\"\" id=\"auth_"+g_id+"\">"+this_object.renderImage("options")+"</a></legend>";
+  //    rows[rows.length]="&nbsp;&nbsp;<a href=\"\" id=\"auth_"+g_id+"\">"+this_object.renderImage("options")+"</a></legend>";
     if (g.auth!=null) {
       rows.push('<p style="margin-left:22px"><small><i>Aktuelle Berechtigungen:</i><br/>');
       var ar = new Array();
@@ -1362,123 +1497,10 @@ GroupView.prototype.renderEntryDetail = function(pos_id, data_id) {
     }
     rows.push('</small></p>');
   }
-  rows.push('</div>');
+  //Ende - Gruppeneinstellungen aufbereiten
 
-  rows.push("</div><!--middle-->");
-
-
-  // Rechte Spalte
-  rows.push("<div class=\"right-column span4\">");
-
-  if (masterData.auth.viewtags || this_object.isPersonLeaderOfGroup(masterData.user_pid, g_id))
-    rows.push(this_object.renderTags(g.tags, (masterData.auth.admingroups || this_object.isPersonLeaderOfGroup(masterData.user_pid, g_id)), g_id));
-
-  rows.push('<div class="detail-view-infobox">');
-  rows.push('<p><table><tr style="background:#F4F4F4;">');
-  rows.push('<td><i><a href="#" id="sortdetailname">In der Gruppe</a></i>');
-  rows.push('<td><i><a href="#" id="sortdetaildate">Dabei seit</a></i><td><td>');
-
-
-  // Und zeige sie an
-  var amILeader=this_object.isPersonLeaderOfGroup(masterData.user_pid, g_id);
-  var amISuperLeader=this.isPersonSuperLeaderOfGroup(masterData.user_pid, g_id);
-  each(stats.entries, function(i,a) {
-    if (count>0) {
-      count--;
-      rows.push("<tr><td><p><small>");
-      info=_getGroupStats(a.id, g_id);
-      if ((a.comment!=null) && (amILeader || masterData.auth.editgroups))
-        info="&nbsp;"+this_object.renderImage("comment",16,"Kommentar: "+a.comment)+info;
-      style="color:black;";
-      if ((_filterChecker(a))||(a.leiter==3)) style="color:gray";
-      if (a.leiter==-1) style="color:red;text-decoration:line-through;";
-      else if (a.leiter==-2) style="color:#3a87ad;";
-      rows[rows.length]='<a href="#" style="'+style+'" id="person_'+a.id+'" class="tooltip-person" '+(masterData.auth.viewalldata?"data-tooltip-id=\""+a.id+"\"":"")+'>'+a.vorname+" "+a.name;
-      if (a.leiter>0)
-        rows.push(" ("+masterData.groupMemberTypes[a.leiter].bezeichnung+")");
-      if (a.leiter==-2) rows.push("?");
-      rows.push("</a> "+info);
-      rows.push("</small><td>");
-      if (a.date!=null)
-        rows.push('<small>'+a.date.toStringDe()+'</small>');
-      if ((masterData.auth.editgroups) || ((amILeader) && (a.leiter!=-1)) || (amISuperLeader)) {
-        rows.push('<td style="width:16px;padding:0 1px"><a href="#" id="editPerson_'+a.id+'" data-pid="'+a.id+'" data-gid="'+g_id+'">'+t.renderImage("options",16)+'</a>');
-        rows.push('<td style="width:16px;padding:0 3px 0 0"><a href="#" id="deletePerson_'+a.id+'_'+g_id+'" p_id="'+a.id+'">'+this_object.renderImage("trashbox",16)+'</a>');
-      }
-
-    }
-  });
-  if (count==0) rows[rows.length]="<tr><td>..";
-  rows.push("</table></div>");
-
-
-  // Show 4 last comments
-  var comments=new Array();
-  if (g.meetingList!=null && g.meetingList!="get data" && g.meetingList.length>0) {
-
-    rows.push('<p><small>');
-    rows.push(form_renderImage({src:"box_green.png"})+" Anwesend &nbsp;");
-    rows.push(form_renderImage({src:"box_red.png"})+" Abwesend &nbsp;");
-    rows.push(form_renderImage({src:"box_white.png"})+" Offen &nbsp;");
-    rows.push("x  ausgefallen</small>");
-
-    each(churchcore_sortData(g.meetingList,"datumvon", true), function(k,m) {
-      if (comments.length<4 && m.kommentar!=null) {
-        comments.push(m);
-      }
-    });
-  }
-  if (comments.length>0) {
-    rows.push('<div class="detail-view-infobox">');
-    rows.push("<table><tr><td><i>Die letzten Gruppentreffen-Kommentare");
-    each(comments, function(k,m) {
-      rows.push("<tr><td><p><small>"+m.datumvon.toDateEn().toStringDe()+"<br>"+m.kommentar+'</small>');
-    });
-    rows.push('</table></div>');
-  }
-
-
-  if ((masterData.auth.viewhistory) && (this_object.range_startday!=null)){
-    var history=new Array();
-    var start=new Date(); start.addDays(this_object.range_startday);
-    var end=new Date(); end.addDays(this_object.range_endday);
-    each(allPersons, function(k,a) {
-      if (a.oldGroups!=null) {
-        each(a.oldGroups, function(i,b) {
-          if ((b.gp_id==g_id) && (b.leiter==-99) && (b.d!=null) && (b.d.toDateEn()>=start) && (b.d.toDateEn()<=end))
-            history.push('<tr><td>'+a.vorname+" "+a.name+"<td>"+b.d.toDateEn().toStringDe());
-        });
-      }
-    });
-    if (history.length>0) {
-      rows.push('<div class="detail-view-infobox">');
-      rows.push("<p><br/><table><tr><td><i>Nicht mehr in der Gruppe</i><td><i>seit</i><td>");
-      rows.push(history.join(""));
-      rows.push("</table></div>");
-    }
-  }
-
-
-  rows.push("<p></p>");
-  rows.push('<div class="ui-widget"><legend>Weitere Optionen</legend>');
-  rows.push('<p>'+form_renderImage({src:'filter.png', width:18}));
-  rows.push('&nbsp;<a href="#" id="grp_to_filter">Gruppe in der Personenliste filtern</a>');
-  if (editGroup) {
-    if ((masterData.groups[g_id].max_teilnehmer==null) || ((masterData.groups[g_id].max_teilnehmer>stats.count_all_member))) {
-      rows.push('<p>'+form_renderImage({src:"person.png", width:18}));
-      rows.push('&nbsp;<a href="#" id="addPerson">Weitere Person zur Gruppe hinzuf&uuml;gen</a>');
-    }
-    rows.push('<p>'+form_renderImage({src:'persons.png', width:18}));
-    rows.push('&nbsp;<a href="#" style="width=100%" id="edit_meetinglist">Gruppentreffen pflegen</a>');
-    if ((masterData.groups[g_id].meetingList!=null)
-        && (masterData.groups[g_id].meetingList!="get data")
-        && (masterData.groups[g_id].meetingList.length>0)) {
-      rows.push('<p>'+form_renderImage({src:'trashbox.png', width:18}));
-      rows.push('&nbsp;<a href="#" id="del_last_statistic">Letztes Gruppentreffen zur&uuml;cksetzen</a>');
-    }
-  }
-  rows.push("</div>");
   rows.push("</div><!-- right -->");
+
 
   rows[rows.length]="<div style=\"clear:both\">";
 
@@ -1486,8 +1508,8 @@ GroupView.prototype.renderEntryDetail = function(pos_id, data_id) {
   rows[rows.length]="<div display:inline;\">&nbsp;";
   rows[rows.length]="<div style=\"float:right\"><small>";
 
-  if (masterData.auth.admingroups)
-    rows[rows.length]="Admin-Funktion: &nbsp;<a href=\"#\" title=\"Gruppe entfernen\" id=\"deleteGroup\">"+form_renderImage({src:"trashbox.png", width:18})+"</a>&nbsp;&nbsp;";
+  if (masterData.auth.admingroups||amISuperLeader)
+    rows[rows.length]="Admin/SuperLeader-Funktion: &nbsp;<a href=\"#\" title=\"Gruppe entfernen\" id=\"deleteGroup\">"+form_renderImage({src:"trashbox.ico", width:18})+"</a>&nbsp;&nbsp;";
 
 
   if (g.letzteaenderung!=null)
@@ -1601,9 +1623,9 @@ GroupView.prototype.renderEntryDetail = function(pos_id, data_id) {
       else if ($(this).attr("id").indexOf("editPerson_")==0) {
         var id=$(this).attr("data-pid");
         var res=personView.renderPersonGroupRelation($(this).attr("data-pid"), $(this).attr("data-gid"));
-        width=380; height=330;
+        width=450; height=380;
         if (res==null) return false;
-        var elem = this_object.showDialog(_("change.of.dataset"), res, 380, 330);
+        var elem = this_object.showDialog(_("change.of.dataset"), res, 450, 380);
         elem.dialog("addsaveandcancelbutton", function() {
           personView._saveEditEntryData(id, "editPersonGroupRelation", true, $(this));
         });
@@ -1767,7 +1789,7 @@ GroupView.prototype.renderEntryDetail = function(pos_id, data_id) {
 GroupView.prototype.renderEditEntry = function (id, fieldname) {
   var this_object=this;
 
-  var elem = this.showDialog("Veränderung der Gruppe", "", 500, 600);
+  var elem = this.showDialog("Veränderung der Gruppe", "", 550, 600);
   elem.dialog("addsaveandcancelbutton", function() {
     var s = $(this).attr("id");
 

@@ -14,6 +14,7 @@
 
   <!-- HEADER -->
   <entry key="exit.simulation">Exit Simulation</entry>
+  <entry key="change.own.profil">Own Data ...</entry>
   <entry key="change.password">Change Password</entry>
   <entry key="set.password">Set Password</entry>
   <entry key="sent.messages">Sent Messages</entry>
@@ -189,7 +190,7 @@
   <entry key="your.open.meeting.requests">Your pending meeting requests</entry>
   <entry key="your.next.meetings">Your next meetings</entry>
   <entry key="pending.booking.requests">Pending bookings requests</entry>
-  <entry key="current.bookings">Current bookings</entry>
+  <entry key="current.bookings">Current resource bookings</entry>
 
   <!-- 17.7.2014 -->
   <entry key="reload">Reload</entry>
@@ -417,6 +418,7 @@
   <entry key="view.tags">View Tags</entry>
   <entry key="view.history">View History</entry>
   <entry key="view.comments">View Comments</entry>
+  <entry key="edit.comments">Edit Comments</entry>
   <entry key="view.address">View additional address data of visible persons (street)</entry>
   <entry key="view.alldetails">View all information of visible persons, including address data, group memberships, ...</entry>
   <entry key="view.archive">View archive of persons</entry>
@@ -571,5 +573,14 @@
   <entry key="new">New</entry>
   <entry key="yes">Yes</entry>
   <entry key="no">No</entry>
+
+  <!-- addition JT -->
+  <entry key="subscribe.to.public.calendar">Subscribe to Public Calendar - iCal</entry>
+  <entry key="x.mails.sent">{0} e-mails were sent.</entry>
+  <entry key="x.thereof.could.not.be.sent">{0} of them could not be sent!</entry>
+  <entry key="x.has.created.a.new.event.in.calendar">{0} has created a new event in calendar {1}</entry>
+  <entry key="repeats.dates">Days of repeat</entry>
+  <entry key="repeat.dates.change">Changes in repeats</entry>
+  <entry key="datasecurity.activation">Enable query of the data protection provisions.</entry>
 
 </properties>

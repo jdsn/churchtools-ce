@@ -59,6 +59,9 @@ function admin_main() {
 
   $form->addField('timezone', '', 'INPUT_REQUIRED', t('standard.timezone.like.europe.berlin'))
     ->setValue($config['timezone']);
+	
+  $form->addField('accept_datasecurity', '', 'CHECKBOX', t('datasecurity.activation', '<i>'. t('accept_datasecurity') . '</i>'))
+    ->setValue($config['accept_datasecurity']);
 
   $form->addField('show_remember_me', '', 'CHECKBOX', t('show.remember.me.on.login.page', '<i>'. t('remember.me') . '</i>'))
     ->setValue($config['show_remember_me']);

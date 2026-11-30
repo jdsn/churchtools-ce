@@ -14,6 +14,7 @@
 
   <!-- HEADER -->
   <entry key="exit.simulation">Simulation beenden</entry>
+  <entry key="change.own.profil">Eigene Daten ...</entry>
   <entry key="change.password">Passwort ändern</entry>
   <entry key="set.password">Passwort einrichten</entry>
   <entry key="sent.messages">Gesendete Nachrichten</entry>
@@ -122,6 +123,7 @@
   <entry key="settings">Einstellungen</entry>
   <entry key="maintain.masterdata">Stammdatenpflege</entry>
   <entry key="printview">Druckansicht</entry>
+  <entry key="printview_GMV">GMV-Anwesenheitsliste</entry>
   <entry key="help">Hilfe</entry>
   <entry key="more">Weitere</entry>
   <entry key="more.information">Weitere Infos</entry>
@@ -154,6 +156,7 @@
   <entry key="birthdays">Geburtstage</entry>
   <entry key="more.birthdays">Weitere Geburtstage</entry>
   <entry key="list.of.members">Mitgliederliste</entry>
+  <entry key="list.of.members.for.GMV">GMV-Anwesenheitsliste</entry>
   <entry key="yesterday">Gestern</entry>
   <entry key="today">Heute</entry>
   <entry key="tomorrow">Morgen</entry>
@@ -175,7 +178,7 @@
   <entry key="mrs.">Frau</entry>
   <entry key="who.is.online">Wer ist online?</entry>
   <entry key="no.entry.found">Keinen Eintrag gefunden.</entry>
-  <entry key="manage.my.membership">Meine Teilnahme verwalten</entry>
+  <entry key="manage.my.membership">An- und Abmelden von offenen Gruppen</entry>
   <entry key="todos.in">Aufgaben in {0}</entry>
   <entry key="apply.for.group.membership">Hier kannst Du eine Teilnahme beantragen</entry>
   <entry key="quit.group.membership">Hier kannst Du eine Teilnahme beenden</entry>
@@ -190,7 +193,7 @@
   <entry key="your.open.meeting.requests">Deine offenen Terminanfragen</entry>
   <entry key="your.next.meetings">Deine nächsten Termine</entry>
   <entry key="pending.booking.requests">Offene Buchungsanfragen</entry>
-  <entry key="current.bookings">Aktuelle Buchungen</entry>
+  <entry key="current.bookings">Aktuelle Ressourcen-Buchungen</entry>
 
   <!-- 17.7.2014 -->
   <entry key="reload">Neu laden</entry>
@@ -417,6 +420,7 @@
   <entry key="view.tags">Tags einsehen</entry>
   <entry key="view.history">Historie eines Datensatzes ansehen</entry>
   <entry key="view.comments">Kommentare einsehen</entry>
+  <entry key="edit.comments">Kommentare editieren</entry>
   <entry key="view.address">Zusätzlich Adressdaten der sichtbaren Personen einsehen (Strasse)</entry>
   <entry key="view.alldetails">Alle Informationen der sichtbaren Person sehen, inkl. Adressdaten, Gruppenzuordnung, etc.</entry>
   <entry key="view.archive">Personen-Archiv einsehen</entry>
@@ -533,34 +537,34 @@
   <!-- churchcal -->
   <entry key="meeting.requests">Terminanfragen</entry>
   <entry key="new.meeting.request">Neue Terminanfrage</entry>
-  <entry key="no.create.right.for.cal.id.x">Du hast kein Recht zum Erstellen von Terminen im Kalender mit der Id {0}</entry>
+  <entry key="no.create.right.for.cal.id.x">Du hast kein Recht zum Erstellen von Veranstaltungen im Kalender mit der Id {0}</entry>
   <entry key="no.agenda.found.for.event">Der Ablaufplan für die Veranstaltung {0} wurde nicht gefunden!</entry>
   <entry key="x.not.found">{0} ist nicht vorhanden!</entry> <!-- TODO: let all sorts of not found errors use this -->
   <entry key="item">Position</entry>
   <entry key="agenda">Ablaufplan</entry>
-  <entry key="event">Event</entry> <!-- maybe its better to use Veranstaltung for events -->
+  <entry key="event">Veranstaltung</entry> <!-- maybe its better to use Veranstaltung for events -->
   <entry key="event.could.not.be.copied">Die Veranstaltung in {0} konnte nicht kopiert werden!</entry>
   <entry key="template.can.not.be.added.to.existing.service">Zu einem bestehenden Service kann keine Vorlage hinzugefügt werden!</entry>
-  <entry key="remove.event">Entferne Event!</entry>
+  <entry key="remove.event">Entferne Veranstaltung!</entry>
   <entry key="cancelation.of.event.date">Absage von {0} am {1}</entry>
   <entry key="thank.you.for.feedback">Danke für deine Rückmeldung!</entry>
   <entry key="category">Kalender</entry>
-  <entry key="information.for.your.event">Informationen zu deinem Event</entry>
+  <entry key="information.for.your.event">Informationen zu deiner Veranstaltung</entry>
   <entry key="link">Link</entry>
   <entry key="only.intern.visible">Nur für angemeldete Personen sichtbar</entry>
   <entry key="modified.date">Letzte Änderung</entry>
   <entry key="meeting.requests.made.by.you">Deine erstellten Besprechungsanfragen</entry>
-  <entry key="upcoming.dates.of.your.group.calendars">Anstehende Termine aus Deinen Gruppenkalendern</entry>
+  <entry key="upcoming.dates.of.your.group.calendars">Anstehende Veranstaltung aus Deinen Gruppenkalendern</entry>
 
 
   <!-- churchcal auth -->
   <entry key="view.single.calendar">Einzelnen Kalender sehen</entry>
-  <entry key="edit.single.calendar">In einzelnen Kalendern Termine erstellen, editieren etc.</entry>
+  <entry key="edit.single.calendar">In einzelnen Kalendern Veranstaltung erstellen, editieren etc.</entry>
   <entry key="create.group.calendar">Gruppenkalender erstellen</entry>
   <entry key="administer.group.calendar">Gruppenkalender administrieren</entry>
   <entry key="administer.church.calendar">Gemeindekalender administrieren</entry>
-  <entry key="manual.event.not.found">Manuellen Termin '{0}' nicht gefunden!</entry>
-  <entry key="event.not.found">Termin '{0}' nicht gefunden!</entry>
+  <entry key="manual.event.not.found">Manuelle Veranstaltung '{0}' nicht gefunden!</entry>
+  <entry key="event.not.found">Veranstaltung '{0}' nicht gefunden!</entry>
   <entry key="category.does.not.exist">Kategorie nicht vorhanden</entry>
   <entry key="deleting.failed.because.of.remaining.services">Es sind noch Dienste mit dem Kalender verbunden. Kann ihn deshalb nicht entfernen!</entry>
 
@@ -571,5 +575,16 @@
   <entry key="new">Neu</entry>
   <entry key="yes">Ja</entry>
   <entry key="no">Nein</entry>
+  
+  
+    <!-- addition JT -->
+  <entry key="subscribe.to.public.calendar">Öffentlichen Kalender abonnieren - iCal</entry>
+  <entry key="x.mails.sent">{0} E-Mails wurden gesendet.</entry>
+  <entry key="x.thereof.could.not.be.sent">{0} davon konnten nicht gesendet werden!</entry>
+  <entry key="x.has.created.a.new.event.in.calendar">{0} hat im Kalender {1} einen neuen Termin angelegt.</entry>
+  <entry key="repeats.dates">Tage der Wiederholung</entry>
+  <entry key="repeat.dates.change">Änderungen in Wiederholungen</entry>
+  <entry key="datasecurity.activation">Abfrage der Datenschutzbestimmungen einschalten.</entry>
+
 
 </properties>

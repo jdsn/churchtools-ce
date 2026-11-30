@@ -29,7 +29,7 @@ jQuery(document).ready(function() {
   churchInterface.registerView("PersonView", personView);
   churchInterface.registerView("GroupView", groupView);
 
-  cdb_initializeGoogleMaps();
+  //cdb_initializeGoogleMaps(); //231231-JT: Rausnehmen, damit das nicht noch weiter geladen wird.
   // Lade alle Kennzeichentabellen
   churchInterface.loadMasterData(function() {
     // Initialisiere Browser-History, ruft damit schon RenderView() auf, falles Parameter uebergeben worden sind

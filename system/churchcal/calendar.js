@@ -14,9 +14,10 @@ var saveSettingTimer=null;
 var filter=new Object();
 var embedded=false;
 var minical=false;
-var max_entries=50;
+var max_entries=200; //JT200730: von 50 erhöht, um auch alle Zeilen in der Tabellenansicht auszugeben!
 var printview=false;
 var newbookingid=0;
+
 
 
 function getCALEvent(a) {
@@ -504,7 +505,7 @@ function _renderEditEventContent(elem) {
       event: currentEvent,
       beforeChange: function() {
         if (firstChangeWarning) {
-          if (confirm("Das Event hat Resourcenbuchungen, die dadurch wieder auf unbestätigt gesetzt werden. Wirklich editieren?")) {
+          if (confirm("Das Event hat Ressourcenbuchungen, die dadurch wieder auf unbestätigt gesetzt werden. Wirklich editieren?")) {
             firstChangeWarning = false;
             each(currentEvent.bookings, function(k,a) {
               if (masterData.resources[a.resource_id].autoaccept_yn == 0) {
@@ -1168,7 +1169,7 @@ function initCalendarView() {
       },
       timeFormat: {
         // for agendaWeek and agendaDay
-        agenda: 'H:mm', // 5:00
+        agenda: 'HH:mm', // 5:00 211114-JT: Anbepasst auf HH
 
         // for all other views
         month: "H(:mm)[h]"  // 7p
@@ -1344,7 +1345,7 @@ function renderTooltip(event) {
       each(myEvent.csevents, function(i,e) {
         if ((e.service_texts!=null) &&
              (e.startdate.toStringEn(false)==event.start.format(DATEFORMAT_EN))) {
-          title=title+' <span class="event-servicetext">'+e.service_texts.join(", ")+'</span>';
+          title=title+' [<span class="event-servicetext">'+e.service_texts.join(", ")+']</span>'; //JT-200614
           return false;
         }
       });
@@ -1355,7 +1356,7 @@ function renderTooltip(event) {
     if (myEvent.category_id!=null)
       rows.push('<li class="event-calendar">Kalender: <i>'+masterData.category[myEvent.category_id].bezeichnung+'</i>');
     if (myEvent.bookings!=null && masterData.resources!=null) {
-      rows.push('<li>Resourcen: <small>');
+      rows.push('<li>Ressourcen: <small>');
       var r = new Array();
       each(myEvent.bookings, function(i,e) {
         if (masterData.resources[e.resource_id]!=null)
@@ -2034,9 +2035,9 @@ function renderFilterCalender() {
       rows_cal.push(_renderCalenderEntry("filterPersonalKalender", 6, "lightblue", "blue", _("birthdays")));
     }
   }
-  if (user_access("view churchservice")) {
-    rows_cal.push(_renderCalenderEntry("filterGruppenKalender", 5, "red", "white", "Abwesenheit in Gruppen"));
-  }
+  //if (user_access("view churchservice")) {
+    rows_cal.push(_renderCalenderEntry("filterPersonalKalender", 5, "red", "white", "Abwesenheit in Gruppen"));
+  //}
   if (!embedded && rows_cal.length>0 || user_access("create personal category") || user_access("admin personal category")) {
     rows.push('<ul class="ct-ul-list">');
     if (user_access("admin personal category") || user_access("create personal category"))

@@ -175,8 +175,11 @@ function mapEvents(allEvents) {
           var o=Object();
           o.id= a.id;  // Id muss eindeutig sein, sonst macht er daraus einen Serientermin!
           o.title= '<span class="event-title">'+a.bezeichnung+'</span>';
-          if ((a.notizen!=null) && (a.notizen!="")) o.notizen=a.notizen;
+          o.servicetext = "";//JT-200729
+		  if ((a.notizen!=null) && (a.notizen!="")) o.notizen=a.notizen;
           if ((a.link!=null) && (a.link!="")) o.link=a.link;
+          o.bezeichnung=a.bezeichnung;
+          if ((a.ort!=null) && (a.ort!='')) o.ort=a.ort;	  
           if ((a.ort!=null) && (a.ort!='')) o.title=o.title+' <span class="event-location">'+a.ort+'</span>';
           // Now get the service texts out of the events
           if (a.csevents!=null) {
@@ -184,10 +187,12 @@ function mapEvents(allEvents) {
               if (typeof(e.startdate)=="string") e.startdate = e.startdate.toDateEn(true);
               if ((e.service_texts!=null) &&
                    (e.startdate.withoutTime().getTime()==d.startdate.withoutTime().getTime())) {
-                o.title=o.title+' <span class="event-servicetext">'+e.service_texts.join(", ")+'</span>';
-              }
+				 o.servicetext=' [<span class="event-servicetext">'+e.service_texts.join(", ")+']</span>';//JT-200614//JT-200729
+                 o.title=o.title+o.servicetext;//JT-200729
+             }
             });
           }
+          o.bezeichnungservicetext=o.bezeichnung+o.servicetext;//JT-200729
           if (a.bookings!=null && masterData.resources!=null) {
             o.title=o.title+'<span class="event-resources">';
             each(a.bookings, function(i,e) {

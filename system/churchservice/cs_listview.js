@@ -126,7 +126,7 @@ ListView.prototype.renderMenu = function() {
         this_object.renderMenu();
       }
       else if ($(this).attr("id")=="ahelp") {
-        churchcore_openNewWindow("http://intern.churchtools.de/?q=help&doc=ChurchService");
+        churchcore_openNewWindow("https://hilfe.church.tools/wiki/0/Events");
       }
       return false;
     });
@@ -479,20 +479,20 @@ ListView.prototype.renderEditEvent = function(event) {
       if (template!=null) {
         if (template.category_id!=null)
           event.category_id=template.category_id;
-        event.bezeichnung=template.event_bezeichnung;
-        event.special=template.special;
-        event.startdate = new Date(t.currentDate.getTime());
+          event.bezeichnung=template.event_bezeichnung;
+          event.special=template.special;
+          event.startdate = new Date(t.currentDate.getTime());
         if (template.stunde!=null)
           event.startdate.setHours(template.stunde);
         if (template.minute!=null)
           event.startdate.setMinutes(template.minute);
-        event.enddate=new Date(event.startdate.toStringEn(true));
+          event.enddate=new Date(event.startdate.toStringEn(true));
         if (template.dauer_sec!=null)
           event.enddate.setSeconds(event.enddate.getSeconds() + template.dauer_sec);
         else
           event.enddate.setHours(event.enddate.getHours()+1);
-        event.special=template.special;
-        event.admin=template.admin;
+          event.special=template.special;
+          event.admin=template.admin;
       }
 
       var txt="";
@@ -981,7 +981,7 @@ ListView.prototype.renderListEntry = function(event) {
 
   var width=100/(this.getCountCols()-1);
 
-  if (masterData.category[event.category_id].color!=null)
+  if (masterData.category[event.category_id].color!=null && this.filter["filterDienstgruppen"]==null)
     rows.push('<div title="Kalender: '+masterData.category[event.category_id].bezeichnung+'" style="background-color:'+masterData.category[event.category_id].color+'; margin-top:5px; margin-left:3px; width:4px; height:15px"></div>');
   rows.push('<td class="hoveractor">');
 
@@ -1005,47 +1005,49 @@ ListView.prototype.renderListEntry = function(event) {
 
   var _authMerker=masterData.auth.write || _bin_ich_admin;
   // Check if I am a leader of the group
-  if (!_authMerker)
-    each(masterData.service, function(k,a) {
-      if (masterData.auth.leaderservice[a.id]) {
-        _authMerker=true;
-        //exit
-        return false;
-      }
-    });
-  if ((event.special!=null) && (event.special!="")) {
-    rows.push('<div class="event_info'+(_authMerker?" editable":"")+'">'+event.special.htmlize()+'</div>');
-  }
-  if (_authMerker) rows.push("<a href=\"#\" id=\"editNote" + event.id + "\" title=\"Editiere 'Weitere Infos'\">" +this.renderImage("info")+"</a>&nbsp;");
-
-  if (event.valid_yn==1) {
-    // Check if I am in one of the services, so I am allowed to uplaod files
-    if ((!_authMerker) && (event.services!=null)) {
-      each(event.services, function(k,a) {
-        if ((a.valid_yn==1) && (masterData.user_pid==a.cdb_person_id)) {
+  if (this.filter["filterDienstgruppen"]==null) { //220108-JT: Unterdrückung der zusätzlichen icons und text 
+    if (!_authMerker)
+      each(masterData.service, function(k,a) {
+        if (masterData.auth.leaderservice[a.id]) {
           _authMerker=true;
+          //exit
           return false;
         }
       });
+    if ((event.special!=null) && (event.special!="")) {
+      rows.push('<div class="event_info'+(_authMerker?" editable":"")+'">'+event.special.htmlize()+'</div>');
     }
+    if (_authMerker) rows.push("<a href=\"#\" id=\"editNote" + event.id + "\" title=\"Editiere 'Weitere Infos'\">" +this.renderImage("info")+"</a>&nbsp;");
 
-    if (_authMerker) rows.push("<a href=\"#\" id=\"attachFile" + event.id + "\" title=\"Datei zum Event anh&auml;ngen\">" +this.renderImage("paperclip")+"</a>&nbsp;");
+    if (event.valid_yn==1) {
+      // Check if I am in one of the services, so I am allowed to uplaod files
+      if ((!_authMerker) && (event.services!=null)) {
+        each(event.services, function(k,a) {
+          if ((a.valid_yn==1) && (masterData.user_pid==a.cdb_person_id)) {
+            _authMerker=true;
+            return false;
+          }
+        });
+      }
 
-    if (event.services!=null)
-      rows.push("<a href=\"#\" id=\"mailEvent" + event.id + "\" title=\"Erstelle E-Mail an Personen des Events\">" +this.renderImage("email")+"</a>&nbsp;");
-    if (event.admin!=null)
-      if (_bin_ich_admin)
-        rows.push("<a href=\"#\" id=\"filterMyAdmin" + event.id + "\" title=\"Du bist Admin!\">" +this.renderImage("person")+"</a>&nbsp;");
-      else
-        rows.push(this.renderImage("person_sw",null,"Das Event hat einen Admin.")+"&nbsp;");
+      if (_authMerker) rows.push("<a href=\"#\" id=\"attachFile" + event.id + "\" title=\"Datei zum Event anh&auml;ngen\">" +this.renderImage("paperclip")+"</a>&nbsp;");
 
-    if (!event.agenda && user_access("edit agenda", event.category_id))
-      rows.push(form_renderImage({src:"agenda_plus.png", htmlclass:"show-agenda", link:true, label:"Ablaufplan zum Event hinzufügen", width:20}));
-    else if (agendaview) {
-      if (user_access("view agenda", event.category_id))
-        rows.push(form_renderImage({src:"agenda_call.png", htmlclass:"call-agenda", link:true, label:"Ablaufplan aufrufen", width:20}));
-      else
-        rows.push(form_renderImage({src:"agenda.png", htmlclass:"show-agenda", link:true, label:"Ablaufplan anzeigen", width:20}));
+      if (event.services!=null)
+        rows.push("<a href=\"#\" id=\"mailEvent" + event.id + "\" title=\"Erstelle E-Mail an Personen des Events\">" +this.renderImage("email")+"</a>&nbsp;");
+      if (event.admin!=null)
+        if (_bin_ich_admin)
+          rows.push("<a href=\"#\" id=\"filterMyAdmin" + event.id + "\" title=\"Du bist Admin!\">" +this.renderImage("person")+"</a>&nbsp;");
+        else
+          rows.push(this.renderImage("person_sw",null,"Das Event hat einen Admin.")+"&nbsp;");
+
+      if (!event.agenda && user_access("edit agenda", event.category_id))
+        rows.push(form_renderImage({src:"agenda_plus.png", htmlclass:"show-agenda", link:true, label:"Ablaufplan zum Event hinzufügen", width:20}));
+      else if (agendaview) {
+        if (user_access("view agenda", event.category_id))
+          rows.push(form_renderImage({src:"agenda_call.png", htmlclass:"call-agenda", link:true, label:"Ablaufplan aufrufen", width:20}));
+        else
+          rows.push(form_renderImage({src:"agenda.png", htmlclass:"show-agenda", link:true, label:"Ablaufplan anzeigen", width:20}));
+      }
     }
   }
 
@@ -1095,8 +1097,9 @@ ListView.prototype.renderListEntry = function(event) {
   else {
     each(masterData.service_sorted, function(k,s) {
       if ((event.services!=null) && (s.servicegroup_id==this_object.filter["filterDienstgruppen"])) {
-        rows.push("<td>");
-        if (event.services!=null) {
+//        rows.push("<td>"); //220108-JT: Die relative Position muss angepasst sein!!
+		rows.push('<td valign="top" class="service hoveractor" data-servicegroup-id="'+s.id+'" style="position:relative" width="'+width+'%">');
+		if (event.services!=null) {
           each(event.services, function(i,services) {
             if ((services.service_id==s.id) && (services.valid_yn==1)) {
               rows.push(
@@ -1107,6 +1110,7 @@ ListView.prototype.renderListEntry = function(event) {
           });
         }
       }
+	  
     });
   }
   if (_soll_zeigen)
@@ -1201,7 +1205,17 @@ ListView.prototype.getListHeader = function() {
     });
     tableHeader=tableHeader+'<th width="16px"><a href="#" id="addMoreCols">'+this.renderImage("plus",16)+'</a>';
   }
-  else {
+  else { //220108-JT: Dies else ist komplet umgestellt, damit die Überschriften auch spaltig angezeigt werden.
+    each(masterData.service_sorted, function(k,a) {
+	  if (a.servicegroup_id==this_object.filter["filterDienstgruppen"]) {
+        tableHeader=tableHeader+'<th class="hoveractor" id="header'+a.id+'">'+a.bezeichnung;
+//        tableHeader=tableHeader+'<span id="headerspan'+a.id+'" class="hoverreactor pull-right" >'+
+//                  '<a href="#" id="delCol'+a.id+'">'+this_object.renderImage("minus",16)+'</a></span>';
+        }
+    });
+    tableHeader=tableHeader+'<th width="5px"><a </a>';
+  }   
+/*
     each(masterData.service_sorted, function(k,a) {
       if (a.servicegroup_id==this_object.filter["filterDienstgruppen"]) {
         tableHeader=tableHeader+'<th>'+a.bezeichnung;
@@ -1209,6 +1223,7 @@ ListView.prototype.getListHeader = function() {
       }
     });
   }
+*/
   return tableHeader;
 };
 
@@ -3144,12 +3159,15 @@ ListView.prototype.addAbsentButton = function () {
         }, function() { $(this).removeClass("ui-state-hover");}
       );
       $("#btn_abwesenheit").click(function(k,a) {
-        t.editAbsent();
+        //t.editAbsent();
+        editAbsent(masterData.user_pid,masterData.user_name,null,null,t);
+        t.renderCalendar();
       });
       }
   },1);
 };
 
+/*
 ListView.prototype.editAbsent = function(pid, name, fullday, currentAbsent) {
   var this_object=this;
   var rows = new Array();
@@ -3307,7 +3325,6 @@ ListView.prototype.editAbsent = function(pid, name, fullday, currentAbsent) {
     rows.push('</div>');
   }
 
-
   var elem=this.showDialog("Abwesenheiten bearbeiten", rows.join(""), 600, 580, {
     "Schliessen": function() {
       $(this).dialog("close");
@@ -3420,6 +3437,8 @@ ListView.prototype.editAbsent = function(pid, name, fullday, currentAbsent) {
 
 
 };
+*/
+
 
 ListView.prototype.amIInvolved = function(a) {
   if (a.services==null)

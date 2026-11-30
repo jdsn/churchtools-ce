@@ -1,7 +1,9 @@
 
+var PNG_VERSION=["1"]; //230310_JT: Zum hochzählen damit auch die PNG-Dateien erneuert werden, wenn neue da sind!
 var dayNamesMin=["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 var monthNamesShort=['Jan.', 'Feb.', 'Mar.', 'Apr.', 'Mai.', 'Jun.', 'Jul.', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'];
 var monthNames=['january', 'february', 'march', 'april', 'mai', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+
 
 // get Month name in current language
 function getMonthNames() {
@@ -352,9 +354,9 @@ function form_renderImage(options) {
   var htmlclass=(options.htmlclass!=null?options.htmlclass:"");
 
   if (options.cssid!="" || options.link)
-    _text=_text+"<a href=\"#\" "+data+"title=\""+options.label+"\" class=\""+htmlclass+"\" id=\""+options.cssid+"\"><img style=\""+style+"\" src=\""+src+"\" class=\""+htmlclass+"\"></a>";
+    _text=_text+"<a href=\"#\" "+data+"title=\""+options.label+"\" class=\""+htmlclass+"\" id=\""+options.cssid+"\"><img style=\""+style+"\" src=\""+src+"?="+PNG_VERSION+"\" class=\""+htmlclass+"\"></a>";
   else
-    _text=_text+"<img style=\""+style+"\" src=\""+src+"\" title=\""+options.label+"\" class=\""+htmlclass+"\">";
+    _text=_text+"<img style=\""+style+"\" src=\""+src+"?="+PNG_VERSION+"\" title=\""+options.label+"\" class=\""+htmlclass+"\">";
 
 
   if ((controlgroup) || (controlgroup_end)) _text=_text+'</div></div>';
@@ -1955,8 +1957,8 @@ CC_Form.prototype.render = function(border, form_type) {
 
   rows.push('<form id="'+this.cssid+'" class="'+(border?"well":"")+' '+(form_type==null?"":"form-"+form_type)+'">');
 
-  if (this.help!=null)
-    rows.push('<p class="pull-right">'+form_renderHelpLink(this.help, true)+'</p>');
+//  if (this.help!=null)
+//   rows.push('<p class="pull-right">'+form_renderHelpLink(this.help, true)+'</p>');
 
   rows.push(this.rows.join(""));
 

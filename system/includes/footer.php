@@ -25,7 +25,7 @@
       <img width="0" height="0" src="?q=cron&standby=true" />
   <?php endif; ?>
 <?php endif; ?>
-      <small>&copy; <a href="http://www.churchtools.de" target="_blank">www.churchtools.de</a> v<?=$config["version"]?></small>
+      <small>&copy; <a href="http://www.feg-nuernberg.de" target="_blank">www.feg-nuernberg.de</a> v<?=$config["version"]?></small>
     </p>
 
     </footer>

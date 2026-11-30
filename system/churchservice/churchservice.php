@@ -439,11 +439,13 @@ function churchservice_getFactsOfLastDays() {
   return $txt;
 }
 
+
+/*
 /**
  * get absent times
  * @param string $year
  * @return string
- */
+*/
 function churchservice_getAbsents($year = null) {
   $txt = '';
 
@@ -460,7 +462,9 @@ function churchservice_getAbsents($year = null) {
               FROM {cdb_person} p, {cs_absent} a, {cs_absent_reason} ar
               WHERE a.absent_reason_id=ar.id AND p.id=a.person_id
               AND p.id in (" . db_implode($allPersonIds) . ") ";
-      if ($year == null) $sql .= "AND DATEDIFF(a.startdate,NOW())>=-1 AND DATEDIFF(a.startdate,NOW())<=31";
+      if ($year == null) $sql .= "AND DATEDIFF(a.enddate,NOW())>=0 AND DATEDIFF(a.startdate,NOW())<=31"; 
+      //240131-JT: Enddatum sollte doch das Ende sein und nicht >=-1
+	    //JT_200927: Enddate muss auch mit hinein, damit auch die aktuellen Abwesenheiten ersichtlich sind.
       else $sql .= "AND (DATE_FORMAT(a.startdate, '%Y')=$year OR DATE_FORMAT(a.enddate, '%Y')=$year)";
       $sql .= "
               ORDER BY a.startdate";
@@ -468,21 +472,28 @@ function churchservice_getAbsents($year = null) {
       $db = db_query($sql);
       $people = array ();
       foreach ($db as $a) {
-        if (!isset($people[$a->p_id])) $people[$a->p_id] = array ();
-        $people[$a->p_id][] = $a;
+        //if (!isset($people[$a->p_id])) $people[$a->p_id] = array ();
+        //$people[$a->p_id][] = $a;
+        $people[] = $a;
       }
-      if (count($people)) {
-        $txt = '<ul>';
-        foreach ($people as $p) {
-          $txt .= '<li>' . $p[0]->vorname . " " . $p[0]->name . ": <p>";
-          foreach ($p as $abwesend) {
-            $reason = $abwesend->bezeichnung ? $abwesend->bezeichnung . " ($abwesend->reason)" : $abwesend->reason;
-            if ($abwesend->startdate == $abwesend->enddate) $txt .= "<small>$abwesend->startdate $reason</small><br/>";
-            else $txt .= "<small>$abwesend->startdate_short - $abwesend->enddate $reason</small><br/>";
-          }
+      $txt .= "<div id='service-absents'>";
+        //if (count($people)) {
+        //$txt = '';	
+        //echo "<script>console.log('" . json_encode($people) . "');</script>";
+        foreach ($people as $abwesend) {
+          if ($abwesend->startdate == $abwesend->enddate) $txt .= "$abwesend->startdate";
+            else $txt .= "$abwesend->startdate_short - $abwesend->enddate";
+          $txt .= " - " . $abwesend->vorname . " " . $abwesend->name . " - ";
+          $txt .= "$abwesend->reason";
+          if ($abwesend->bezeichnung != null) $txt .= "<small> ...( $abwesend->bezeichnung )</small><br/>";
+            else $txt .= "<br/>";
         }
-        $txt .= '</ul>';
-      }
+      $txt .= '</div>';
+      //220418-TJ: Link zum Abwesenheitsformular und über Home.js wird der Button erweitert.
+      $txt .= "<br/>";
+      $txt .= '<div id="cc_getAbsents"></div>';
+
+//      }
     }
   }
   return $txt;
@@ -520,11 +531,11 @@ function churchservice_blocks() {
     ),
     4 => array(
       "label" => t("absence.of.next.x.days", 30),
-      "col" => 2,
-      "sortkey" => 4,
+      "col" => 1,
+      "sortkey" => 2,
       "html" => churchservice_getAbsents(),
       "help" =>  t('pending.service.requests'),
-      "class" =>  '',
+      "class" =>  'service-absents',
     ),
     5 => array(
       "label" => t("facts.of.last.days"),

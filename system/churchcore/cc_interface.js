@@ -325,7 +325,7 @@ ChurchInterface.prototype.progressURLFilter = function (arr) {
       t.currentView.filter[a.substr(0,a.indexOf(":"))] = a.substr(a.indexOf(":")+1,99);
     }
     else if ((a.indexOf("doc")==0) && (a.indexOf(":")>1)) {
-      var docUrlencoded = a.substr(a.indexOf(":")+1,99);
+      var docUrlencoded = a.substr(a.indexOf(":")+1,99); 
       var newdoc = decodeURIComponent(docUrlencoded.replace(/\+/g, ' '));
       var re=true;
       if (t.currentHistoryArray!=null)
@@ -344,6 +344,45 @@ ChurchInterface.prototype.progressURLFilter = function (arr) {
 
   t.currentHistoryArray=arr;
 };
+
+
+//221229_JT: oben angefühgt, siehe auch neues CT3  - die isMultiselectFilter kam aus assets.js
+
+/*function isMultiselectFilter(a) {
+  return "filterStation filterStatus filterBereich filterGroupcategory filterTargetgroup filterGroupStation filterAgeGroups filterCategory".split(" ").includes(a)
+}
+
+ChurchInterface.prototype.setFilterFromUrlString = function(a) {
+  var b = a.substr(0, a.indexOf(":"));
+  (a = a.substr(a.indexOf(":") + 1, 99)) && (isMultiselectFilter(b) ? this.currentView.filter[b] = a.split(",") : this.currentView.filter[b] = a)
+}
+;
+ChurchInterface.prototype.progressURLFilter = function(a) {
+  var b = this
+    , c = !1;
+  each(a, function(a, e) {
+      "string" === typeof a && (a = decodeURIComponent(a));
+      "string" === typeof e && (e = decodeURIComponent(e));
+      if (0 == e.indexOf("searchEntry:"))
+          b.currentView.filter.searchEntry = e.substr(12, 99);
+      else if (0 == e.indexOf("filter") && 1 < e.indexOf(":"))
+          b.setFilterFromUrlString(e);
+      else if (0 == e.indexOf("doc") && 1 < e.indexOf(":")) {
+          var d = e.substr(e.indexOf(":") + 1, 99)
+            , f = !0;
+          null != b.currentHistoryArray && each(b.currentHistoryArray, function(a, b) {
+              b == d && (f = !1)
+          });
+          f && (b.currentView.filter[e.substr(0, e.indexOf(":"))] = d,
+          c = !0)
+      }
+  });
+  (null == b.currentHistoryArray || b.currentHistoryArray[0] != a[0] || c) && b.currentView.renderView();
+  b.currentHistoryArray = a
+}
+;
+*/
+
 
 function history(hash) {
   churchInterface.history(hash);

@@ -68,12 +68,12 @@ PersonView.prototype.renderMenu = function() {
     menu.addEntry(_("emailer"), "amailer", "envelope");
     if (masterData.auth.sendsms)
       menu.addEntry("SMS", "asms", "bullhorn");
-    menu.addEntry(_("list.of.groups"), "agroupview", "th-list");
+    //menu.addEntry(_("list.of.groups"), "agroupview", "th-list"); //231209-JT: Jetzt über Laschen besser steuerbar.
     menu.addEntry(_("settings"), "asettingsview", "wrench");
     if ((masterData.auth.admin) || (masterData.auth["export"])) {
       menu.addEntry(_("administration"), "aadmin", "cog");
     }
-    menu.addEntry(_("help"), "ahelp", "question-sign");
+//    menu.addEntry(_("help"), "ahelp", "question-sign"); //220413-JT: läuft ins leere!
   }
   else if (menuDepth=="aadmin") {
     menu.addEntry(_("back.to.main.menu"), "amain", "home");
@@ -111,8 +111,8 @@ PersonView.prototype.renderMenu = function() {
       }
       else if ($(this).attr("id")=="aallexporter") {
         t.exportData(null, true);
-//        var Fenster = window.open("?q=churchdb/export");
-//        return true;
+      //        var Fenster = window.open("?q=churchdb/export");
+      //        return true;
       }
       else if ($(this).attr("id")=="alogviewer") {
         window.location.href="?q=churchcore/logviewer";
@@ -180,7 +180,8 @@ PersonView.prototype.renderListMenu = function() {
 
   var navi = new CC_Navi();
   navi.addEntry(churchInterface.isCurrentView("PersonView"),"apersonview",_("list.of.persons"));
-  navi.addEntry(churchInterface.isCurrentView("MapView"),"aviewmap",_("map.view"));
+  navi.addEntry(churchInterface.isCurrentView("GroupView"), "agroupview",_("list.of.groups")); //231209_JT: Für den Absprung in die Gruppenliste
+  //navi.addEntry(churchInterface.isCurrentView("MapView"),"aviewmap",_("map.view")); //231209_JT: Das geht nicht mehr!
   if (masterData.auth["viewstats"])
     navi.addEntry(churchInterface.isCurrentView("StatisticView"),"astatisticview",_("statistic.view"));
   if (masterData.auth["viewarchive"])
@@ -270,6 +271,16 @@ PersonView.prototype.renderListMenu = function() {
       churchInterface.setCurrentView(personView);
       churchInterface.getCurrentView().filter=t.filter;
     }
+    //231209_JT: Damit der absprung direkt aus der Lasche neben der Personenliste geht. Pari in cdb_groupview einbauen.
+    else if ($(this).attr("id")=="agroupview") {
+      //menuDepth="amain";
+      if (masterData.settings.churchdbInitView!='GroupView') {
+        masterData.settings.churchdbInitView='GroupView';
+        churchInterface.jsendWrite({func:"saveSetting", sub:"churchdbInitView", val:"GroupView"});
+      }
+      churchInterface.setCurrentView(groupView);
+    }
+
     else if ($(this).attr("id")=="astatisticview") {
       churchInterface.setCurrentLazyView("StatisticView", false, function(view) {
         view.furtherFilterVisible=t.furtherFilterVisible;
@@ -308,6 +319,7 @@ PersonView.prototype.renderAddEntry = function(prefill) {
   form_person.surroundWithDiv("span4");
   form_person.addStandardField(masterData.fields.f_address.fields["vorname"]);
   form_person.addStandardField(masterData.fields.f_address.fields["name"]);
+  form_person.addStandardField(masterData.fields.f_address.fields["email"]); //220122-JT: Damit gleich das Feld mit anbgezeigt wird.
   form_person.addHtml('<p><a href="#" class="furtherfields">'+_("add.more.fields")+'</a>');
   form_person.addHtml('<div id="furtherfields" style="display:none">');
   each(masterData.fields, function(k,fields) {
@@ -405,7 +417,7 @@ PersonView.prototype.renderAddEntry = function(prefill) {
     if (masterData.groups[g_id]!=null) {
       var stats=groupView.getStatsOfGroup(g_id);
       if ((masterData.groups[g_id].max_teilnehmer!=null) && (masterData.groups[g_id].max_teilnehmer<=stats.count_all_member)) {
-        alert("Die Gruppe hat schon die maximale Anzahl von Teilnehmer erreicht, bitte andere Gruppe nehmen!");
+        alert("Die Gruppe hat schon die maximale Anzahl von Teilnehmer/Angemeldete erreicht, bitte andere Gruppe nehmen!");
         $(this).val("");
       }
     }
@@ -442,7 +454,7 @@ PersonView.prototype.renderAddEntry = function(prefill) {
       else {
         $("select[id=createGroup]").each(function (i) {
           if ($(this).val()>"") {
-            t.addPersonGroupRelation(json.id, $(this).val());
+            t.addPersonGroupRelation(json.id, $(this).val(),-2); //220220-JT: Damit Neue Personen erst in den Antrag laufen
           }
         });
         cdb_loadPersonData(function() {
@@ -520,10 +532,10 @@ PersonView.prototype.addPersonGroupRelation = function(id, g_id, memberstatus_no
   var stats=groupView.getStatsOfGroup(g_id);
   if ((masterData.groups[g_id].max_teilnehmer!=null) && (masterData.groups[g_id].max_teilnehmer<=stats.count_all_member)) {
     if (allPersons[id]!=null)
-      alert("Gruppe "+masterData.groups[g_id].bezeichnung+" hat schon die maximale Anzahl von "+masterData.groups[g_id].max_teilnehmer+" Teilnehmern erreicht. "
+      alert("Gruppe "+masterData.groups[g_id].bezeichnung+" hat schon die maximale Anzahl von "+masterData.groups[g_id].max_teilnehmer+" Teilnehmern/Angemeldete erreicht. "
          +allPersons[id].vorname+" "+allPersons[id].name+" konnte nicht zugewiesen werden!");
     else
-      alert("Gruppe "+masterData.groups[g_id].bezeichnung+" hat schon die maximale Anzahl von "+masterData.groups[g_id].max_teilnehmer+" Teilnehmern erreicht. "
+      alert("Gruppe "+masterData.groups[g_id].bezeichnung+" hat schon die maximale Anzahl von "+masterData.groups[g_id].max_teilnehmer+" Teilnehmern/Angemeldete erreicht. "
           +"Die Gruppe konnte der Person nicht zugewiesen werden!");
     return false;
   }
@@ -1629,11 +1641,14 @@ PersonView.prototype.renderTodos = function() {
           if (_d<0) _overdue++;
           else if (_d<14) _today++;
         }
-        if ((b.leiter==-2) && (groupView.isPersonLeaderOfGroup(masterData.user_pid, b.id))) {
+        if ((b.leiter==-2) &&
+            (((groupView.isPersonLeaderOfGroup(masterData.user_pid, b.id))) ||
+            ((groupView.isPersonSuperLeaderOfGroup(masterData.user_pid, b.id))))) {
           _gruppenantrag++;
         }
         if ((b.leiter==-1) &&
-            ((groupView.isPersonSuperLeaderOfGroup(masterData.user_pid, b.id)))) {
+            (((groupView.isPersonLeaderOfGroup(masterData.user_pid, b.id))) ||
+            ((groupView.isPersonSuperLeaderOfGroup(masterData.user_pid, b.id))))) {
           _gruppenloeschung++;
         }
       });
@@ -2189,8 +2204,13 @@ PersonView.prototype.checkFilter = function(a) {
       && ((a.plz==null)||(!a.plz.match("^"+filter["plz"])))) return false;
     if ((filter["geburtsort"]!=null)
         && ((a.geburtsort==null)||(a.geburtsort.indexOf(filter["geburtsort"])==-1))) return false;
+	
     if ((filter["filterNationalitaet"]!=null)
         && ((a.nationalitaet_id==null)||(a.nationalitaet_id!=filter["filterNationalitaet"]))) return false;
+    if ((filter["filterZuAbDurch"]!=null)
+        && ((a.zugangdurch_id==null)||(a.zugangdurch_id!=filter["filterZuAbDurch"]))) return false;
+    if ((filter["filterAustrittsgrund"]!=null)
+        && ((a.austrittsgrund_id==null)||(a.austrittsgrund_id!=filter["filterAustrittsgrund"]))) return false;
 
     if ((filter["ageFrom"]!=null) || (filter["ageTo"]!=null)) {
       if (a.geburtsdatum==null)
@@ -2531,8 +2551,8 @@ PersonView.prototype.getGroupEntries = function (p_id, gt_id, func) {
 
 
       if ((masterData.auth.editgroups) || (groupView.isPersonLeaderOfGroup(masterData.user_pid, b.id))) {
-        _text=_text+'<td style="padding:0;width:16px;"><a href="#" id="editPersonGroupRelation'+b.id+'" grouptype="'+a.id+'">'+t.renderImage("options",16)+'</a>';
-        _text=_text+'<td style="padding:0;width:16px;"><a href="#" id="delPersonGroupRelation'+b.id+'">'+t.renderImage("trashbox",16)+'</a>';
+        _text=_text+'<td style="padding:0;width:16px;"><a href="#" id="editPersonGroupRelation'+b.id+'" grouptype="'+a.id+'">'+form_renderImage({src:'options.png', width:16})+'</a>';
+        _text=_text+'<td style="padding:0;width:16px;"><a href="#" id="delPersonGroupRelation'+b.id+'">'+form_renderImage({src:'trashbox.png', width:16})+'</a>';
       }
 
 
@@ -2607,17 +2627,27 @@ function _getPersonGroupFollowupDiffDays(group) {
 
 PersonView.prototype.invitePerson = function(a) {
   if (a.email=="")
-    alert("Ohne E-Mail-Adresse kann die Person nicht eingeladen werden!");
-  else if (confirm("Wirklich "+a.vorname+" "+a.name+" einladen? Die Person bekommt eine E-Mail mit einem Link, wo sie dann das Passwort erstellen kann.")) {
-    churchInterface.jsendWrite({func:"sendInvitationMail", id:a.id}, function(ok) {
-      if (ok) {
-        alert("Einladung wurde gesendet.");
-        a.einladung=1;
-        t.renderDetails(a.id);
-      }
-      else alert("Fehler: "+res);
-    });
-  }
+    $.alert(_("no.invite.without.mail.address")+res,{title: _("error.occured"), confirmButton: _("close")});
+  else if (
+    $.confirm(_("really.invite.x",a.vorname+" "+a.name),{
+      title: _("allowed.to.invite.person.to.churchtools"),
+      callEvent:function(){
+        churchInterface.jsendWrite({func:"sendInvitationMail", id:a.id}, function(ok) {
+          if (ok) {
+            $.alert(_("invitation.sent"),{title: _("notice"), confirmButton: _("close")});
+            a.einladung=1;
+            t.renderDetails(a.id);
+          }
+          else $.alert(_("error")+res,{title: _("error.occured"), confirmButton: _("close")});
+        });
+      },
+      cancelEvent:function(){
+      //$.alert('Canceled')
+      },
+      confirmButton: _("yes"),cancelButton: _("no")
+    })
+  );
+
 };
 
 PersonView.prototype.renderAuthDialog = function (id) {
@@ -2625,14 +2655,14 @@ PersonView.prototype.renderAuthDialog = function (id) {
   var _text="";
   _text=_text+"<h3>Anpassung der Berechtigungen</h3><br/>";
   if (a.active_yn==1) {
-    _text=_text+"<p>"+t.renderImage("schluessel")+'&nbsp;<a href="" title="Berechtigung editieren" id="personAuth">Berechtigungen anpassen</a><small> - Personen k&ouml;nen hier direkte Rechte zugewiesen werden</small>';
-    _text=_text+"<p>"+t.renderImage("person_simulate")+"&nbsp;<a href=\"#\" title=\"Person simulieren\" id=\"simulatePerson\">"+"Person simulieren</a><small> - Berechtigung der Person testen</small>";
-    _text=_text+"<p>"+t.renderImage("person")+"&nbsp;<a href=\"#\" title=\"Person per E-Mail einladen\" id=\"invitatePerson\">Person einladen</a><small> - Person erh&auml;lt per E-Mail einen Anmeldelink.</small>";
-    _text=_text+"<p>"+t.renderImage("trashbox")+"&nbsp;<a href=\"#\" title=\"Zugang sperren\" id=\"deactivatePerson\">Zugang sperren</a><small> - Berechtigungen entfernen und der Person den Zugang sperren.</small>";
-    _text=_text+"<p>"+t.renderImage("attention")+"&nbsp;<a href=\"#\" title=\"Passwort zur&uuml;cksetzen\" id=\"setPassword\">Passwort zur&uuml;cksetzen</a><small> - Der Person ein Passwort setzen.</small>";
+    _text=_text+"<p>"+form_renderImage({src:'schluessel.png', width:16})+'&nbsp;<a href="" title="Berechtigung editieren" id="personAuth">Berechtigungen anpassen</a><small> - Personen k&ouml;nen hier direkte Rechte zugewiesen werden</small>';
+    _text=_text+"<p>"+form_renderImage({src:'person_simulate.png', width:16})+"&nbsp;<a href=\"#\" title=\"Person simulieren\" id=\"simulatePerson\">"+"Person simulieren</a><small> - Berechtigung der Person testen</small>";
+    _text=_text+"<p>"+form_renderImage({src:'person.png', width:16})+"&nbsp;<a href=\"#\" title=\"Person per E-Mail einladen\" id=\"invitatePerson\">Person einladen</a><small> - Person erh&auml;lt per E-Mail einen Anmeldelink.</small>";
+    _text=_text+"<p>"+form_renderImage({src:'trashbox.png', width:16})+"&nbsp;<a href=\"#\" title=\"Zugang sperren\" id=\"deactivatePerson\">Zugang sperren</a><small> - Berechtigungen entfernen und der Person den Zugang sperren.</small>";
+    _text=_text+"<p>"+form_renderImage({src:'attention.png', width:16})+"&nbsp;<a href=\"#\" title=\"Passwort zur&uuml;cksetzen\" id=\"setPassword\">Passwort zur&uuml;cksetzen</a><small> - Der Person ein Passwort setzen.</small>";
   }
   else
-    _text=_text+"<p>"+t.renderImage("schluessel")+'&nbsp;<a href="" title="Zugang erlauben" id="activatePerson">Zugang erlauben</a><small> - Personen wieder den Zugang erlauben</small>';
+    _text=_text+"<p>"+form_renderImage({src:'schluessel.png', width:16})+'&nbsp;<a href="" title="Zugang erlauben" id="activatePerson">Zugang erlauben</a><small> - Personen wieder den Zugang erlauben</small>';
 
   _text=_text+"<br/><br/><p><i><b>Hinweis: </b>";
   if (a.active_yn==0)
@@ -2644,7 +2674,7 @@ PersonView.prototype.renderAuthDialog = function (id) {
   else
     _text=_text+"Person wurde noch nie eingeladen";
 
-  var elem = t.showDialog("Anpassung der Berechtigungen", _text, 500, 380, {
+  var elem = t.showDialog("Anpassung der Berechtigungen", _text, 500, 450, {
       "Schließen": function() {
         $(this).dialog("close");
       }
@@ -2724,7 +2754,8 @@ PersonView.prototype.renderDetails = function (id) {
   // => Dann hat der User Schreibrechte!
   personLeader=false;
   personSuperLeader=false;
-  if ((allPersons[id].gruppe!=null) && (masterData.user_pid!=null) && (allPersons[masterData.user_pid].gruppe!=null)) {
+ /* JT-200118: Die Leader sollen keine Schreibrechte haben. Alles nur selbst und mit Zentralberechtigungen über Assystenz
+ if ((allPersons[id].gruppe!=null) && (masterData.user_pid!=null) && (allPersons[masterData.user_pid].gruppe!=null)) {
     each(allPersons[masterData.user_pid].gruppe, function (b,k) {
       if ((k.leiter>=1) && (k.leiter<=2)) {
         each(allPersons[id].gruppe, function(c,l) {
@@ -2739,6 +2770,7 @@ PersonView.prototype.renderDetails = function (id) {
       }
     });
   }
+
   // Check if I am SuperLeader (Distrikt- or Gruppentypleiter), for acting as a leader
   if (allPersons[id].gruppe!=null) {
     each(allPersons[id].gruppe, function (b,k) {
@@ -2748,6 +2780,7 @@ PersonView.prototype.renderDetails = function (id) {
       }
     });
   }
+*/ 
 
   var changeownaddress=false;
   if (masterData.auth.changeownaddress && masterData.user_pid==id)
@@ -2951,7 +2984,7 @@ PersonView.prototype.renderDetails = function (id) {
       }
 
       // Kommentare
-      if (masterData.auth.comment_viewer!=null) {
+      if (masterData.auth.comment_viewer!=null || masterData.auth.comment_editor!=null) {
         _text=_text+'<div class="detail-view-infobox"><table><tr><th>'+_("comments");
 
         var _comments="";
@@ -2963,17 +2996,19 @@ PersonView.prototype.renderDetails = function (id) {
               var _class=(b.relation_name=='person_followup'?'followup_comment':'');
               // Text als Links erkennen und ersetzen
               var _text=b.text.htmlize();
-
               _comments=_comments+'<tr>'+'<td class="'+_class+'"><p><small>'+_text;
               _comments=_comments+"<br/><font color=\"grey\"><i>(";
               if (allPersons[b.person_id]!=null)
                 _comments=_comments+'<a href="#" id="person_'+b.person_id+'" class="tooltip-person" data-tooltip-id="'+b.person_id+'">'+allPersons[b.person_id].vorname+" "+allPersons[b.person_id].name+'</a>';
               else
                 _comments=_comments+"["+b.person_id+"]";
-              _comments=_comments+"/"+masterData.comment_viewer[b.comment_viewer_id].bezeichnung+" "+b.datum.toDateEn().toStringDe()+")</i></font></small>";
-              _comments=_comments+'<td style="padding:0;width:16px;" class="'+_class+'">';
-            if (masterData.auth.write)
-                _comments=_comments+'<a href="#" id="del_note'+b.id+'"><img width=16px src="'+masterData.modulespath+'/images/trashbox.png"/></a>';
+                _comments=_comments+"/"+masterData.comment_viewer[b.comment_viewer_id].bezeichnung+" "+b.datum.toDateEn().toStringDe()+")</i></font></small>";
+                _comments=_comments+'<td style="padding:0;width:16px;" class="'+_class+'">';
+            //if (masterData.auth.write)
+            if ((masterData.auth.comment_editor!=null ) || ((personLeader) && (masterData.auth.comment_viewer!=null))){ //231020-JT
+                _comments=_comments+" "+'<a href="#" id="f_note'+b.id+'"><img width=16px src="'+masterData.modulespath+'/images/options.png"/></a>';//231020-JT
+                _comments=_comments+" "+'<a href="#" id="del_note'+b.id+'"><img width=16px src="'+masterData.modulespath+'/images/trashbox.png"/></a>';
+              }
             }
           });
         }
@@ -2985,8 +3020,9 @@ PersonView.prototype.renderDetails = function (id) {
             _text=_text+"<i><a href=\"#\" id=\"f_comments_show\">"+'<img width="16px" src="'+masterData.modulespath+'/images/opened.png" align="absmiddle"/></a></i>';
             _comments=_comments+'<tr style="background:#F4F4F4;">'+'<td><a href="#" id="f_comments_show">...</a><td>';
           }
-        if ((masterData.auth.write) || ((personLeader) && (masterData.auth.comment_viewer!=null)))
-          _text=_text+'<a href="" id="f_note"><img width=16px src="'+masterData.modulespath+'/images/plus.png" align="absmiddle"/></a>';
+        //if ((masterData.auth.write) || ((personLeader) && (masterData.auth.comment_viewer!=null)))
+        if ((masterData.auth.comment_editor!=null ) || ((personLeader) && (masterData.auth.comment_viewer!=null))) //231020-JT
+          _text=_text+'<a href="" id="f_note0"><img width=16px src="'+masterData.modulespath+'/images/plus.png" align="absmiddle"/></a>';
         _text=_text+_comments;
 
         _text=_text+"</table></div><small><br/></small>";
@@ -3112,8 +3148,8 @@ PersonView.prototype.renderDetails = function (id) {
 
   $("#detailTD"+id).html(rows.join(""));
 
-  if ((a.plz!='') || (a.ort!=''))
-    cdb_showGeoPerson(a.strasse+", "+a.plz+" "+a.ort, id, !(personLeader || masterData.auth.viewaddress || masterData.auth.viewalldata));
+//  if ((a.plz!='') || (a.ort!='')) //210603-JT: Geo-Daten mit Google heraugenommen, damit der Fehler nicht mehr kommt!
+//    cdb_showGeoPerson(a.strasse+", "+a.plz+" "+a.ort, id, !(personLeader || masterData.auth.viewaddress || masterData.auth.viewalldata));
 
 
   // Callbacks
@@ -3189,7 +3225,7 @@ PersonView.prototype.renderDetails = function (id) {
       }
       churchInterface.setCurrentView(groupView);
       groupView.clearFilter();
-      groupView.setFilter("searchEntry",fieldname.substring(4,99));
+      groupView.setFilter("searchEntry",'#'+fieldname.substring(4,99)); //230102_JT: um raute ergäntz, damit hier die richtige Gruppe angezogen wird.
       groupView.renderView();
     }
     else if (fieldname.indexOf("person_")==0) {
@@ -3558,18 +3594,40 @@ PersonView.prototype.delPersonFromGroup = function (id, g_id, withoutConfirmatio
     }
   }
   if ((masterData.auth.editgroups) || (groupView.isPersonSuperLeaderOfGroup(masterData.user_pid, g_id))) {
-    if ((withoutConfirmation) || (confirm(a.vorname+" "+a.name+" wirklich aus der Gruppe herausnehmen?"))) {
+   //if ((withoutConfirmation) || (confirm(a.vorname+" "+a.name+" wirklich aus der Gruppe herausnehmen?"))) {
+
+    if (withoutConfirmation) {
       churchInterface.jsendWrite({func:"delPersonGroupRelation",id:id,g_id:g_id}, function() {
         $("tr[id=detail" + id + "]").remove();
         delete a.gruppe[g_id];
         if (churchInterface.getCurrentView().name=="PersonView") {
           t.renderList(a);
           t.renderTodos();
-        }
+          }
         else churchInterface.getCurrentView().renderList();
       });
     }
+//"Wirklich "+usernames+" aus '"+masterData.groups[t.filter["filterMeine Gruppen"]].bezeichnung+"' entfernen?
+    $.confirm(_("really.delete.x.from.group",a.vorname+" "+a.name,masterData.groups[g_id].bezeichnung),{
+        title: _('delete'),
+        callEvent:function(){
+          churchInterface.jsendWrite({func:"delPersonGroupRelation",id:id,g_id:g_id}, function() {
+            $("tr[id=detail" + id + "]").remove();
+            delete a.gruppe[g_id];
+            if (churchInterface.getCurrentView().name=="PersonView") {
+              t.renderList(a);
+              t.renderTodos();
+              }
+            else churchInterface.getCurrentView().renderList();
+          });
+        },
+        cancelEvent:function(){
+          //;
+        },
+        confirmButton: _('yes'),cancelButton: _('no')
+      });
   }
+
   // Nicht erlaubt, d.h. es handelt sich um einen KG-Leiter, der nur auf "Zu L�schen" setzen darf
   else {
     var form = new CC_Form();
@@ -3629,6 +3687,7 @@ PersonView.prototype.renderEditEntry = function(id, fieldname, preselect) {
   var height=650;
   buttonText="Speichern";
   // Alle bekannten Elemente als Input rendern
+
   if (masterData.fields[fieldname]!=null) {
 
     var autharr=new Array();
@@ -3645,24 +3704,44 @@ PersonView.prototype.renderEditEntry = function(id, fieldname, preselect) {
     height=fi.split("control-group").length*43+80;
     if (height>650) height=650;
   }
-  else if (fieldname=="f_note") {
-    width=350; height=350;
-    rows[rows.length]="<textarea cols=\"30\" rows=\"4\" id=\"InputNote\"/><br/><br/>";
+  
+  //231027-JT: Umgestelltung, damit auch vorhandener Text änderbar wird.
+  else if (fieldname.indexOf('f_note')==0) {
+    //console.log(a);
+   var comment_id=fieldname.substr(6,99);
+   var _count=0;
+   var comment_viewer_id=0
+   var _comment="";
+   var _comment_text="";
+   each(a.comments, function (k,b) {
+      _count++;
+      if (b.id==comment_id) {
+        var _comment = b.text;
+        if(_comment!="") {
+          _comment_text=_comment;
+          comment_viewer_id=b.comment_viewer_id;
+        }
+      }
+    });
+    rows[rows.length]="<textarea rows=\"4\" id=\"InputNote\" style=\"width: 470px;\" >"+_comment_text+"</textarea><br/><br/>";
+    //cols=\"50\" 
+    width=510; height=350;
     rows[rows.length]="Der Kommentar soll zu sehen sein f&uuml;r:<br/> ";
     rows[rows.length]="<select id=\"InputComment\">";
-
-    each(masterData.auth.comment_viewer, function(k,a) {
-      rows[rows.length]="<option value=\""+a+"\" "+(a==0?"selected":"")+">"+masterData.comment_viewer[a].bezeichnung+"</option>";
+    each(masterData.auth.comment_editor, function(k,a) {
+      rows[rows.length]="<option value=\""+a+"\" "+(a==comment_viewer_id?"selected":"")+">"+masterData.comment_editor[a].bezeichnung+"</option>";
     });
     rows[rows.length]="</select><br/>";
   }
+
+
   else if (fieldname.indexOf("addPersonGroupRelation")==0) {
     if (masterData.groups==null) {
       alert('Noch keine Gruppe vorhanden. Bitte erst eine Gruppe in der "Gruppenliste" anlegen!');
       return null;
     }
     else {
-      width=380; height=330;
+      width=450; height=380;
       var gt_id=fieldname.substring(22,99);
       rows.push("<table><tr><td><b>"+masterData.groupTypes[gt_id].bezeichnung+"</b>&nbsp;<td>");
 
@@ -3718,7 +3797,7 @@ PersonView.prototype.renderEditEntry = function(id, fieldname, preselect) {
     fieldname="addPersonGroupRelation";
   }
   else if (fieldname.indexOf("editPersonGroupRelation")==0) {
-    width=380; height=330;
+    width=450; height=380;
     var g_id=fieldname.substring(23,99);
     var res=t.renderPersonGroupRelation(id, g_id);
     if (res==null) return false;
@@ -3726,15 +3805,16 @@ PersonView.prototype.renderEditEntry = function(id, fieldname, preselect) {
     fieldname="editPersonGroupRelation";
   }
   else if (fieldname=="f_bereich") {
-    width=350; height=300;
+    width=350; height=500;
     rows.push("<h3>Anpassung von "+f("bereich_id")+"</h3><p><small>Eine Person muss in mindestens einem zugeordnet sein</small>");
     each(masterData.auth.dep, function(k,a) {
       rows.push(form_renderCheckbox({cssid:"InputBereich"+a.id, htmlclass:"department", data:[{name:"id", value:a.id}], checked:allPersons[id].access[a.id]==a.id, label:a.bezeichnung}));
     });
   }
+  // PNG-Bilder sind zwar möglich hochzuladen, verursachen aber Probleme bei der Druckausgabe (Verkleinerung)!!
   else if (fieldname=="f_image") {
     width=300; height=300;
-    rows[rows.length]="<p>Bitte ein JPG oder PNG-Bild ausw&auml;hlen.<div id=\"upload_button\">Nochmal bitte...</div><p><div id=\"image_uploaded\"/>";
+    rows[rows.length]="<p>Bitte ein Bild in JPG-Format ausw&auml;hlen.<div id=\"upload_button\">Nochmal bitte...</div><p><div id=\"image_uploaded\"/>";
     rows.push('<p><small>Maximale Gr&ouml;sse: '+Math.round(masterData.max_uploadfile_size_kb/1024)+'MB</small>');
     if (a.imageurl!=null)
       rows.push('<P><a href="#" id="deleteimage">'+form_renderImage({src:'trashbox.png', width:16})+' Aktuelles Bild entfernen</a>');
@@ -3810,7 +3890,8 @@ PersonView.prototype.renderEditEntry = function(id, fieldname, preselect) {
       onComplete: function(file, response, res) {
 //        $("#image_uploaded").html("<img src=\""+masterData.files_url+"/fotos/imageaddr"+id+".jpg?dummy="+Math.random()+"\"/>");
         $("#image_uploaded").html('<img src="'+masterData.files_url+"/fotos/"+res.filename+'"/><input type="hidden" id="uploadfilename" name="filename" value="'+res.filename+'"/>');
-      }
+		//document.write(masterData.files_url+"/fotos/"+res.filename);
+		}
     });
     $('#upload_button input').focus();
     $("#deleteimage").click(function() {
@@ -3832,7 +3913,7 @@ PersonView.prototype.renderEditEntry = function(id, fieldname, preselect) {
       if ((masterData.groups[g_id].max_teilnehmer!=null) &&
             (masterData.groups[g_id].max_teilnehmer<=stats.count_all_member)) {
         if ($("#InputGroupLeader").val()==0) {
-          alert("Gruppe "+masterData.groups[g_id].bezeichnung+" hat schon die maximale Anzahl von "+masterData.groups[g_id].max_teilnehmer+" Teilnehmern erreicht. Bitte andere Gruppe nehmen.");
+          alert("Gruppe "+masterData.groups[g_id].bezeichnung+" hat schon die maximale Anzahl von "+masterData.groups[g_id].max_teilnehmer+" Teilnehmern/Angemeldete erreicht. Bitte andere Gruppe nehmen.");
           $("#InputGroupEntry").val("");
         }
       }
@@ -3922,11 +4003,19 @@ PersonView.prototype._saveEditEntryData = function (id, fieldname, renderViewNec
   // Sind es definierte Felder?
   if (masterData.fields[obj["func"]]!=null) {
   }
-  else if (obj["func"]=='f_note') {
+//231027-JT: Angepasst wenn index = 0, dann new, ansonsten change
+  else if (obj["func"].indexOf('f_note')==0) {
+    obj["func"]="f_note";
+    if(fieldname.substr(6,99)!=0) {
+      obj["comment_update"]=1;
+      obj["rel_id"]=id;
+      obj["comment_id"]=fieldname.substr(6,99);
+    }
     obj["note"] = $("#InputNote").val();
     obj["comment_viewer"] = $("#InputComment").val();
     allPersons[id].details=null;
   }
+  
   else if ((obj["func"]=='editPersonGroupRelation') || (obj["func"]=='addPersonGroupRelation')) {
     var arr = new Object();
     obj["date"]=$("#InputDate").val().toDateDe().toStringEn();
@@ -3983,15 +4072,15 @@ PersonView.prototype._saveEditEntryData = function (id, fieldname, renderViewNec
   }
   else if (obj["func"]=='f_image') {
     if ($("#uploadfilename").val()==null) {
-      alert("Bitte erst Datei hochladen!");
-      return null;
-    }
-    else {
-      obj["id"]=id;
-      //obj["url"]="imageaddr"+id+".jpg";
-      obj["url"]=$("#uploadfilename").val();
-      allPersons[id].imageurl=obj["url"];
-    }
+        alert("Bitte erst Datei hochladen!");
+        return null;
+      }
+      else {
+        obj["id"]=id;
+        //obj["url"]="imageaddr"+id+".jpg";
+        obj["url"]=$("#uploadfilename").val();
+        allPersons[id].imageurl=obj["url"];
+      }
   }
   else if (obj["func"].indexOf('del_note')==0) {
     obj["func"]="del_note";
@@ -4178,7 +4267,22 @@ PersonView.prototype.renderPersonFilter = function() {
     label:"Nationalit&auml;t",
     selected: this.getFilter("filterNationalitaet"),
     freeoption:true, type:"small"
+  })); 
+  rows.push("<td>"+form_renderSelect({
+    cssid:"filterZuAbDurch",
+    data:masterData.zuabdurch,
+    label:"ZugangVon",
+    selected: this.getFilter("filterZuAbDurch"),
+    freeoption:true, type:"small"
   }));
+  rows.push("<td>"+form_renderSelect({
+    cssid:"filterAustrittsgrund",
+    data:masterData.austrittsgrund,
+    label:"Abgangsgrund",
+    selected: this.getFilter("filterAustrittsgrund"),
+    freeoption:true, type:"small"
+  }));
+
 
   var _member="";
   each(masterData.status, function(b,k) {
@@ -4599,6 +4703,8 @@ PersonView.prototype.resetPersonFilter = function() {
   delete this.filter["dateAfter"];
   delete this.filter["dateIgnoreYear"];
   delete this.filter["filterNationalitaet"];
+  delete this.filter["filterZuAbDurch"];
+  delete this.filter["filterAustrittsgrund"];
   delete this.filter["geburtsort"];
   delete this.filter["isMember"];
   delete this.filter["withoutPicture"];
@@ -4610,6 +4716,7 @@ PersonView.prototype.resetPersonFilter = function() {
   delete this.filter["filterStation"];
   delete this.filter["filterBereich"];
   delete this.filter["filterStatus"];
+
   // Todo-filter
   delete this.filter["followupOverdue"];
   delete this.filter["followupToday"];
@@ -4755,8 +4862,8 @@ PersonView.prototype.editExportTemplates = function(selected, func) {
     form.addHtml('</div>');
   });
 
-  // Add Group relation information
-  if (user_access("viewalldetails")) {
+  // Add Group relation information // 220418-JT: SuperLeader mit aufgenommen
+  if (user_access("viewalldetails")|| groupView.isPersonSuperLeader(masterData.user_pid)) {
     form.addHtml('<div class="span4" style="min-width:170px">');
     form.addHtml('<legend>'+_("groups")+'</legend>');
     each(masterData.groupTypes, function(k,a) {

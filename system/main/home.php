@@ -22,12 +22,24 @@ function home_main() {
     <h1>' . getVar("welcome", "", $config) . '</h1>
     <p class="hidden-phone">' . getVar("welcome_subtext", "", $config) . '</p>
     <p>';
-  
+
   // module buttons normal
-  foreach ($modules as $m)
+/*
+  foreach ($modules as $m){
     if (getConf($m . "_startbutton") && user_access("view", $m)) {
       $txt .= "<a class='btn btn-large' href='?q=$m'>" . $config[$m . "_name"] . '</a>&nbsp;';
     }
+  }
+*/
+
+ // JT-210113: Anpassung der Buttons, da wir die Struktur auch zentral als Button haben wollen.
+	$txt .= "<a class='btn btn-primary' href='https://cloud.feg-nuernberg.de/s/mLW4NDwzdxaAdtk'>" . "Gemeindestruktur" . '</a>&nbsp;'; // JT-ToDo: Text zentral hinterlegen wegen Sprache und Link als Varialbe
+
+ // JT-210111: Anpassung der Buttons, da die Mitgliederliste nicht gut in den Geburtstagen versteckt war.
+   if (user_access("view memberliste", "churchdb")) {
+	$txt .= "<a class='btn btn-primary' href='?q=home/memberlist'>" . t("list.of.members") . '</a>&nbsp;';
+  }
+
   $txt .= '
     </p>
   </div>';
@@ -45,6 +57,12 @@ function home_main() {
     if (getConf($m . "_name") && getConf($m . "_startbutton")=="1" && user_access("view", $m)) {
       $txt .= "<li><a class='btn btn-large' href='?q=$m'>" . $config[$m . "_name"] . '</a> ';
     }
+  }
+   // JT-210113: Anpassung der Buttons, da wir die Struktur auch zentral als Button haben wollen.
+	$txt .= "<a class='btn btn-primary' href='https://cloud.feg-nuernberg.de/s/mLW4NDwzdxaAdtk'>" . "Gemeindestruktur" . '</a>'; // JT-ToDo: Text zentral hinterlegen wegen Sprache und Link als Varialbe
+   // JT-210111: Anpassung der Buttons, da die Mitgliederliste nicht gut in den Geburtstagen versteckt war.
+   if (user_access("view memberliste", "churchdb")) {
+	$txt .= "<a class='btn btn-primary' href='?q=home/memberlist'>" . t("list.of.members") . '</a>&nbsp;';
   }
   $txt .= '</ul>' . NL;
   $txt .= '</div>' . NL;
@@ -72,12 +90,14 @@ function home_main() {
           $txt .= '<li class="ct_whitebox '.$block["class"] . '">';
           $txt .= '<label class="ct_whitebox_label">' . $block["label"] . "</label>";
           
-          if (isset($block["help"])) {
+ /* //200210-JT: Das soll hier nicht mehr hinterlegt sein. Wenn dann im eigenen Wiki hinterlegen.
+ if (isset($block["help"])) {
             $txt .= '<div style="float:right;margin:-34px -12px">';
             $txt .= '<a href="http://intern.churchtools.de?q=help&doc=' . $block["help"] . '" title="' . t("open.help") .
                  '" target="_clean"><i class="icon-question-sign"></i></a>';
             $txt .= '</div>';
           }
+*/
           $txt .= $block["html"];
         }
       }
@@ -85,9 +105,8 @@ function home_main() {
     $txt .= '</ul>' . NL;
   }
   $txt .= '</div>' . NL;
-  
+
   drupal_add_js(MAIN . '/home.js');
-  
   return $txt;
 }
 
@@ -191,10 +210,11 @@ function home__memberlist() {
     if (!$m->imageurl) $m->imageurl = "nobody.gif";
     $txt .= "<tr><td><img width=\"65px\"src=\"$base_url$files_dir/fotos/" . $m->imageurl . "\"/>";
     $txt .= '<td><div class="dontbreak">' . $m->anrede . '<br/>&nbsp;</div><td><div class="dontbreak">';
-    
-    if ((user_access("view", "churchdb")) && (user_access("view alldata", "churchdb"))) $txt .= "<a href='$link?q=churchdb#PersonView/searchEntry:#" .
-         $m->person_id . "'>" . $m->name . ", " . $m->vorname . "</a>";
-    else $txt .= $m->name . ", " . $m->vorname;
+
+//    if ((user_access("view", "churchdb")) && (user_access("view alldata", "churchdb"))) $txt .= "<a href='$link?q=churchdb#PersonView/searchEntry:#" . // 220520-JT: Sollte jeder mit Memberliste haben.
+//       $m->person_id . "'>" . $m->name . ", " . $m->vorname . "</a>";
+//    else $txt .= $m->name . ", " . $m->vorname;
+    $txt .= "<a href='$link?q=churchdb#PersonView/searchEntry:#" . $m->person_id . "'>" . $m->name . ", " . $m->vorname . "</a>";
     
     $txt .= '<br/>&nbsp;</div><td><div class="dontbreak">' . $m->strasse . "<br/>" . $m->plz . " " . $m->ort . "</div>";
     
@@ -203,7 +223,7 @@ function home__memberlist() {
       if ($m->year < 7000) $birthday = "$m->day.$m->month.";
       if ($m->year != 1004 && $fields["memberlist_birthday_full"]->getValue()) {
         if ($m->year < 7000) $birthday = $birthday . $m->year;
-        else $birthday = $birthday . $m->year - 7000;
+        else $birthday = ($birthday . $m->year) - 7000;
       }
     }
     $txt .= "<td><div class=\"dontbreak\">$birthday<br/>&nbsp;</div><td><div class=\"dontbreak\">";
@@ -270,7 +290,7 @@ function home__memberlist_printview() {
       if ($p->year < 7000) $birthday = "$p->day.$p->month.";
       if ($p->year != 1004 && $fields["memberlist_birthday_full"]->getValue()) {
         if ($p->year < 7000) $birthday = $birthday . $p->year;
-        else $birthday = $birthday . $p->year - 7000;
+        else $birthday = ($birthday . $p->year) - 7000;
       }
     }
     $pdf->Cell(20, 9, $birthday, 0, 0, 'L');
@@ -353,6 +373,7 @@ function _home__memberlist_getSettingFields() {
   return $form;
 }
 
+
 /**
  *
  * @return string html content of form
@@ -364,6 +385,15 @@ function home__memberlist_settings() {
   
   return $form->render();
 }
+
+//230207_JT: Eingebunden vor dem Ajax
+  /**
+   * delete absent
+   * @param int $id
+   */
+  function churchhome_delAbsent($id) {
+    db_query("DELETE FROM {cs_absent} WHERE id=:id", array (":id" => $id));
+  }
 
 function home__ajax() {
   $module = new CTHomeModule("home");

@@ -104,9 +104,10 @@ WeekView.prototype.renderMenu = function() {
         menuDepth="amain";
         t.renderMenu();
       }
-      else if ($(this).attr("id")=="ahelp") {
+/*      else if ($(this).attr("id")=="ahelp") {
         churchcore_openNewWindow("https://intern.churchtools.de/?q=churchwiki&doc=ChurchResource");
       }
+*/
       return false;
     });
   }
@@ -644,14 +645,14 @@ WeekView.prototype.renderEditBookingFields = function (a) {
     cssid:"text",
     label:_("caption"),
     value:a.text,
-    maxlength:30,
+    maxlength:255, //200220JT: von 30 aufgebort
     disabled:a.cc_cal_id!=null
   }));
 
   rows.push(form_renderInput({
     cssid:"location",
     label:_("note"),
-    maxlength:20,
+    maxlength:255, //200220JT: von 30 aufgebort
     value:a.location
   }));
 

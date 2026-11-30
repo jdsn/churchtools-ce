@@ -7,8 +7,8 @@ include_once("churchdb_db.php");
  * @return array with persons, key = id
  */
 function getSearchableData() {
-  $persons = churchdb_getAllowedPersonData('', 'person_id p_id, person_id id, familienstand_no, geschlecht_no, hochzeitsdatum, nationalitaet_id,
-              erstkontakt, zugehoerig, eintrittsdatum, austrittsdatum, taufdatum, plz, geburtsort, imageurl, cmsuserid, lastlogin');
+  $persons = churchdb_getAllowedPersonData('', 'person_id p_id, person_id id, familienstand_no, geschlecht_no, hochzeitsdatum, nationalitaet_id, zugangdurch_id,
+              erstkontakt, zugehoerig, eintrittsdatum, austrittsdatum, austrittsgrund_id, taufdatum, doppelmitglied_yn, kindertaufe_yn, plz, geburtsort, imageurl, cmsuserid, lastlogin');
   foreach ($persons as $arr) {
     unset($persons[$arr->id]->p_id);
     $persons[$arr->id]->auth = getAuthForPerson($arr->id);
@@ -23,7 +23,8 @@ function getSearchableData() {
  * @return array with db result
  */
 function churchdb_getPersonDetailsLogs($id) {
-  $arrs = "";
+  $arrs = array(); // JT-200614 PHP leere Indexoperator nicht mehr zulässig
+  //$arrs = "";  // JT-200614 PHP leere Indexoperator nicht mehr zulässig
   $logs = db_query("SELECT datum, person_id, txt, level FROM {cdb_log}
                     WHERE domain_id=:pid AND domain_type='person'
                     ORDER BY datum DESC",
@@ -167,7 +168,8 @@ function saveDataArray($fields, $primary_key, $data_arr) {
   $auth = churchdb_getAuthForAjax();
 
   $person_id = null;
-  if ($fields["tablename"] == "cdb_person" || $fields["tablename"] == "cdb_gemeindeperson") {
+
+ if ($fields["tablename"] == "cdb_person" || $fields["tablename"] == "cdb_gemeindeperson") {
     if (churchdb_isPersonSuperLeaderOfPerson($user->id, $primary_key)) {
       $auth["leader"] = true;
       $auth["superleader"] = true;
@@ -179,13 +181,13 @@ function saveDataArray($fields, $primary_key, $data_arr) {
   else if ($fields["tablename"]== "cdb_gruppe") {
     $myGroups = churchdb_getMyGroups($user->id, true, false, true);
     if (count($myGroups)) {
-      $auth["superleader"] = true;
+	  $auth["superleader"] = true;
       $auth["leader"] = true;
     }
     else {
       $myGroups = churchdb_getMyGroups($user->id, true, true);
       if (count($myGroups)) {
-        $auth["leader"] = true;
+         $auth["leader"] = true;
       }
     }
   }
@@ -755,6 +757,25 @@ function saveNote($rel_id, $note, $cmt_viewer = 0, $rel_name = "person") {
   return "ok";
 }
 
+/** 231027-JT: Newfor editing
+ * edit note to a relation
+ * TODO: add :params
+ *
+ * @param int $rel_id, relation id
+ * @param string $note
+ * @param int $cmt_viewer, default = 0 (means all), id for auth to view this note
+ * @param string $rel_name, default = "person"
+ * @return string ok
+ */
+function editNote($id, $note, $cmt_viewer, $rel_name = "person", $rel_id) {
+  global $user;
+  db_query("UPDATE {cdb_comment} 
+            SET relation_id='".$rel_id."', relation_name='". $rel_name."', text='". $note. "', person_id='". $user->id. "', datum=now(), comment_viewer_id=$cmt_viewer
+            WHERE id=$id");
+
+  return "ok";
+}
+
 /**
  * send mail using churchcore_systemmail()
  *
@@ -841,8 +862,13 @@ function churchdb_getMasterDataTablenames() {
   $res[9] = churchcore_getMasterDataEntry(9, "Kommentare-Viewer", "comment_viewer", "cdb_comment_viewer", "bezeichnung");
   $res[10] = churchcore_getMasterDataEntry(10, "FollowUp-Typen", "followupTypes", "cdb_followup_typ", "id");
   $res[11] = churchcore_getMasterDataEntry(11, "FollowUp-Typen-Intervalle", "followupTypIntervall", "cdb_followup_typ_intervall", "followup_typ_id,count_no");
-  $res[13] = churchcore_getMasterDataEntry(13, "Nationalitaet", "nationalitaet", "cdb_nationalitaet");
-  $res[14] = churchcore_getMasterDataEntry(14, "Gruppenteilnehmestatus", "groupmembertypes", "cdb_gruppenteilnehmerstatus", "bezeichnung");
+  $res[12] = churchcore_getMasterDataEntry(12, "Nationalitaet", "nationalitaet", "cdb_nationalitaet");
+  $res[13] = churchcore_getMasterDataEntry(13, "Gruppenteilnehmestatus", "groupmembertypes", "cdb_gruppenteilnehmerstatus", "bezeichnung");
+  $res[14] = churchcore_getMasterDataEntry(14, "ZugangVon", "zuabdurch", "cdb_zuabdurch", "id");
+  $res[15] = churchcore_getMasterDataEntry(15, "Austrittsgrund", "austrittsgrund", "cdb_austrittsgrund", "id");
+  $res[16] = churchcore_getMasterDataEntry(16, "keyYN", "keyYN", "cdb_keyYN", "id");
+  $res[17] = churchcore_getMasterDataEntry(17, "Kommentare-Editor", "comment_editor", "cdb_comment_viewer", "bezeichnung"); //231022-JT:add
+  $res[18] = churchcore_getMasterDataEntry(18, "TAGS-Editor", "tags_editor", "cdb_tag", "bezeichnung"); //231027-JT:add
   // $res[14]=churchcore_getMasterDataEntry(14, "Newsletter", "newsletter", "cdb_newsletter");
 
   return $res;
@@ -1018,8 +1044,11 @@ function churchdb_getAuthForAjax() {
   $allowedDeps = churchdb_getAllowedDeps();
   if (count($allowedDeps) > 0)
     $res["dep"] = churchcore_getTableData("cdb_bereich", "", "id IN (". db_implode($allowedDeps). ")");
-  if (isset($auth["view comments"])) foreach ($auth["view comments"] as $key => $value) {
+    if (isset($auth["view comments"]) && is_iterable($auth["view comments"]) ) foreach ($auth["view comments"] as $key => $value) {
     $res["comment_viewer"][$key] = $value;
+  }
+  if (isset($auth["edit comments"]) && is_iterable($auth["edit comments"]) ) foreach ($auth["edit comments"] as $key => $value) {
+    $res["comment_editor"][$key] = $value;
   }
 
   if (isset($auth["view address"])) $res["viewaddress"] = true;
@@ -1192,7 +1221,7 @@ function churchdb_invitePersonToSystem($id) {
 
   $content .= htmlize(getConf('invite_email_text', "invitation.email.standard.text", getConf('site_name')));
   $content .= '<p><a href="'. $base_url. "?q=profile&loginstr=$loginstr&id=$id".
-       '" class="btn btn-royal">Auf %sitename anmelden</a>';
+              '" class="btn btn-royal">Auf %sitename anmelden</a>';
   $res = churchcore_sendEMailToPersonIDs($id, "Einladung zu ". getConf('site_name'), $content, getConf('site_mail'), true);
   cdb_log("Person $id wurde zu ". getConf('site_name'). " eingeladen:". $content, 2, $id);
   //TODO: is $content in log really needed? no name; if admin clicks link, ontimelogin will be deleted, ...
@@ -1408,7 +1437,12 @@ function f_functions($params) {
 
   // Check if someone try to set an existing email, but have no administer persons
   // otherwise someone could use the email of an admin...
-  if (isset($params["email"]) && !user_access("administer persons", "churchcore")) {
+  // 220122-JT: Weitere Berechtigungen hinzugefügt, da hier nicht alle Admin-Rechte erhalten sollen.
+ // if (isset($params["email"]) && !user_access("administer persons", "churchcore")) {
+ if (isset($params["email"]) && !(user_access("administer persons", "churchcore")  
+	  or user_access("create person", "churchdb") 
+  	  or user_access("create person without agreement", "churchdb") 
+	  or user_access("write access", "churchdb"))) {
     // Check, if the email address has changed
     $db = db_query("SELECT id, email FROM {cdb_person} p
                     WHERE id=:id",

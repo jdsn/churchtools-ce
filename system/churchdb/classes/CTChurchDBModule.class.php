@@ -43,7 +43,7 @@ class CTChurchDBModule extends CTAbstractModule {
     $res["modulename"] = "churchdb";
     $res["max_uploadfile_size_kb"] = getConf('max_uploadfile_size_kb');
     $res["adminemail"] = getConf('site_mail', '');
-    $res["max_exporter"] = getConf('churchdb_maxexporter', '150');
+    $res["max_exporter"] = getConf('churchdb_maxexporter', '1000'); //JT200501: war auf 150 und viel zu wenig!
     $res["groupnotchoosable"] = getConf('churchdb_groupnotchoosable', 30);
     $res["home_lat"] = getConf('churchdb_home_lat', '53.568537');
     $res["home_lng"] = getConf('churchdb_home_lng', '10.03656');
@@ -204,18 +204,23 @@ class CTChurchDBModule extends CTAbstractModule {
   }
 
   public function f_note($params) {
-    $res = saveNote($params["id"], $params["note"], $params["comment_viewer"], (isset($params["relation_name"]) ? $params["relation_name"] : "person"));
-    if (isset($params["followup_count_no"])) {
-      $gp_id = _churchdb_getGemeindepersonIdFromPersonId($params["id"]);
+    if (isset($params["comment_update"])) {
+      $res = editNote($params["comment_id"], $params["note"], $params["comment_viewer"], (isset($params["relation_name"]) ? $params["relation_name"] : "person"), $params["rel_id"]);
+      }
+    else {
+      $res = saveNote($params["id"], $params["note"], $params["comment_viewer"], (isset($params["relation_name"]) ? $params["relation_name"] : "person"));
+      if (isset($params["followup_count_no"])) {
+        $gp_id = _churchdb_getGemeindepersonIdFromPersonId($params["id"]);
 
-      db_query("UPDATE {cdb_gemeindeperson_gruppe}
-                SET followup_count_no=:followup_count, followup_add_diff_days=:followup_diff
-                WHERE gemeindeperson_id=:gp_id AND gruppe_id=:followup_gid",
-                array(':followup_count' => $params["followup_count_no"],
-                      ':followup_diff' => $params["followup_add_diff_days"],
-                      ':gp_id' => $gp_id,
-                      ':followup_gid' => $params["followup_gid"]
-                ));
+        db_query("UPDATE {cdb_gemeindeperson_gruppe}
+                  SET followup_count_no=:followup_count, followup_add_diff_days=:followup_diff
+                  WHERE gemeindeperson_id=:gp_id AND gruppe_id=:followup_gid",
+                  array(':followup_count' => $params["followup_count_no"],
+                        ':followup_diff' => $params["followup_add_diff_days"],
+                        ':gp_id' => $gp_id,
+                        ':followup_gid' => $params["followup_gid"]
+                  ));
+      }
     }
     $this->logPerson($params, 2);
     return $res;
@@ -294,7 +299,7 @@ class CTChurchDBModule extends CTAbstractModule {
   }
 
   public function del_note($params) {
-    $this->checkPerm("write access");
+    //$this->checkPerm("write access");//231020-JT
 
     db_query("DELETE FROM {cdb_comment}
               WHERE id=:id",

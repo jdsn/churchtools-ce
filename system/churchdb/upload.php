@@ -15,7 +15,7 @@ class qqUploadedFileXhr {
         fclose($input);
 
         if ($realSize != $this->getSize()){
-            return false;
+ 			return false;
         }
 
         $target = fopen($path, "w");
@@ -90,14 +90,13 @@ class qqFileUploader {
             die("{'error':'Bitte post_max_size und upload_max_filesize erhoehen auf mindestens $size (current-PostSize:$postSize, current-UploadSize: $uploadSize)'}");
         }
     }
-
     private function toBytes($str){
-        $val = trim($str);
-        $last = strtolower($str[strlen($str)-1]);
-        switch($last) {
-            case 'g': $val *= 1024;
-            case 'm': $val *= 1024;
-            case 'k': $val *= 1024;
+       $val = substr(trim($str), 0, strlen($str)-1);
+       $last = strtolower($str[strlen($str)-1]);
+       switch($last) {
+            case 'g': $val = intval($val) * 1024;
+            case 'm': $val = intval($val) * 1024 * 1024;
+            case 'k': $val = intval($val) * 1024;
         }
         return $val;
     }
@@ -129,7 +128,6 @@ class qqFileUploader {
         $filename = $pathinfo['filename'];
         //$filename = md5(uniqid());
         $ext = $pathinfo['extension'];
-
         if($this->allowedExtensions && !in_array(strtolower($ext), $this->allowedExtensions)){
             $these = implode(', ', $this->allowedExtensions);
             return array('error' => 'File has an invalid extension, it should be one of '. $these . '.');
@@ -141,7 +139,6 @@ class qqFileUploader {
                 $filename .= rand(10, 99);
             }
         }
-
         if ($this->file->save($uploadDirectory . $filename . '.' . $ext)){
 
           $filename_old = $uploadDirectory . $filename . '.' . $ext;

@@ -14,6 +14,7 @@
 
   <!-- HEADER -->
   <entry key="exit.simulation">Arrêter la simulation</entry>
+  <entry key="change.own.profil">Données personnelles...</entry>
   <entry key="change.password">Changer le mot de passe</entry>
   <entry key="set.password">Entrer le mot de passe</entry>
   <entry key="sent.messages">Messages envoyés</entry>
@@ -147,7 +148,9 @@
   <entry key="enable.sending.emails">Permettre d'envoyer des emails</entry>
   <entry key="disable.site">Basculer le site en déconnecté</entry>
   <entry key="admin.settings.info.text">Ici, tu peux configurer les réglages du système. Ils affectent tous les utilisateurs, merci de faire attention!</entry>
-
+  <!-- neue Einträge von JT -->
+  <entry key="datasecurity.activation">Activer la consultation de la politique de confidentialité.</entry>
+  
   <!--  MODULES -->
   <entry key="service">Service</entry>
   <entry key="birthdays">Anniversaires</entry>
@@ -417,6 +420,7 @@
   <entry key="view.tags">Voir les étiquettes</entry>
   <entry key="view.history">Voir l'historique</entry>
   <entry key="view.comments">Voir les commentaires</entry>
+  <entry key="edit.comments">Edit Comments</entry>
   <entry key="view.address">Voir les données d'adresse supplémentaires des personnes visibles (rue)</entry>
   <entry key="view.alldetails">Voir toutes les informations des personnes visibles, incluant les données d'adresse, adhésion de groupe, …</entry>
   <entry key="view.archive">Voir les archives de personnes</entry>

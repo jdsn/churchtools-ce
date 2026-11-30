@@ -2,8 +2,9 @@
 /**
  *  constants to use anywhere
  */
-// To prevent Browser caching old versions of JS and CSS Files
-define('JS_VERSION',     '25700');
+// To prevent Browser caching old versions of JS and CSS Files 
+// Und für PNG-Bilder unter churchcore/churchforms.js die Neuerungen hochzählen
+define('JS_VERSION',     '25722');
 
 //TODO: next two maybe not needed?
 define('SITES',          'sites');
