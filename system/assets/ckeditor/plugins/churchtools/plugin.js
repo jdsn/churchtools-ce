@@ -1,4 +1,4 @@
-﻿( function() {
+( function() {
     CKEDITOR.plugins.add( 'churchtools',
     {
         init: function( editor )
