@@ -1,15 +1,15 @@
-<h4>Hello <?= $nickname ?>,</h4>
+<h4>Hello <?= ct_h($nickname) ?>,</h4>
 
-  <p>On <?= $sitename ?> you was proposed for services
-     <?php if (!empty($inviter)): ?>from <i><?= $inviter->vorname ?> <?= $inviter->name ?></i> <?php endif; ?>. <br/>
+  <p>On <?= ct_h($sitename) ?> you was proposed for services
+     <?php if (!empty($inviter)): ?>from <i><?= ct_h($inviter->vorname) ?> <?= ct_h($inviter->name) ?></i> <?php endif; ?>. <br/>
      To approve or cancel please click here:
-  <p><a href='<?= $url ?>' class='btn btn-primary'><?= $sitename ?></a>
+  <p><a href='<?= ct_h($url) ?>' class='btn btn-primary'><?= ct_h($sitename) ?></a>
   <p>
 
   <p><b>Following service requests are still to answer:</b>
   <ul>
 <?php foreach ($requestedServices as $s): ?>
-    <li><b><?= $s->datum ?></b>, <?= $s->event ?>: <b><?= $s->service ?></b> (<?= $s->servicegroup ?>) </li>
+    <li><b><?= ct_h($s->datum) ?></b>, <?= ct_h($s->event) ?>: <b><?= ct_h($s->service) ?></b> (<?= ct_h($s->servicegroup) ?>) </li>
 <?php endforeach; ?>
   </ul>
 
@@ -18,12 +18,12 @@
   <p><b>You alreay confirmed the following services:</b>
   <ul>
   <?php foreach ($approvedServices as $s): ?>
-    <li><b><?= $s->datum ?></b>, <?= $s->event ?>: <b><?= $s->service ?></b> (<?= $s->servicegroup ?>) <?php if (!$s->mailsenddate): ?><b>NEW!</b><?php endif;?></li>
+    <li><b><?= ct_h($s->datum) ?></b>, <?= ct_h($s->event) ?>: <b><?= ct_h($s->service) ?></b> (<?= ct_h($s->servicegroup) ?>) <?php if (!$s->mailsenddate): ?><b>NEW!</b><?php endif;?></li>
     <?php endforeach; ?>
   </ul>
 <?php endif; ?>
 
 
 <?php if ($user->invite == 1): ?>
-  <p>For you don't yet having access to <?= $sitename ?> you will get a separate email with login information.
+  <p>For you don't yet having access to <?= ct_h($sitename) ?> you will get a separate email with login information.
 <?php endif; ?>

@@ -1,12 +1,12 @@
-<h4>Hello <?= $p->nickname ?>!</h4>
+<h4>Hello <?= ct_h($p->nickname) ?>!</h4>
 
 <?php if (isset($doEvent) && $doEvent=="deleted"): ?>
-	<p>Your event  <b><i><?= $caption ?></i></b> on <b><?= $startdate ?></b> was deleted from <i><?= $changer ?></i> :<p>
+	<p>Your event  <b><i><?= ct_h($caption) ?></i></b> on <b><?= ct_h($startdate) ?></b> was deleted from <i><?= ct_h($changer) ?></i> :<p>
 <?php else: ?>
 	<?php if (isset($new) && $new): ?>
-		  <p>Event <b><?= $caption ?></b> on <b><?= $startdate ?></b> was created from <i><?= $changer ?></i> for you:<p>
+		  <p>Event <b><?= ct_h($caption) ?></b> on <b><?= ct_h($startdate) ?></b> was created from <i><?= ct_h($changer) ?></i> for you:<p>
 	<?php else: ?>
-		<p>In your event <b><i><?= $caption ?></i></b> on <b><?= $startdate ?></b> there were the following changes from <i><?= $changer ?></i> :<p>
+		<p>In your event <b><i><?= ct_h($caption) ?></i></b> on <b><?= ct_h($startdate) ?></b> there were the following changes from <i><?= ct_h($changer) ?></i> :<p>
 	<?php endif; ?>
 <?php endif; ?>
 
@@ -15,20 +15,20 @@
 <ul>
   <?php foreach ($cal as $c): ?>
   	<?php if (isset($doEvent) && $doEvent=="deleted"): ?>
-		<li><b><?= $category ?></b> <i><?= t("deleted") ?></i>
+		<li><b><?= ct_h($category) ?></b> <i><?= t("deleted") ?></i>
 	<?php else: ?>
-		<li><b><?= $category ?></b> <i><?= t($c["status"]) ?></i>
+		<li><b><?= ct_h($category) ?></b> <i><?= t($c["status"]) ?></i>
 	<?php endif; ?>
       <ul>
         <?php foreach ($c["changes"] as $key=>$k): ?>
 			<?php if (isset($new) && $new): ?>
-				<li> <?= t($key) ?>: <i><?= $k["new"] ?></i> 
+				<li> <?= t($key) ?>: <i><?= ct_h($k["new"]) ?></i>
 			<?php else: ?>
 				<?php if (isset($k["old"])): ?>
-					<li> <?= t($key) ?> is now <i><?= $k["new"] ?></i> <font color="gray" style="text-decoration:line-through;">(<?= $k["old"] ?>)</font>
-				<?php else: ?>			
-					<li> <?= t($key) ?>: <i><?= $k["new"] ?></i>				
-				<?php endif; ?>				
+					<li> <?= t($key) ?> is now <i><?= ct_h($k["new"]) ?></i> <font color="gray" style="text-decoration:line-through;">(<?= ct_h($k["old"]) ?>)</font>
+				<?php else: ?>
+					<li> <?= t($key) ?>: <i><?= ct_h($k["new"]) ?></i>
+				<?php endif; ?>
 			<?php endif; ?>
         <?php endforeach; ?>
       </ul>
@@ -44,19 +44,19 @@
   <?php foreach ($bookings as $b): ?>
 	<?php if ($sameBookingID != $b["booking"]["id"]): ?>
 		<?php if (isset($doEvent) && $doEvent=="deleted"): ?>
-			<li><b><?= $b["booking"]["resource"] ?></b> <i><?= t("deleted") ?></i>		
+			<li><b><?= ct_h($b["booking"]["resource"]) ?></b> <i><?= t("deleted") ?></i>
 		<?php else: ?>
-			<li><b><?= $b["booking"]["resource"] ?></b> <i><?= t($b["status"]) ?></i>		
+			<li><b><?= ct_h($b["booking"]["resource"]) ?></b> <i><?= t($b["status"]) ?></i>
 		<?php endif; ?>
 		  <ul>
 		   <?php if (isset($b["changes"])): ?>
 			  <?php foreach ($b["changes"] as $key=>$k): ?>
-				<li> <?= t($key) ?> is now <i><?= $k["new"] ?></i> <font color="gray" style="text-decoration:line-through;">(<?= $k["old"] ?>)</font>
+				<li> <?= t($key) ?> is now <i><?= ct_h($k["new"]) ?></i> <font color="gray" style="text-decoration:line-through;">(<?= ct_h($k["old"]) ?>)</font>
 			  <?php endforeach; ?>
 			<?php endif; ?>
 		  </ul>
 		</li>
-		<?php ($sameBookingID = $b["booking"]["id"])?>		
+		<?php ($sameBookingID = $b["booking"]["id"])?>
 	<?php endif; ?>
   <?php endforeach; ?>
 </ul>
@@ -64,7 +64,7 @@
 <?php } ?>
 
 <?php if (isset($eventUrl)): ?>
-	<p><a class="btn" href="<?= $eventUrl ?>">Goto event &raquo;</a>
+	<p><a class="btn" href="<?= ct_h($eventUrl) ?>">Goto event &raquo;</a>
 <?php endif; ?>
 
 

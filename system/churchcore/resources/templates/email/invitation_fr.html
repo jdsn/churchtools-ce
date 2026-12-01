@@ -1,6 +1,6 @@
 
-<h4>Hello <?=$p->vorname?> <?=$p->name?>,</h4>
+<h4>Hello <?= ct_h($p->vorname) ?> <?= ct_h($p->name) ?>,</h4>
 
 <p><?=$content ?></p>
 
-<p><a href="<?=$base_url?>?q=profile&loginstr=<?=$loginstr?>&id=<?=$id?>" class="btn btn-royal">Login on <?=$sitename?> &raquo;</a></p>
+<p><a href="<?= ct_h($base_url) ?>?q=profile&loginstr=<?= ct_h($loginstr) ?>&id=<?= ct_h($id) ?>" class="btn btn-royal">Login on <?= ct_h($sitename) ?> &raquo;</a></p>

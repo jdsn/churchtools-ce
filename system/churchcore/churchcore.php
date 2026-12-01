@@ -264,18 +264,18 @@ function churchcore__logviewer() {
 
   $txt .= '<form class="form-inline" action="">';
   $txt .= '<input type="hidden" name="q" value="churchcore/logviewer"/>';
-  $txt .= '<input name="filter" class="input-medium" type="text" value="' . $val .
+  $txt .= '<input name="filter" class="input-medium" type="text" value="' . ct_h($val) .
        '"></input> <input type="submit" class="btn" value="' . t("filter") . '"/></form>';
 
   $txt .= '<table class="table table-condensed table-bordered">';
   $txt .= "<tr><th>" . t("date") . "<th>#<th>Object<th>" . t("name") . "<th>Log";
   $counter = 0;
   foreach ($res as $arr) {
-    $txt .= "<tr><td><nobr>$arr->datum &nbsp; </nobr><td>$arr->level<td>$arr->domain_type" .
-         ($arr->domain_id != -1 ? "[$arr->domain_id]" : "");
+    $txt .= "<tr><td><nobr>" . ct_h($arr->datum) . " &nbsp; </nobr><td>" . ct_h($arr->level) . "<td>" . ct_h($arr->domain_type) .
+         ($arr->domain_id != -1 ? "[" . ct_h($arr->domain_id) . "]" : "");
     $txt .= "<td>";
-    if (isset($arr->p_id)) $txt .= "<nobr>$arr->vorname $arr->name [$arr->p_id]</nobr>";
-    $txt .= "<td><small style=\"color:grey\">$arr->txt</small>";
+    if (isset($arr->p_id)) $txt .= "<nobr>" . ct_h($arr->vorname) . " " . ct_h($arr->name) . " [" . ct_h($arr->p_id) . "]</nobr>";
+    $txt .= "<td><small style=\"color:grey\">" . ct_h($arr->txt) . "</small>";
     $counter++;
   }
 
@@ -292,7 +292,7 @@ function churchcore__logviewer() {
                    GROUP BY pid, vorname, name
                    ORDER BY max( lastlogin ) DESC ");
   foreach ($res as $arr) {
-    $txt .= "<tr><td>$arr->vorname $arr->name [$arr->pid]<td>" . $arr->count . "<td>" . $arr->maxdatum . "<br/>";
+    $txt .= "<tr><td>" . ct_h($arr->vorname) . " " . ct_h($arr->name) . " [" . ct_h($arr->pid) . "<td>" . ct_h($arr->count) . "<td>" . ct_h($arr->maxdatum) . "<br/>";
   }
   $txt .= "</table><br/><br/>";
 
@@ -305,7 +305,7 @@ function churchcore__logviewer() {
                    GROUP BY pid, vorname, name
                    ORDER BY count(l.id) DESC ");
   foreach ($res as $arr) {
-    $txt .= "<tr><td>$arr->vorname $arr->name [$arr->pid]<td>" . $arr->count . "<td>" . $arr->maxdatum . "<br/>";
+    $txt .= "<tr><td>" . ct_h($arr->vorname) . " " . ct_h($arr->name) . " [" . ct_h($arr->pid) . "<td>" . ct_h($arr->count) . "<td>" . ct_h($arr->maxdatum) . "<br/>";
   }
   $txt .= "</table><br/><br/>";
 

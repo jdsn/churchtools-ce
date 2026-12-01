@@ -1,11 +1,11 @@
 
-<h4>Hallo <?=$nickname?>,</h4>
+<h4>Hallo <?= ct_h($nickname) ?>,</h4>
 
-  <p>Neuigkeiten in <i><?= $notifyName ?></i>:
+  <p>Neuigkeiten in <i><?= ct_h($notifyName) ?></i>:
   <ul>
 <?php foreach ($messages as $m): ?>
-    <li><?= $m->date ?> - <?= $m->text ?>
+    <li><?= ct_h($m->date) ?> - <?= $m->text ?>
 <?php  endforeach; ?>
   </ul>
   <p>
-  <p><small>Einstellung für Versand: <b><?= $notifyType ?></b></small>
+  <p><small>Einstellung für Versand: <b><?= ct_h($notifyType) ?></b></small>

@@ -1,32 +1,32 @@
-<h4>Hallo <?= $nickname ?>!</h4>
+<h4>Hallo <?= ct_h($nickname) ?>!</h4>
 
-    <p>Deine Buchungsanfrage <b><?= $text ?> für <?= $startdate ?></b>, <?= $resource ?> <?php if ($note): ?>(<?= $note ?>)<?php endif; ?>
-    
-    
-  
+    <p>Deine Buchungsanfrage <b><?= ct_h($text) ?> für <?= ct_h($startdate) ?></b>, <?= ct_h($resource) ?> <?php if ($note): ?>(<?= ct_h($note) ?>)<?php endif; ?>
+
+
+
 <?php if ($canceled): ?>
-     musste leider von <?= $user->vorname ?> <?= $user->name ?> <b>abgelehnt</b> werden. Bitte suche Dir einen anderen Termin.
+     musste leider von <?= ct_h($user->vorname) ?> <?= ct_h($user->name) ?> <b>abgelehnt</b> werden. Bitte suche Dir einen anderen Termin.
 
 <?php elseif ($deleted): ?>
-    wurde von <?= $user->vorname ?> <?= $user->name ?> <b>gelöscht</b>, bei Fragen dazu melde Dich bitte bei:
-    <?= $contact ?>
-     
-     
+    wurde von <?= ct_h($user->vorname) ?> <?= ct_h($user->name) ?> <b>gelöscht</b>, bei Fragen dazu melde Dich bitte bei:
+    <?= ct_h($contact) ?>
+
+
 <?php else: ?>
 
   <?php if ($pending): ?>
     wurde <b>aktualisiert</b> und wartet auf Genehmigung.
   <?php endif; ?>
-    
+
   <?php if ($approved): ?>
-    wurde von <?= $user->vorname ?> <?= $user->name ?>  <b>genehmigt</b>.
-  <?php endif; ?>
-  
-  <?php if ($changes): ?>
-    <p><b>Folgende Anpassung an der Buchung wurden vorgenommen:</b>
-    <p><?= $changes ?>
+    wurde von <?= ct_h($user->vorname) ?> <?= ct_h($user->name) ?>  <b>genehmigt</b>.
   <?php endif; ?>
 
-    <p><a class="btn" href="<?= $bookingUrl ?>">Zur Buchungsanfrage &raquo;</a>
+  <?php if ($changes): ?>
+    <p><b>Folgende Anpassung an der Buchung wurden vorgenommen:</b>
+    <p><?= ct_h($changes) ?>
+  <?php endif; ?>
+
+    <p><a class="btn" href="<?= ct_h($bookingUrl) ?>">Zur Buchungsanfrage &raquo;</a>
 <?php endif; ?>
 

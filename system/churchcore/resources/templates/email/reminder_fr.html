@@ -1,13 +1,13 @@
-<h4>Hello <?= $nickname ?>,</h4>
+<h4>Hello <?= ct_h($nickname) ?>,</h4>
 
-  <p>This is a reminder for <i><?= $notifyName?></i>.
+  <p>This is a reminder for <i><?= ct_h($notifyName) ?></i>.
   <p>
   <ul>
 	<?php foreach ($fields as $key=>$field): ?>
 	    <?php if (!empty($field)) { ?>
-	    <li><?= $key ?>: <?= $field ?>
+	    <li><?= ct_h($key) ?>: <?= ct_h($field) ?>
 	    <?php } ?>
 	<?php  endforeach; ?>
   </ul>
   <br/>
-  <a href="<?= $link?>">Open <?= $sitename?></a>
+  <a href="<?= ct_h($link) ?>">Open <?= ct_h($sitename) ?></a>

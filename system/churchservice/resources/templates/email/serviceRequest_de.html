@@ -1,24 +1,24 @@
-<h4>Hallo <?= $leader->vorname ?></h4>
+<h4>Hallo <?= ct_h($leader->vorname) ?></h4>
 
 <?php if (!empty($approved)): ?>
-  <p><?= $user->vorname ?> <?= $user->name ?> hat den Dienst <b><?= $service->bezeichnung ?></b>
-     für die Veranstaltung <b><?= $event->bezeichnung?> am <?= $event->datum ?> zugesagt</b>.
+  <p><?= ct_h($user->vorname) ?> <?= ct_h($user->name) ?> hat den Dienst <b><?= ct_h($service->bezeichnung) ?></b>
+     für die Veranstaltung <b><?= ct_h($event->bezeichnung) ?> am <?= ct_h($event->datum) ?> zugesagt</b>.
 <?php endif; ?>
 
 <?php if (!empty($proposed)): ?>
-  <p><?= $user->vorname ?> <?= $user->name ?> hat für den Dienst <b><?= $service->bezeichnung ?></b>
-     für die Veranstaltung <b><?= $event->bezeichnung?> am <?= $event->datum ?> <?= $name ?> vorgeschlagen</b>.
+  <p><?= ct_h($user->vorname) ?> <?= ct_h($user->name) ?> hat für den Dienst <b><?= ct_h($service->bezeichnung) ?></b>
+     für die Veranstaltung <b><?= ct_h($event->bezeichnung) ?> am <?= ct_h($event->datum) ?> <?= ct_h($name) ?> vorgeschlagen</b>.
 <?php endif; ?>
 
 
 <?php if (!empty($canceled)): ?>
-  <p><?= $user->vorname ?> <?= $user->name ?> hat den Dienst <b><?= $service->bezeichnung ?></b>
-     für die Veranstaltung <b><?= $event->bezeichnung?> am <?= $event->datum ?> abgesagt</b>.
+  <p><?= ct_h($user->vorname) ?> <?= ct_h($user->name) ?> hat den Dienst <b><?= ct_h($service->bezeichnung) ?></b>
+     für die Veranstaltung <b><?= ct_h($event->bezeichnung) ?> am <?= ct_h($event->datum) ?> abgesagt</b>.
 <?php endif; ?>
 
 <?php if (!empty($reason)): ?>
   <p>Folgendes wurde als Grund angegeben: <br/>
-     <?=$reason ?>
+     <?= ct_h($reason) ?>
 <?php endif; ?>
 
-  <p><a href="<?= $eventUrl ?>" class="btn btn-primary">Event aufrufen &raquo;</a>';
+  <p><a href="<?= ct_h($eventUrl) ?>" class="btn btn-primary">Event aufrufen &raquo;</a>';

@@ -1,6 +1,6 @@
-<h4>Hallo <?= $person->nickname ?>,</h4>
+<h4>Hallo <?= ct_h($person->nickname) ?>,</h4>
 
-  <p>Die Veranstaltung <b><?= $eventTitle ?> am <?= $eventDate ?></b>
-     wurde von <i><?= $surname ?> <?= $name ?></i> <b>abgesagt</b>.
+  <p>Die Veranstaltung <b><?= ct_h($eventTitle) ?> am <?= ct_h($eventDate) ?></b>
+     wurde von <i><?= ct_h($surname) ?> <?= ct_h($name) ?></i> <b>abgesagt</b>.
      <br/>
      Dein Dienst/die Dienstanfrage wurde entsprechend entfernt.

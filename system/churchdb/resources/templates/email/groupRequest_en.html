@@ -1,7 +1,7 @@
-<h4><?= $title ?></h4>
+<h4><?= ct_h($title) ?></h4>
 
 <ul>
 <?php foreach ($request as $key => $val): ?>
-	<li><?= t($key)?>: <?= $val ?></li>
+	<li><?= t($key)?>: <?= ct_h($val) ?></li>
 <?php endforeach; ?>
 </ul>

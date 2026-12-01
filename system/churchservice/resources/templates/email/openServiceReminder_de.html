@@ -1,16 +1,16 @@
-<h4>Hallo <?= $nickname ?>,</h4>
+<h4>Hallo <?= ct_h($nickname) ?>,</h4>
 
-  <p>Du wurdest im Dienstplan auf <?= $sitename ?>
-     <?php if (!empty($inviter)): ?>von <i><?= $inviter->vorname ?> <?= $inviter->name ?></i> <?php endif; ?>
+  <p>Du wurdest im Dienstplan auf <?= ct_h($sitename) ?>
+     <?php if (!empty($inviter)): ?>von <i><?= ct_h($inviter->vorname) ?> <?= ct_h($inviter->name) ?></i> <?php endif; ?>
      zu Diensten vorgeschlagen. <br/>
      Zum Zu- oder Absagen bitte hier klicken:
-  <p><a href='<?= $url ?>' class='btn btn-primary'><?= $sitename ?></a>
+  <p><a href='<?= ct_h($url) ?>' class='btn btn-primary'><?= ct_h($sitename) ?></a>
   <p>
-  
+
   <p><b>Folgende Dienst-Termine sind von Dir noch nicht bearbeitet:</b>
   <ul>
 <?php foreach ($requestedServices as $s): ?>
-    <li><b><?= $s->datum ?></b>, <?= $s->event ?>: <b><?= $s->service ?></b> (<?= $s->servicegroup ?>) </li>
+    <li><b><?= ct_h($s->datum) ?></b>, <?= ct_h($s->event) ?>: <b><?= ct_h($s->service) ?></b> (<?= ct_h($s->servicegroup) ?>) </li>
 <?php endforeach; ?>
   </ul>
 
@@ -19,12 +19,12 @@
   <p><b>Bei folgenden Diensten hast Du schon zugesagt:</b>
   <ul>
   <?php foreach ($approvedServices as $s): ?>
-    <li><b><?= $s->datum ?></b>, <?= $s->event ?>: <b><?= $s->service ?></b> (<?= $s->servicegroup ?>) <?php if (!$s->mailsenddate): ?><b>NEU!</b><?php endif;?></li>
+    <li><b><?= ct_h($s->datum) ?></b>, <?= ct_h($s->event) ?>: <b><?= ct_h($s->service) ?></b> (<?= ct_h($s->servicegroup) ?>) <?php if (!$s->mailsenddate): ?><b>NEU!</b><?php endif;?></li>
   <?php endforeach; ?>
   </ul>
 <?php endif; ?>
 
 
 <?php if ($user->invite): ?>
-  <p>Da Du noch keinen Zugriff auf <?= $sitename ?> hast, bekommst Du eine separate E-Mail, mit der Du Dich anmelden kannst!
+  <p>Da Du noch keinen Zugriff auf <?= ct_h($sitename) ?> hast, bekommst Du eine separate E-Mail, mit der Du Dich anmelden kannst!
 <?php endif; ?>

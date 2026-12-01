@@ -1,14 +1,14 @@
-<h4>Hello <?= $nickname ?>,</h4>
+<h4>Hello <?= ct_h($nickname) ?>,</h4>
 
-  <p>Not yet staffed services in the next <?= DAYS_TO_INFORM_LEADER_ABOUT_OPEN_SERVICES ?> days:
+  <p>Not yet staffed services in the next <?= ct_h(DAYS_TO_INFORM_LEADER_ABOUT_OPEN_SERVICES) ?> days:
   <p>
   <table class="table table-condensed" styl="width:auto">
 <?php foreach ($openServices as $s): ?>
-    <tr><td><?= $s->datum ?> <?= $s->event ?>
-        <td>Service: <?= $s->service?> <font style="color:red"><?php if($s->name):?><?= $s->name ?><?php else:?>?<?php endif;?></font>
+    <tr><td><?= ct_h($s->datum) ?> <?= ct_h($s->event) ?>
+        <td>Service: <?= ct_h($s->service) ?> <font style="color:red"><?php if($s->name):?><?= ct_h($s->name) ?><?php else:?>?<?php endif;?></font>
 <?php endforeach; ?>
   </table>
 
-  <p><a href="<?= $moreInfoUrl ?>" class="btn">Goto <?= $modulename ?> &raquo;</a>&nbsp
-     <a href="<?= $settingsUrl ?>" class="btn">Deactivate Infomails &raquo;</a>
+  <p><a href="<?= ct_h($moreInfoUrl) ?>" class="btn">Goto <?= ct_h($modulename) ?> &raquo;</a>&nbsp
+     <a href="<?= ct_h($settingsUrl) ?>" class="btn">Deactivate Infomails &raquo;</a>
 

@@ -107,6 +107,13 @@ function get_post($var, $default = false) {
 }
 
 /**
+ * Short HTML-escaping helper for templates and output code.
+ */
+function ct_h($value) {
+  return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+/**
  * Per-session CSRF token.
  */
 function ct_csrf_token() {
@@ -329,13 +336,10 @@ function getTemplateContent($template, $module, $data = false, $type = 'html', $
   }
   $filename = $real_filename;
 
-  //get template prefixed with closing php tag to prevent eval take content as php code
-  $template_code =  '?>' . file_get_contents($filename);
+  //get template content; templates are trusted files below the module folder
+  if (empty($data)) return '?>' . file_get_contents($filename);
 
-  // if no data specified return content
-  if (empty($data)) return $template_code;
-
-  // else extract data into current symbole table and eval content to populate variables
+  // else extract data into the current symbol table and include the template
   $user = getCurrentUser(); // Get $user not through globals, otherwise it could overloaded through extract()!!
   $nickname = isset($user->spitzname) ? $user->spitzname : (isset($user->vorname) ? $user->vorname : '');
   $surname  = isset($user->vorname) ? $user->vorname : '';
@@ -357,15 +361,15 @@ function getTemplateContent($template, $module, $data = false, $type = 'html', $
   );
   if (!is_array($data)) $data = array();
 
-  // EXTR_SKIP protects the two closure parameters (especially the eval'ed
-  // code) from being overwritten by keys in $data. All other variables,
+  // EXTR_SKIP protects the two closure parameters (especially the template
+  // path) from being overwritten by keys in $data. All other variables,
   // including the documented defaults above, may be overridden by $data.
-  $render = function ($__ct_code, array $__ct_vars) {
+  $render = function ($__ct_file, array $__ct_vars) {
     extract($__ct_vars, EXTR_SKIP);
-    eval($__ct_code);
+    include $__ct_file;
   };
   ob_start();
-  $render($template_code, array_merge($default_vars, $data));
+  $render($filename, array_merge($default_vars, $data));
   $content = ob_get_contents();
   ob_end_clean();
   if (!$content) throw new CTFail(t('error.occured'));  //TODO: refine error message

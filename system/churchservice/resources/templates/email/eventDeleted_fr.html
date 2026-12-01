@@ -1,6 +1,6 @@
-<h4>Hello <?= $person->nickname ?>,</h4>
+<h4>Hello <?= ct_h($person->nickname) ?>,</h4>
 
-  <p>Event <b><?= $eventTitle ?> on <?= $eventDate ?>
-     wwas deleted</b> by <i><?= $surname ?> <?= $name ?></i>.
+  <p>Event <b><?= ct_h($eventTitle) ?> on <?= ct_h($eventDate) ?>
+     wwas deleted</b> by <i><?= ct_h($surname) ?> <?= ct_h($name) ?></i>.
      <br/>
      Your corresponding service / service request was removed.

@@ -1,32 +1,32 @@
-<h4>Hallo <?= $nickname ?>!</h4>
+<h4>Hallo <?= ct_h($nickname) ?>!</h4>
 
-    <p>Your Booking request <b><?= $text ?> for <?= $startdate ?></b>, <?= $resource ?> <?php if ($note): ?>(<?= $note ?>)<?php endif; ?>
-    
+    <p>Your Booking request <b><?= ct_h($text) ?> for <?= ct_h($startdate) ?></b>, <?= ct_h($resource) ?> <?php if ($note): ?>(<?= ct_h($note) ?>)<?php endif; ?>
+
     <b>
-  
+
 <?php if ($canceled): ?>
-     had to be <b>canceled</b> by <?= $user->vorname ?> <?= $user->name ?>. Please look for another date.
+     had to be <b>canceled</b> by <?= ct_h($user->vorname) ?> <?= ct_h($user->name) ?>. Please look for another date.
 
 <?php elseif ($deleted): ?>
-    had to be <b>deleted</b> by <?= $user->vorname ?> <?= $user->name ?>, if you have questions, please contact:
-    <?= $contact ?>
-     
-     
+    had to be <b>deleted</b> by <?= ct_h($user->vorname) ?> <?= ct_h($user->name) ?>, if you have questions, please contact:
+    <?= ct_h($contact) ?>
+
+
 <?php else: ?>
 
   <?php if ($pending): ?>
     has <b>updated</b> and is awaiting approval.
   <?php endif; ?>
-    
+
   <?php if ($approved): ?>
-    was <b>approved</b> by <?= $user->vorname ?> <?= $user->name ?>.
-  <?php endif; ?>
-  
-  <?php if ($changes): ?>
-    <p><b>Following adaptions had performed:</b>
-    <p><?= $changes ?>
+    was <b>approved</b> by <?= ct_h($user->vorname) ?> <?= ct_h($user->name) ?>.
   <?php endif; ?>
 
-    <p><a class="btn" href="<?= $bookingUrl ?>">Goto Booking Request &raquo;</a>
+  <?php if ($changes): ?>
+    <p><b>Following adaptions had performed:</b>
+    <p><?= ct_h($changes) ?>
+  <?php endif; ?>
+
+    <p><a class="btn" href="<?= ct_h($bookingUrl) ?>">Goto Booking Request &raquo;</a>
 <?php endif; ?>
 

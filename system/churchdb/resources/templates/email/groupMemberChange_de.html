@@ -1,31 +1,31 @@
-<h4>Hallo <?= $title ?>,</h4>
+<h4>Hallo <?= ct_h($title) ?>,</h4>
 
   <p>In <?php if($userIsSupervisor):?>der <?php else:?>deiner <?php endif;?> Gruppe
-     <b><?= $groupName ?></b> gibt es eine Änderung. </p><br/>
-     <?= $surname ?> <?= $name ?> hat
+     <b><?= ct_h($groupName) ?></b> gibt es eine Änderung. </p><br/>
+     <?= ct_h($surname) ?> <?= ct_h($name) ?> hat
 
 <?php  if($changeType == 'new'):?>
-     einen <i><?= $memberType ?></i> hinzugefügt:
-     
+     einen <i><?= ct_h($memberType) ?></i> hinzugefügt:
+
 <?php elseif($changeType == 'edit'):?>
      den Teilnehmerstatus eines Mitglieds angepasst:
-     
+
 <?php elseif($changeType == 'delete'):?>
      einen Teilnehmer aus der Gruppe <i>entfernt</i>:
-     
+
 <?php else:?>
     irgendetwas geändert (was ist nicht bekannt, sollte nicht vorkommen).
 <?php endif;?>
 
-  <p>Name: <b><?= $member->vorname ?> <?php if($member->spitzname):?>(<?= $member->spitzname ?>)<?php endif;?> <?= $member->name ?></b><br/>
+  <p>Name: <b><?= ct_h($member->vorname) ?> <?php if($member->spitzname):?>(<?= ct_h($member->spitzname) ?>)<?php endif;?> <?= ct_h($member->name) ?></b><br/>
   <?php if ($changeType == 'delete'): ?>bisheriger<?php endif;?>
-     Teilnehmerstatus: <b><?= $memberType ?></b><br/>
-     Datum: <?= $member->letzteaenderung ?>
+     Teilnehmerstatus: <b><?= ct_h($memberType) ?></b><br/>
+     Datum: <?= ct_h($member->letzteaenderung) ?>
 
 
 <?php if ($additionalText): ?>
-  <p><?= $additionalText ?>
+  <p><?= ct_h($additionalText) ?>
 <?php endif; ?>
 
   <p>
-  <p><a class="btn btn-royal" href="<?= $gotoMemberUrl ?>">Person ansehen &raquo;</a>
+  <p><a class="btn btn-royal" href="<?= ct_h($gotoMemberUrl) ?>">Person ansehen &raquo;</a>
