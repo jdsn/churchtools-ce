@@ -1031,7 +1031,7 @@ function churchcore_personalizeTemplate($txt, $p) {
  * @return boolean
  */
 function checkForDBUpdates() {
-  global $mapping;
+  global $mapping, $files_dir;
 
 // TODO: should be the same as next two lines, not tested
 //  if (!$software_version = getConf(["churchtools_version"]) die("churchtools_version nicht gefunden!");
@@ -1061,8 +1061,64 @@ function checkForDBUpdates() {
   /* anything to do? */
   if ($db_version == $software_version) return true;
 
+  $is_cli = (PHP_SAPI === 'cli');
+  $is_admin = (isset($_SESSION['user']) && is_object($_SESSION['user'])
+               && !empty($_SESSION['user']->id)
+               && user_access('administer settings', 'churchcore'));
+  $install_authorized = false;
+
+  if ($db_version === 'nodb') {
+    $configured_token = getConf('install_token', false);
+    $given_token = isset($_POST['install_token']) ? $_POST['install_token']
+                 : (isset($_GET['install_token']) ? $_GET['install_token'] : '');
+    $install_authorized = $is_cli
+      || (is_string($configured_token) && $configured_token !== ''
+          && is_string($given_token) && hash_equals($configured_token, $given_token));
+    if (!$install_authorized) {
+      addErrorMessage(
+        '<h3>Database setup required</h3>'
+        . '<p>For security reasons the initial installation must be started with a one-time token.'
+        . ' Add <code>install_token = "&lt;random secret&gt;"</code> to the site configuration and submit it below.'
+        . ' Then delete the token from the configuration.</p>'
+        . '<form method="post"><label>Install token<br>'
+        . '<input type="password" name="install_token" autocomplete="off">'
+        . '</label> <button type="submit">Install database</button></form>'
+        . '<p><small>CLI: run the updater from the command line instead.</small></p>'
+      );
+      return false;
+    }
+  }
+  else if (!$is_cli && !$is_admin) {
+    addErrorMessage('<h3>Database update required</h3>'
+      . '<p>Please log in as an administrator. Database migrations are no longer executed for anonymous visitors.</p>');
+    return false;
+  }
+
+  // Serialise migrations; parallel requests must not run the same ALTERs.
+  $lock_handle = null;
+  if (!$is_cli) {
+    $lock_dir = ($files_dir ?: DEFAULT_SITE) . '/tmp';
+    if (!is_dir($lock_dir)) @mkdir($lock_dir, 0700, true);
+    if (is_dir($lock_dir)) {
+      $lock_handle = @fopen($lock_dir . '/db_update.lock', 'c');
+      if (!$lock_handle || !flock($lock_handle, LOCK_EX | LOCK_NB)) {
+        if ($lock_handle) fclose($lock_handle);
+        addErrorMessage('<h3>Database update in progress</h3><p>Please try again in a moment.</p>');
+        return false;
+      }
+    }
+  }
+
   include_once ("system/includes/db_updates.php");
-  return run_db_updates($db_version);
+  try {
+    return run_db_updates($db_version, $install_authorized);
+  }
+  finally {
+    if ($lock_handle) {
+      flock($lock_handle, LOCK_UN);
+      fclose($lock_handle);
+    }
+  }
 }
 
 /**

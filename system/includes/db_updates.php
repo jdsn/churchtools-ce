@@ -14,7 +14,7 @@ function set_version($db_version) {
  * @param $db_version
  * @return boolean
  */
-function run_db_updates($db_version) {
+function run_db_updates($db_version, $install_authorized = false) {
   global $config, $base_url, $user, $files_dir;
 
   set_time_limit(300);
@@ -25,7 +25,7 @@ function run_db_updates($db_version) {
 
   switch($db_version) {
     case 'nodb':
-      if (isset($_GET["installdb"])) {
+      if ($install_authorized || PHP_SAPI === 'cli') {
         db_query("CREATE TABLE {cc_usermails} (
           person_id int(11) NOT NULL,
           mailtype varchar(255) NOT NULL,
@@ -545,7 +545,7 @@ function run_db_updates($db_version) {
            (3, 'Techniker', 30)");
       }
       else {
-        addInfoMessage('Keine Datenbank-Tabellen gefunden. Soll ich sie nun anlegen?<p><a href="?installdb=true" class="btn">Tabellen jetzt anlegen</a>');
+        addErrorMessage('Keine Datenbank-Tabellen gefunden. Die Installation muss mit einem g&uuml;ltigen Installations-Token gestartet werden.');
         return false;
       }
     case 'pre-2.0':
