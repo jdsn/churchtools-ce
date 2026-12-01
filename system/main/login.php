@@ -10,15 +10,15 @@ function login_main() {
   $txt = "";
 
   if ($t = getConf("admin_message")) addErrorMessage($t);
-  if ($t = getVar("message")) addInfoMessage($t);
+  if ($t = getVarString("message")) addInfoMessage(ct_html($t));
 
   // Sicherstellen, dass keiner eingelogt ist!
   if (!userLoggedIn()) {
-    if ($t = getVar("login_message")) addInfoMessage($t, true);
+    if ($t = getVarString("login_message")) addInfoMessage(ct_html($t), true);
     $form = new CTForm("LoginForm", "validateLogin", "Login");
     $form->setHeader(t("login.headline"), t("please.fill.following.fields"));
     $form->addField("email", "", "INPUT_REQUIRED", t("email.or.username"), true);
-    if (getVar("email")) $form->fields["email"]->setValue(getVar("email"));
+    if (($email_prefill = getVarString("email")) !== "") $form->fields["email"]->setValue(ct_html($email_prefill));
     $form->addField("password", "", "PASSWORD", t("password"));
 	$form->fields["password"]->setError('<a href="#" id="newpwd">' . t('forgot.password') . '</a>'); //230220JT: Zusätzlich PW-Vergessen anzeigen, da nicht erst bei Fehleingabe
     // TODO: when is this false?
@@ -27,14 +27,14 @@ function login_main() {
 
     // access through externale tools through GET and additional direct
     // POST so no GET is used , so it is not visible in the URL
-    if (getVar("email", false, $_POST)
-             && getVar("password", false, $_POST)
-             && getVar("directtool", false, $_POST)) {
+    if (getVarString("email", "", $_POST) !== ""
+             && getVarString("password", "", $_POST) !== ""
+             && getVarString("directtool", "", $_POST) !== "") {
       include_once (CHURCHCORE . "/churchcore_db.php");
 
-      $email = getVar("email", false, $_POST);
-      $password = getVar("password", false, $_POST);
-      $directTool = getVar("directtool", false, $_POST);
+      $email = getVarString("email", "", $_POST);
+      $password = getVarString("password", "", $_POST);
+      $directTool = getVarString("directtool", "", $_POST);
 
       $res = db_query("SELECT * FROM {cdb_person}
                        WHERE email=:email AND active_yn=1 AND archiv_yn=0",
@@ -54,7 +54,7 @@ function login_main() {
     }
     // check for login with one time login key in url
     // e.g. http://localhost:8888/bootstrap/?q=profile&loginstr=123&id=8
-    else if (($loginstr = getVar("loginstr")) && ($id = getVar('id'))) {
+    else if (($loginstr = getVarString("loginstr")) !== "" && ($id = getVarInt('id')) > 0) {
       // delete login strings older then 14 days
       db_query("DELETE FROM {cc_loginstr}
                 WHERE DATEDIFF( current_date, create_date ) > 13");
@@ -90,7 +90,7 @@ function login_main() {
   // someone is already logged in
   else {
     // switch to another family user (same email)
-    if ($familyId = getVar("family_id")) {
+    if (($familyId = getVarInt("family_id")) > 0) {
       if (isset($_SESSION["family"][$familyId])) {
         // logout_current_user();
         login_user($_SESSION["family"][$familyId]);
@@ -103,7 +103,7 @@ function login_main() {
             . t('user.change.to.familyX.failed.session.is.empty', $familyId) .
         "</div>";
     }
-    else if (getVar("directtool", false, $_POST)) {
+    else if (getVarString("directtool", "", $_POST) !== "") {
       drupal_json_output(jsend()->success("Already logged in"));
     }
     else {
@@ -233,8 +233,8 @@ function validatePasswordResetRequest($form) {
  */
 function validatePasswordReset($form) {
   global $base_url;
-  $token = getVar("resetstr");
-  $person_id = (int) getVar("id");
+  $token = getVarString("resetstr");
+  $person_id = getVarInt("id");
   $row = _login_get_reset_row($token, $person_id);
   if (!$row) {
     $form->fields["password"]->setError(t('login.string.too.old'));
@@ -270,9 +270,10 @@ function validatePasswordReset($form) {
 }
 
 function login__newpwd() {
-  $reset_token = getVar("resetstr");
-  if (is_string($reset_token) && $reset_token !== '' && (int) getVar("id") > 0) {
-    $row = _login_get_reset_row($reset_token, (int) getVar("id"));
+  $reset_token = getVarString("resetstr");
+  $reset_id = getVarInt("id");
+  if ($reset_token !== '' && $reset_id > 0) {
+    $row = _login_get_reset_row($reset_token, $reset_id);
     if (!$row) return '<div class="alert alert-error">' . t('login.string.too.old') . '</div>';
 
     $form = new CTForm("ResetPasswordForm", "validatePasswordReset");
@@ -372,7 +373,7 @@ function login_user($u, $rember_me = false, $redirect = true) {
     if (count($family)) $_SESSION["family"] = $family;
   }
 
-  ct_log("Login succeed: $u->email with " . getVar('HTTP_USER_AGENT', "Unkown Browser", $_SERVER), 2, -1, "login");
+  ct_log("Login succeed: $u->email with " . getVarString('HTTP_USER_AGENT', "Unknown Browser", $_SERVER), 2, -1, "login");
 
   if ($redirect) {
     // on switching family login dont forward to login again

@@ -64,9 +64,46 @@ function includePlugins() {
  * @return mixed value
  */
 function getVar($var, $default = false, &$array = false) {
-  if ($array === false) $array =& $_REQUEST;
+  // Use an explicit, deterministic source: query string plus POST body
+  // (POST wins). Cookies and server variables must never silently override
+  // application parameters.
+  if ($array === false) $array = array_merge($_GET, $_POST);
   $var = isset($array[$var]) ? $array[$var] : $default;
   return $var;
+}
+
+/**
+ * Typed request helpers. Use these for values that are not arrays.
+ */
+function getVarString($var, $default = '', $array = false) {
+  $value = ($array === false) ? getVar($var, $default) : getVar($var, $default, $array);
+  return is_string($value) ? $value : $default;
+}
+
+function getVarInt($var, $default = 0, $array = false) {
+  $value = ($array === false) ? getVar($var, $default) : getVar($var, $default, $array);
+  if (is_int($value)) return $value;
+  if (is_string($value) && preg_match('/^-?[0-9]{1,20}$/', $value)) return (int) $value;
+  return $default;
+}
+
+function getVarBool($var, $default = false, $array = false) {
+  $value = ($array === false) ? getVar($var, $default) : getVar($var, $default, $array);
+  if (is_bool($value)) return $value;
+  if (is_int($value)) return $value !== 0;
+  if (is_string($value)) {
+    if (in_array(strtolower($value), array('1', 'true', 'yes', 'on'), true)) return true;
+    if (in_array(strtolower($value), array('0', 'false', 'no', 'off', ''), true)) return false;
+  }
+  return $default;
+}
+
+function get_get($var, $default = false) {
+  return getVar($var, $default, $_GET);
+}
+
+function get_post($var, $default = false) {
+  return getVar($var, $default, $_POST);
 }
 
 /**

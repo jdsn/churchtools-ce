@@ -169,12 +169,15 @@ class qqFileUploader {
       // 5. ERST JETZT Datenbankeintrag erstellen
       // ---------------------------------------------------------
       $id = null;
-      if (getVar("domain_type") && getVar("domain_id")) {
+      $domain_type = getVarString("domain_type");
+      $domain_id = getVarInt("domain_id");
+      if (!preg_match('/^[A-Za-z0-9_\-]{1,64}$/', $domain_type)) $domain_type = '';
+      if ($domain_type !== '' && $domain_id > 0) {
           $dt = new DateTime();
           try {
               $id = db_insert('cc_file')->fields(array(
-                  "domain_type"   => getVar("domain_type"),
-                  "domain_id"     => getVar("domain_id"),
+                  "domain_type"   => $domain_type,
+                  "domain_id"     => $domain_id,
                   "filename"      => $filename,
                   "bezeichnung"   => $bezeichnung . '.' . $ext,
                   "modified_date" => $dt->format('Y-m-d H:i:s'),
@@ -194,7 +197,7 @@ class qqFileUploader {
       // 6. Bild gegebenenfalls verkleinern
       // ---------------------------------------------------------
       if (
-          ($resize = getVar("resize")) && $this->check_jpeg($filename_absolute)) {
+          ($resize = getVarInt("resize")) > 0 && $this->check_jpeg($filename_absolute)) {
             list($width, $height) = getimagesize($filename_absolute);
           // Nur verkleinern, wenn notwendig
           if ($resize < $width || $resize < $height) {

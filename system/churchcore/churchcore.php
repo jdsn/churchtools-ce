@@ -156,8 +156,8 @@ function churchcore__filedownload() {
     "SELECT * FROM {cc_file} f
      WHERE f.id = :id AND filename = :filename",
     [
-      ':id' => getVar('id'),
-      ':filename' => getVar('filename'),
+      ':id' => getVarInt('id'),
+      ':filename' => getVarString('filename'),
     ]
   )->fetch();
   if (!$file) {
@@ -192,7 +192,7 @@ function churchcore__filedownload() {
 
   // RFC 5987: UTF-8 sichere Dateinamen
   $safe_filename = rawurlencode($file->bezeichnung);
-  if (getVar('type') === 'download') {
+  if (getVarString('type') === 'download') {
     drupal_add_http_header('Content-Disposition', "attachment; filename*=UTF-8''{$safe_filename}");
   } else {
     drupal_add_http_header('Content-Disposition', "inline; filename*=UTF-8''{$safe_filename}");
@@ -231,11 +231,11 @@ function churchcore__logviewer() {
   $txt .= '<div class="span9">';
 
   $limit = 200;
-  if (getVar("showmore")) $limit = 1000;
+  if (getVarBool("showmore")) $limit = 1000;
   $filter = "txt LIKE 'Sende Mail%' OR txt LIKE 'Gruppe:%' OR level<3";
   $val = "";
   $params = array();
-  if ($f = getVar("filter")) {
+  if (($f = getVarString("filter")) !== "") {
     $filter = "CONCAT(COALESCE(datum, ''), ' ', COALESCE(domain_type, ''), ' ', COALESCE(domain_id, ''), ' ', COALESCE(txt, '')) LIKE :filter"; //250308-JT: damit alle Felder gesucht werden
     $params[":filter"] = '%' . $f . '%';
     $val = $f;
@@ -267,7 +267,7 @@ function churchcore__logviewer() {
   }
 
   $txt .= '</table>';
-  if (!getVar("showmore") && $counter >= $limit) $txt .= '<a href="?q=churchcore/logviewer&showmore=true" class="btn">' .
+  if (!getVarBool("showmore") && $counter >= $limit) $txt .= '<a href="?q=churchcore/logviewer&showmore=true" class="btn">' .
        t("show.more.rows") . '</a> &nbsp; ';
 
   $txt .= '<anchor id="log2"><h2>' . t("last.accesses") . '</h2>';

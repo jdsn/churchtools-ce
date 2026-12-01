@@ -44,14 +44,14 @@ function prooveEMail($form) {
 function _simulateUser($res) {
   unset($_SESSION["family"]);
   $_SESSION["simulate"] = $_SESSION["user"]->id;
-  if (isset($_GET["back"])) $_SESSION["back"] = $_GET["back"];
+  if (isset($_GET["back"])) $_SESSION["back"] = getVarString("back");
   $res->auth = getUserAuthorization($res->id);
   $_SESSION["user"] = $res;
 }
 
 function simulate_main() {
   // Starting or ending a simulation changes the authenticated identity.
-  if ((isset($_SESSION["simulate"]) || isset($_GET["id"])) && !ct_csrf_validate()) {
+  if ((isset($_SESSION["simulate"]) || getVarInt("id") > 0) && !ct_csrf_validate()) {
     addErrorMessage(t("error.occured"));
     return "";
   }
@@ -77,18 +77,18 @@ function simulate_main() {
       unset($_SESSION["back"]);
       return _simulateRedirect($back);
     }
-    return _simulateRedirect(isset($_GET["link"]) ? $_GET["link"] : "home");
+    return _simulateRedirect(getVarString("link", "home"));
   }
 
-  if (isset($_GET["id"])) {
+  if (($simulate_id = getVarInt("id")) > 0) {
     if (!_simulateCanManage()) {
       addErrorMessage(t("no.permission.for", t("simulate.user")));
       return "";
     }
-    $res = churchcore_getPersonById((int) $_GET["id"]);
+    $res = churchcore_getPersonById($simulate_id);
     if (_simulateIsValidPerson($res)) {
       _simulateUser($res);
-      return _simulateRedirect(isset($_GET["location"]) ? $_GET["location"] : "home");
+      return _simulateRedirect(getVarString("location", "home"));
     }
     addErrorMessage(t("email.not.found"));
     return "";

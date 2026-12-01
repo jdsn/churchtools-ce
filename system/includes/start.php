@@ -297,7 +297,7 @@ function loadUserObjectInSession() {
 function pleaseAcceptDatasecurity() {
   global $user, $q;
   include_once (CHURCHWIKI . "/churchwiki.php");
-  if (getVar("acceptsecurity")) {
+  if (getVarBool("acceptsecurity")) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !ct_csrf_validate()) {
       addErrorMessage(t("error.occured"));
       return "";
@@ -513,12 +513,12 @@ function churchtools_app() {
   // in HTML/JS output, include paths and class autoloading.
   $default_q = getConf("site_startpage", "home");
   if (!is_string($default_q) || !preg_match('#^[A-Za-z0-9_/-]{1,100}$#', $default_q)) $default_q = "home";
-  $q = getVar("q", $default_q);
-  if (!is_string($q) || !preg_match('#^[A-Za-z0-9_/-]{1,100}$#', $q)) $q = $default_q;
+  $q = getVarString("q", $default_q);
+  if (!preg_match('#^[A-Za-z0-9_/-]{1,100}$#', $q)) $q = $default_q;
   $q_orig = $q;
   // $currentModule is needed for class autoloading and maybe other include paths
   list ($currentModule) = explode('/', $q); // get first part of $q or churchcore
-  $embedded = getVar("embedded", false);
+  $embedded = getVarBool("embedded", false);
 
   $base_url = getBaseUrl();
   if ($config) {
@@ -612,10 +612,9 @@ function churchtools_app() {
 
       if ($success) {
         // Is there a loginstr which does not fit to the current logged in user?
-        $loginstr = getVar("loginstr");
-        $login_id = getVar("id");
-        $has_loginstr = is_string($loginstr) && $loginstr !== ''
-                        && (is_string($login_id) || is_int($login_id)) && (string) $login_id !== '';
+        $loginstr = getVarString("loginstr");
+        $login_id = getVarInt("id");
+        $has_loginstr = $loginstr !== '' && $login_id > 0;
         if ($has_loginstr && userLoggedIn() && (string) $_SESSION["user"]->id !== (string) $login_id) {
           logout_current_user();
           if (session_status() !== PHP_SESSION_ACTIVE) session_start();
@@ -640,7 +639,7 @@ function churchtools_app() {
   // probably some more logic could be removed from them by setting some more variables here
   // put header/footer into new file layout.php and add a variable $content
   $lang     = getConf("language");
-  $simulate = getVar("simulate", false, $_SESSION);
+  $simulate = getVarBool("simulate", false, $_SESSION);
   $sitename = getConf("site_name");
   $sitewebsite = getConf("site_website");
   if (getConf("test")) $sitename .= " TEST ";
