@@ -1079,12 +1079,12 @@ function checkForDBUpdates() {
   $is_admin = (isset($_SESSION['user']) && is_object($_SESSION['user'])
                && !empty($_SESSION['user']->id)
                && user_access('administer settings', 'churchcore'));
+  $given_token = isset($_POST['install_token']) ? $_POST['install_token']
+               : (isset($_GET['install_token']) ? $_GET['install_token'] : '');
   $install_authorized = false;
 
   if ($db_version === 'nodb') {
     $configured_token = getConf('install_token', false);
-    $given_token = isset($_POST['install_token']) ? $_POST['install_token']
-                 : (isset($_GET['install_token']) ? $_GET['install_token'] : '');
     $install_authorized = $is_cli
       || (is_string($configured_token) && $configured_token !== ''
           && is_string($given_token) && hash_equals($configured_token, $given_token));
@@ -1103,9 +1103,20 @@ function checkForDBUpdates() {
     }
   }
   else if (!$is_cli && !$is_admin) {
-    addErrorMessage('<h3>Database update required</h3>'
-      . '<p>Please log in as an administrator. Database migrations are no longer executed for anonymous visitors.</p>');
-    return false;
+    // Allow upgrades without a working login on very old schemas, but only
+    // with a configured one-time/update token.
+    $configured_update_token = getConf('update_token', false);
+    $update_authorized = (is_string($configured_update_token) && $configured_update_token !== ''
+      && is_string($given_token) && hash_equals($configured_update_token, $given_token));
+    if (!$update_authorized) {
+      addErrorMessage('<h3>Database update required</h3>'
+        . '<p>Please log in as an administrator. Database migrations are no longer executed for anonymous visitors.</p>'
+        . '<p>If login is not possible on this old schema, add <code>update_token</code> to the site configuration and submit it:</p>'
+        . '<form method="post"><label>Update token<br>'
+        . '<input type="password" name="install_token" autocomplete="off">'
+        . '</label> <button type="submit">Run database update</button></form>');
+      return false;
+    }
   }
 
   // Serialise migrations; parallel requests must not run the same ALTERs.
