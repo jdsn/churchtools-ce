@@ -4,7 +4,7 @@
   <p>Neuigkeiten in <i><?= ct_h($notifyName) ?></i>:
   <ul>
 <?php foreach ($messages as $m): ?>
-    <li><?= ct_h($m->date) ?> - <?= $m->text ?>
+    <li><?= ct_h($m->date) ?> - <?= nl2br(ct_h($m->text)) ?>
 <?php  endforeach; ?>
   </ul>
   <p>
