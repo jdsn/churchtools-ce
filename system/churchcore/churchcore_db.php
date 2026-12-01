@@ -43,12 +43,20 @@ function cleanI18nFiles() {
 function createI18nFile($modulename) {
   global $config, $files_dir;
 
-  if (!file_exists("$files_dir/files/messages/")) mkdir("$files_dir/files/messages", 0777, true);
+  $modulename = preg_replace('/[^A-Za-z0-9_]/', '', (string) $modulename);
+  if ($modulename === '') return '';
+  $language = isset($config["language"]) ? (string) $config["language"] : DEFAULT_LANGUAGE;
+  if (!preg_match('/^[A-Za-z]{2}(?:_[A-Za-z]{2})?$/', $language)) $language = DEFAULT_LANGUAGE;
 
-  $filename = "$files_dir/files/messages/$modulename" . "_" . $config["language"] . ".js";
+  $dir = "$files_dir/files/messages";
+  if (!is_dir($dir)) @mkdir($dir, 0750, true);
+  if (!is_dir($dir) || !is_writable($dir)) return '';
+  @chmod($dir, 0750);
+
+  $filename = "$dir/{$modulename}_{$language}.js";
   if (!file_exists($filename)) {
     $i18n = new TextBundle("system/$modulename/resources/messages");
-    $i18n->load($modulename, $config["language"]);
+    $i18n->load($modulename, $language);
     $i18n->writeJSFile($filename, $modulename);
   }
   return $filename;

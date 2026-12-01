@@ -166,6 +166,36 @@ class qqFileUploader {
           return array('error' => t('file.is.empty'));
       }
       // ---------------------------------------------------------
+      // 4b. Inhalt grob gegen die erlaubte Dateiendung prüfen
+      // ---------------------------------------------------------
+      $mime_by_ext = array(
+          'jpg'  => array('image/jpeg'),
+          'jpeg' => array('image/jpeg'),
+          'png'  => array('image/png'),
+          'pdf'  => array('application/pdf'),
+          'txt'  => array('text/plain', 'application/octet-stream'),
+          'docx' => array(
+              'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+              'application/zip', 'application/octet-stream'),
+          'xlsx' => array(
+              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+              'application/zip', 'application/octet-stream'),
+          'sng'  => array('text/plain', 'application/octet-stream', 'application/xml', 'text/xml'),
+      );
+      $detected_mime = null;
+      if (class_exists('finfo')) {
+          $finfo = new finfo(FILEINFO_MIME_TYPE);
+          $detected_mime = $finfo->file($filename_absolute);
+      }
+      elseif (function_exists('mime_content_type')) {
+          $detected_mime = mime_content_type($filename_absolute);
+      }
+      if ($detected_mime !== null && isset($mime_by_ext[strtolower($ext)])
+          && !in_array($detected_mime, $mime_by_ext[strtolower($ext)], true)) {
+          @unlink($filename_absolute);
+          return array('error' => t('invalid.fileextension.should.be.one.of.this', implode(', ', $this->allowedExtensions)));
+      }
+      // ---------------------------------------------------------
       // 5. ERST JETZT Datenbankeintrag erstellen
       // ---------------------------------------------------------
       $id = null;

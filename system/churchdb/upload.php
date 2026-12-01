@@ -217,7 +217,7 @@ class qqFileUploader {
 
         $pathinfo = pathinfo($this->file->getName());
 
-        $filename = $pathinfo['filename'] ?? '';
+        $filename = preg_replace('/[^A-Za-z0-9_\-]/', '', $pathinfo['filename'] ?? '');
         $ext = strtolower($pathinfo['extension'] ?? '');
 
         if ($filename === '' || $ext === '') {
@@ -234,13 +234,10 @@ class qqFileUploader {
             );
         }
 
-        if (!$replaceOldFile) {
-            while (file_exists($uploadDirectory . $filename . '.' . $ext)) {
-            $filename .= random_int(10, 99);
-            }
-        }
-
-        $temporaryFile = $uploadDirectory . $filename . '.' . $ext;
+        // Use a random temporary name; never trust the client-supplied name
+        // for the path that will be written below the web root.
+        $temporaryFile = rtrim($uploadDirectory, '/\\') . '/upload_' .
+                         bin2hex(random_bytes(12)) . '.' . $ext;
 
         if (!$this->file->save($temporaryFile)) {
             return array(
@@ -341,7 +338,7 @@ class qqFileUploader {
         );
 
         // Die verarbeitete Datei wird immer als echtes JPEG gespeichert.
-        $newFilename = md5(uniqid('', true)) . '.jpg';
+        $newFilename = bin2hex(random_bytes(16)) . '.jpg';
         $destinationFile = $photoDirectory . $newFilename;
 
         $saved = imagejpeg(
@@ -371,14 +368,14 @@ function churchdb__uploadImage() {
     return;
   }
 
-  // list of valid extensions, ex. array("jpeg", "xml", "bmp")
-  $allowedExtensions = array();
+  // list of valid image extensions
+  $allowedExtensions = array('jpg', 'jpeg', 'png', 'gif');
   // max file size in bytes
   $sizeLimit = 6 * 1024 * 1024;
 
   $uploader = new qqFileUploader($allowedExtensions, $sizeLimit);
-  if (!file_exists("$files_dir/tmp"))
-    mkdir("$files_dir/tmp",0777,true);
+  if (!is_dir("$files_dir/tmp")) @mkdir("$files_dir/tmp", 0700, true);
+  @chmod("$files_dir/tmp", 0700);
   $result = $uploader->handleUpload("$files_dir/tmp/");
   // to pass data through iframe you will need to encode all html tags
   echo htmlspecialchars(json_encode($result), ENT_NOQUOTES);

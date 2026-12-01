@@ -47,8 +47,8 @@ spl_autoload_register('my_autoload');
 function includePlugins() {
   $res = glob("system/main/plugins/*.php");
   if ($res!==false) {
-    foreach (glob("system/main/plugins/*.php") as $filename) {
-      include $filename;
+    foreach ($res as $filename) {
+      if (is_file($filename) && !is_link($filename)) include $filename;
     }
   }
 }
@@ -163,13 +163,12 @@ function getConf($var, $default = false) {
  * @param string $dir; directory name
  */
 function cleanDir($dir) {
-  if (is_dir($dir)) {
-    $objects = scandir($dir);
-    foreach ($objects as $object) {
-      if ($object != "." && $object != "..") {
-        if (filetype($dir."/".$object) != "dir") {
-          unlink($dir."/".$object);
-        }
+  if (!is_string($dir) || strpos($dir, '..') !== false || !is_dir($dir)) return;
+  $objects = scandir($dir);
+  foreach ($objects as $object) {
+    if ($object != "." && $object != "..") {
+      if (!is_dir($dir."/".$object)) {
+        unlink($dir."/".$object);
       }
     }
   }
@@ -182,16 +181,17 @@ function cleanDir($dir) {
  * @param string $dir; directory name
  */
 function rrmDir($dir) {
-  if (is_dir($dir)) {
-    $objects = scandir($dir);
-    foreach ($objects as $object) {
-      if ($object != "." && $object != "..") {
-        if (filetype($dir."/".$object) == "dir") rrmDir($dir."/".$object); else unlink($dir."/".$object);
-      }
+  if (!is_string($dir) || strpos($dir, '..') !== false || !is_dir($dir)) return;
+  $objects = scandir($dir);
+  foreach ($objects as $object) {
+    if ($object != "." && $object != "..") {
+      $path = $dir."/".$object;
+      if (is_link($path) || !is_dir($path)) unlink($path);
+      else rrmDir($path);
     }
-    reset($objects);
-    rmdir($dir);
   }
+  reset($objects);
+  rmdir($dir);
 }
 
 /**

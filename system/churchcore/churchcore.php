@@ -164,16 +164,29 @@ function churchcore__filedownload() {
     drupal_not_found();
     return;
   }
-  // Pfad bestimmen
+  // Pfad bestimmen und auf das jeweilige Basisverzeichnis begrenzen
   if (preg_match('/^[0-9a-f]{64}$/i', $file->filename)) {
+    $base_dir = realpath("$files_dir/blobs");
     $filepath = "$files_dir/blobs/{$file->filename}";
   } else {
-    $filepath = "$files_dir/files/{$file->domain_type}/{$file->domain_id}/{$file->filename}";
+    $domain_type = preg_replace('/[^A-Za-z0-9_\-]/', '', (string) $file->domain_type);
+    $domain_id = (int) $file->domain_id;
+    $safe_name = basename((string) $file->filename);
+    if ($domain_type === '' || $domain_id <= 0 || $safe_name !== (string) $file->filename) {
+      drupal_not_found();
+      return;
+    }
+    $base_dir = realpath("$files_dir/files/$domain_type/$domain_id");
+    $filepath = "$files_dir/files/$domain_type/$domain_id/$safe_name";
   }
-  if (!is_readable($filepath)) {
+  $real_file = realpath($filepath);
+  if ($base_dir === false || $real_file === false
+      || strpos($real_file, rtrim($base_dir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR) !== 0
+      || !is_readable($real_file)) {
     drupal_not_found();
     return;
   }
+  $filepath = $real_file;
   // Datei öffnen
   $handle = fopen($filepath, 'rb');
   if ($handle === false) {
