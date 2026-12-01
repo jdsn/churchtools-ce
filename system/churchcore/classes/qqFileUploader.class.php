@@ -285,6 +285,7 @@ class qqUploadedFileXhr {
      * der ChurchTools-Installation verwendet.
      */
     private function createTempFile() {
+        global $files_dir;
         if (!isset($this->tmpfile)) {
             $input = fopen('php://input', 'rb');
             if ($input === false) {
@@ -297,7 +298,9 @@ class qqUploadedFileXhr {
             * Kein tempnam(), da PHP sonst bei Problemen
             * automatisch auf /tmp zurückfallen kann.
             */
-            $tempDir = dirname(__FILE__);
+            $tempDir = rtrim((string) $files_dir, '/\\') . '/tmp';
+            if (!is_dir($tempDir)) @mkdir($tempDir, 0700, true);
+            @chmod($tempDir, 0700);
             if (!is_dir($tempDir) || !is_writable($tempDir)) {
                 fclose($input);
                 return false;
