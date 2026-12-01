@@ -61,6 +61,31 @@ function ct_valid_language($language) {
 }
 
 /**
+ * Check the optional allowed_hosts configuration against the request host.
+ * Supports exact names and wildcard entries such as *.example.org.
+ */
+function ct_config_host_allowed($config) {
+  if (!is_array($config) || empty($config['allowed_hosts'])) return true;
+  $allowed = $config['allowed_hosts'];
+  if (!is_array($allowed)) {
+    $allowed = array_filter(array_map('trim', explode(',', (string) $allowed)));
+  }
+  $host = preg_replace('/:[0-9]+$/', '', ct_request_host());
+  $host = strtolower((string) $host);
+  if ($host === '' || $host === 'unknown') return false;
+  foreach ($allowed as $entry) {
+    $entry = strtolower(trim((string) $entry));
+    if ($entry === '') continue;
+    if ($entry === $host) return true;
+    if (strpos($entry, '*.') === 0) {
+      $suffix = substr($entry, 1);
+      if ($suffix !== '' && substr($host, -strlen($suffix)) === $suffix) return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Escape a value for HTML output.
  */
 function ct_html($value) {
@@ -176,6 +201,26 @@ function loadConfig() {
     addErrorMessage($error_message);
   }
 //  else $config["_current_config_file"] = $cnf_location;
+  if (is_array($config)) {
+    if (!ct_config_host_allowed($config)) {
+      addErrorMessage('This host is not allowed for this installation.');
+      return null;
+    }
+    if (isset($config['db_name']) && !preg_match('/^[A-Za-z0-9_]+$/', (string) $config['db_name'])) {
+      addErrorMessage('Invalid database name in configuration.');
+      return null;
+    }
+    if (isset($config['prefix']) && !preg_match('/^[A-Za-z0-9_]*$/', (string) $config['prefix'])) {
+      addErrorMessage('Invalid database prefix in configuration.');
+      return null;
+    }
+    if (isset($config['language']) && !ct_valid_language($config['language'])) {
+      unset($config['language']);
+    }
+    if (isset($config['timezone']) && !in_array((string) $config['timezone'], timezone_identifiers_list(), true)) {
+      unset($config['timezone']);
+    }
+  }
   return $config;
 }
 
