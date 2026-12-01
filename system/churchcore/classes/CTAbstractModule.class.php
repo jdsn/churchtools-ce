@@ -90,13 +90,18 @@ abstract class CTAbstractModule implements CTModuleInterface {
    * @param array $params array(sub, val)
    */
   public function setCookie($params) {
-    setcookie($params["sub"], $params["val"], time() + 60 * 60 * 24 * 30); // 30 days
+    $name = isset($params["sub"]) ? (string) $params["sub"] : "";
+    $value = isset($params["val"]) && is_scalar($params["val"]) ? (string) $params["val"] : "";
+    if (!preg_match('/^[A-Za-z0-9_\-]{1,64}$/', $name) || strlen($value) > 4096) return;
+    ct_set_auth_cookie($name, $value, time() + 60 * 60 * 24 * 30); // 30 days
   }
 
   public function setLanguage($params) {
     global $user;
-    setcookie("language", $params["language"], time() + 60 * 60 * 24 * 30); // 30 days
-    _churchcore_savePidUserSetting("churchcore", $user->id, "language", $params["language"]);
+    $language = isset($params["language"]) ? (string) $params["language"] : "";
+    if (!preg_match('/^[A-Za-z]{2}(?:_[A-Za-z]{2})?$/', $language)) return;
+    ct_set_auth_cookie("language", $language, time() + 60 * 60 * 24 * 30); // 30 days
+    _churchcore_savePidUserSetting("churchcore", $user->id, "language", $language);
   }
 
   /**

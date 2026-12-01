@@ -7,6 +7,10 @@ function do_cron() {
   global $files_dir;
   ct_log("Cron-Job started.", 2, -1, 'cron');
 
+  // Do not keep delivered mail bodies forever.
+  db_query("DELETE FROM {cc_mail_queue}
+            WHERE send_date IS NOT NULL AND modified_date < DATE_SUB(NOW(), INTERVAL 90 DAY)");
+
   //delete temporary files (and sessions) older than one day
   $tempDir = $files_dir . '/tmp/';
   foreach (array_slice(scandir($tempDir), 2) as $file) {

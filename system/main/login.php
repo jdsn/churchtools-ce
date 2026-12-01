@@ -55,9 +55,9 @@ function login_main() {
     // check for login with one time login key in url
     // e.g. http://localhost:8888/bootstrap/?q=profile&loginstr=123&id=8
     else if (($loginstr = getVarString("loginstr")) !== "" && ($id = getVarInt('id')) > 0) {
-      // delete login strings older then 14 days
+      // delete one-time login keys older than two days
       db_query("DELETE FROM {cc_loginstr}
-                WHERE DATEDIFF( current_date, create_date ) > 13");
+                WHERE DATEDIFF( current_date, create_date ) > 1");
 
       $res = db_query("SELECT * FROM {cc_loginstr}
                        WHERE loginstr=:loginstr AND person_id=:id",
