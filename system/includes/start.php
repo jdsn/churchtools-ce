@@ -638,6 +638,14 @@ function churchtools_app() {
       }
       else {
         @chmod($tmp_dir, 0700);
+        $tmp_htaccess = $tmp_dir . '/.htaccess';
+        if (!file_exists($tmp_htaccess)) {
+          @file_put_contents($tmp_htaccess,
+            "Options -Indexes\n"
+            . "<IfModule mod_authz_core.c>\n  Require all denied\n</IfModule>\n"
+            . "<IfModule !mod_authz_core.c>\n  Order allow,deny\n  Deny from all\n</IfModule>\n");
+          @chmod($tmp_htaccess, 0640);
+        }
         session_save_path($tmp_dir);
         $session_name = "ChurchTools_" . preg_replace('/[^A-Za-z0-9_]/', '_', (string) $config["db_name"]);
         session_name($session_name);
