@@ -23,6 +23,50 @@ $embedded = false; // is calling is with embedding=true (without menu etc.)
 $i18n = null; // translation object
 $ajax = false; // to find out if its an ajax call
 
+/**
+ * Return a validated request host (including optional port).
+ * HTTP_HOST and SERVER_NAME can both be influenced by the client in common
+ * server configurations. Only accept a syntactically valid host name so that
+ * the value cannot be used for path traversal, header injection or to poison
+ * links that are sent by e-mail.
+ */
+function ct_request_host() {
+  $pattern = '/^(?:\[[0-9A-Fa-f:.]+\]|[a-z0-9](?:[a-z0-9.\-]{0,251}[a-z0-9])?)(?::[0-9]{1,5})?$/';
+  $host = isset($_SERVER['HTTP_HOST']) ? strtolower(trim((string) $_SERVER['HTTP_HOST'])) : '';
+  if (!preg_match($pattern, $host)) {
+    $host = isset($_SERVER['SERVER_NAME']) ? strtolower(trim((string) $_SERVER['SERVER_NAME'])) : '';
+  }
+  if ($host === '' || !preg_match($pattern, $host)) return 'unknown';
+  return $host;
+}
+
+/**
+ * Return a validated server name without port (used for config file lookup).
+ */
+function ct_server_name() {
+  $name = isset($_SERVER['SERVER_NAME']) ? strtolower(trim((string) $_SERVER['SERVER_NAME'])) : '';
+  if (!preg_match('/^[a-z0-9](?:[a-z0-9.\-]{0,251}[a-z0-9])?$/', $name)) {
+    $name = preg_replace('/:[0-9]+$/', '', ct_request_host());
+    if ($name === 'unknown') $name = '';
+  }
+  if (!preg_match('/^[a-z0-9](?:[a-z0-9.\-]{0,251}[a-z0-9])?$/', $name)) return '';
+  return $name;
+}
+
+/**
+ * Validate a language/locale identifier before it is used in a file path.
+ */
+function ct_valid_language($language) {
+  return is_string($language) && preg_match('/^[A-Za-z]{2}(?:_[A-Za-z]{2})?$/', $language) === 1;
+}
+
+/**
+ * Escape a value for HTML output.
+ */
+function ct_html($value) {
+  return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
 // TODO: most functions should be moved to churchcore/functions.php
 // then the remaining code may be put into index.php
 // or we could put the content of churchtools_main direct in this file
@@ -57,10 +101,12 @@ function handleShutdown() {
         . ' (line ' . $error['line'] . '): '
         . preg_replace('/\\s+/', ' ', $error['message']);
 
-    if (!headers_sent()) {
-        header('X-CT-Error: ' . $message);
+    // Do not disclose local file paths and internal error details to clients.
+    // The old X-CT-Error header was readable by every visitor.
+    if (!empty($GLOBALS['config']['debug']) && !headers_sent()) {
+        header('X-CT-Error: ' . str_replace(array("\r", "\n"), ' ', $message));
     } else {
-        error_log('Could not send X-CT-Error header, headers already sent. Error: ' . $message);
+        error_log('ChurchTools fatal error: ' . $message);
     }
 }
 
@@ -76,10 +122,11 @@ function loadConfig() {
   global $files_dir;
   // Unix default. Should have ".conf" extension as per standards.
   $config = null;
+  $server_name = ct_server_name();
   // read config, based on subdomain.
   // WARNING: This code dont works for per IP address access and supports only last subdomain.
-  if (strpos($_SERVER["SERVER_NAME"], ".") > 0) {
-    $subdomain = substr($_SERVER["SERVER_NAME"], 0, strpos($_SERVER["SERVER_NAME"], "."));
+  if (strpos($server_name, ".") > 0) {
+    $subdomain = substr($server_name, 0, strpos($server_name, "."));
     $cnf_location = SITES . "/$subdomain/churchtools.config";
     if (file_exists($cnf_location)) {
       $config = parse_ini_file($cnf_location);
@@ -102,20 +149,21 @@ function loadConfig() {
   // still no config? Look fo r host specific config in etc
   // Package installed, per domain.
   // All possible virt-hosts in HTTP server has to be symlinked to it.
-  $cnf_location = "/etc/churchtools/hosts/" . $_SERVER["SERVER_NAME"] . ".conf";
-  if ($config == null && @file_exists($cnf_location)) {
+  $cnf_location = "/etc/churchtools/hosts/" . $server_name . ".conf";
+  if ($config == null && $server_name !== '' && @file_exists($cnf_location)) {
     $config = parse_ini_file($cnf_location);
 	$config["_current_config_file"] = $cnf_location;
   }
 
   //
   if ($config == null) { // TODO: maybe use template
+    $server_name_html = ct_html($server_name);
     $error_message = "<h3>" . t('error.config.file.not.found') . "</h3>
         <p>Expected locations are:
         <ul>
           <li>Default appliance: <code>/etc/churchtools/default.conf</code></li>
-          <li>Per-domain appliance: <code>/etc/churchtools/hosts/" . $_SERVER["SERVER_NAME"] . ".conf</code></li>
-          <li>Shared hosting per domain: <code><i>YOUR_INSTALLATION</i>/sites/" . $_SERVER["SERVER_NAME"] . "/churchtools.config</code></li>
+          <li>Per-domain appliance: <code>/etc/churchtools/hosts/" . $server_name_html . ".conf</code></li>
+          <li>Shared hosting per domain: <code><i>YOUR_INSTALLATION</i>/sites/" . $server_name_html . "/churchtools.config</code></li>
           <li>Hosting per sub-domain: <code><i>YOUR_INSTALLATION</i>/sites/<b>&lt;subdomain&gt;.&lt;domain&gt;</b>/churchtools.config</code></li>
           <li>Shared hosting default (single installation):
               <code><i>YOUR_INSTALLATION</i>/" . DEFAULT_SITE . "/churchtools.config</code>
@@ -176,15 +224,22 @@ function loadMapping() {
  */
 function loadUserObjectInSession() {
   global $q;
+  $session_cookie = (isset($_COOKIE['CC_SessionId']) && is_string($_COOKIE['CC_SessionId'])
+                     && preg_match('/^[A-Za-z0-9]{16,128}$/', $_COOKIE['CC_SessionId']))
+                    ? $_COOKIE['CC_SessionId'] : null;
+
   if (!isset($_SESSION['user'])) {
     // Wenn nicht ausgeloggt wird und RememberMe bei der letzten Anmeldung aktiviert wurde
-    if ($q != "logout" && isset($_COOKIE['RememberMe']) && $_COOKIE['RememberMe'] == 1) {
-      if (isset($_COOKIE['CC_SessionId'])) {
+    if ($q != "logout" && isset($_COOKIE['RememberMe']) && (string) $_COOKIE['RememberMe'] === '1') {
+      if ($session_cookie !== null) {
 
+        // Only accept sessions that are still within the documented 7 day
+        // lifetime. The cleanup query in login_user() is not a security check.
         $res = db_query("SELECT * FROM {cc_session}
-                         WHERE session=:session AND hostname=:hostname",
-                         array(":session" => $_COOKIE['CC_SessionId'],
-                               ":hostname" => $_SERVER["HTTP_HOST"]
+                         WHERE session=:session AND hostname=:hostname
+                           AND datum >= DATE_SUB(NOW(), INTERVAL 7 DAY)",
+                         array(":session" => $session_cookie,
+                               ":hostname" => ct_request_host()
                ));
         // if session exists, read user data
         if ($res) {
@@ -196,8 +251,9 @@ function loadUserObjectInSession() {
                              array (":id" => $res->person_id))
                              ->fetch();
             $res->auth = getUserAuthorization($res->id);
+            if (session_status() === PHP_SESSION_ACTIVE) session_regenerate_id(true);
             $_SESSION['user'] = $res;
-            addInfoMessage(t('welcome.back.x', $res->vorname), true);
+            addInfoMessage(t('welcome.back.x', ct_html($res->vorname)), true);
           }
         }
       }
@@ -206,15 +262,15 @@ function loadUserObjectInSession() {
   }
   else {
     $_SESSION["user"]->auth = getUserAuthorization($_SESSION["user"]->id);
-    if (isset($_COOKIE['CC_SessionId'])) {
+    if ($session_cookie !== null) {
       $dt = new DateTime();
 
       db_query("UPDATE {cc_session} SET datum=:datum
                 WHERE person_id=:p_id AND session=:session AND hostname=:hostname",
                 array (":datum" => $dt->format('Y-m-d H:i:s'),
-                       ":session" => $_COOKIE['CC_SessionId'],
+                       ":session" => $session_cookie,
                        ":p_id" => $_SESSION["user"]->id,
-                       ":hostname" => $_SERVER["HTTP_HOST"],
+                       ":hostname" => ct_request_host(),
                 ));
     }
   }
@@ -227,22 +283,27 @@ function pleaseAcceptDatasecurity() {
   global $user, $q;
   include_once (CHURCHWIKI . "/churchwiki.php");
   if (getVar("acceptsecurity")) {
+    // Parameterized query: never interpolate session/user values into SQL.
     db_query("UPDATE {cdb_person}
-              SET acceptedsecurity=current_date()
-              WHERE id=$user->id");
-    $user->acceptedsecurity = new DateTime();
+              SET acceptedsecurity=CURDATE()
+              WHERE id=:id",
+              array(':id' => (int) $user->id));
+    $user->acceptedsecurity = date('Y-m-d H:i:s');
     addInfoMessage(t("datasecurity.accept.thanks"));
 
     return churchtools_processRequest($q);
   }
 
   $data = churchwiki_load("Sicherheitsbestimmungen", 1);
-  $text = str_replace("[Vorname]", $user->vorname, $data->text);
-  $text = str_replace("[Nachname]", $user->name, $text);
-  $text = str_replace("[Spitzname]", ($user->spitzname == "" ? $user->vorname : $spitzname), $text);
+  $wiki_text = isset($data->text) ? $data->text : '';
+  $text = str_replace("[Vorname]", ct_html((string) $user->vorname), $wiki_text);
+  $text = str_replace("[Nachname]", ct_html((string) $user->name), $text);
+  $nickname = (isset($user->spitzname) && $user->spitzname != "") ? $user->spitzname : (string) $user->vorname;
+  $text = str_replace("[Spitzname]", ct_html($nickname), $text);
 
   $text = '<div class="container-fluid"><div class="well">' . $text;
-  $text .= '<a href="?q=' . $q . '&acceptsecurity=true" class="btn btn-important">' . t("datasecurity.accept") . '</a>';
+  $accept_url = '?q=' . rawurlencode((string) $q) . '&amp;acceptsecurity=true';
+  $text .= '<a href="' . ct_html($accept_url) . '" class="btn btn-important">' . t("datasecurity.accept") . '</a>';
   $text .= '</div></div>';
 
   return $text;
@@ -259,9 +320,20 @@ function churchtools_processRequest($_q) {
   global $mapping, $config, $q;
 
   $content = "";
+  if (!is_string($_q)) $_q = '';
+  $noauth_pages = array();
+  if (isset($mapping["page_with_noauth"])) {
+    if (is_array($mapping["page_with_noauth"])) $noauth_pages = $mapping["page_with_noauth"];
+    elseif (is_string($mapping["page_with_noauth"])) $noauth_pages = array_filter(array_map('trim', explode(',', $mapping["page_with_noauth"])));
+  }
+  $config_noauth_pages = array();
+  if (isset($config["page_with_noauth"])) {
+    if (is_array($config["page_with_noauth"])) $config_noauth_pages = $config["page_with_noauth"];
+    elseif (is_string($config["page_with_noauth"])) $config_noauth_pages = array_filter(array_map('trim', explode(',', $config["page_with_noauth"])));
+  }
 
   // include mapped file
-  if (isset($mapping[$_q])) {
+  if ($_q !== '' && isset($mapping[$_q])) {
     include_once (SYSTEM . "/" . $mapping[$_q]);
 
     $param = "main";
@@ -270,8 +342,8 @@ function churchtools_processRequest($_q) {
       $_q = substr($_q, 0, strpos($_q, "/"));
     }
 
-    if ((!user_access("view", $_q)) && (!in_array($_q, $mapping["page_with_noauth"])) && ($_q != "login")
-         && (!in_array($_q, (isset($config["page_with_noauth"]) ? $config["page_with_noauth"] : array ())))) {
+    if ((!user_access("view", $_q)) && (!in_array($_q, $noauth_pages, true)) && ($_q != "login")
+         && (!in_array($_q, $config_noauth_pages, true))) {
       if (!userLoggedIn()) {
       // only show login
         if (strrpos($q, "ajax") === false) {
@@ -288,7 +360,7 @@ function churchtools_processRequest($_q) {
       else {
         $name = $_q;
         if (isset($config[$_q . "_name"])) $name = $config[$_q . "_name"];
-        addInfoMessage(t("no.permission.for", $name));
+        addInfoMessage(t("no.permission.for", ct_html($name)));
 
         return "";
       }
@@ -298,7 +370,7 @@ function churchtools_processRequest($_q) {
     if ($content == null) die();
   }
   else
-    addErrorMessage(t("mapping.not.found", "<i>$_q</i>"));
+    addErrorMessage(t("mapping.not.found", "<i>" . ct_html($_q) . "</i>"));
   return $content;
 }
 
@@ -310,6 +382,12 @@ function churchtools_processRequest($_q) {
  * It calls churchtools_app().
  */
 function churchtools_main() {
+  if (!headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: same-origin');
+  }
+  // Do not let index.php's display_errors=1 leak errors during bootstrap.
+  if (getenv('CHURCHTOOLS_DEBUG') !== '1') @ini_set('display_errors', '0');
   try {
     require ("system/includes/constants.php");
     include_once (INCLUDES."/functions.php");
@@ -317,25 +395,35 @@ function churchtools_main() {
     churchtools_app();
   }
   catch ( SQLException $e ) {
-    //  TODO: get sql and show it to admin only
-    //  if (DEBUG) {
-    //  echo "<h3>PDO-Error:</h3>", $db->errorCode(), "<br>", $db->lastQuery(), '<br>';
-    //  }
-    //  else {
-    //  echo "<h3>Database-Error:</h3>", "There is an error";
-    //  }
-
-    CTException::reportError ( $e );
+    // Never print raw SQL, parameters or PDO messages to visitors.
+    error_log('ChurchTools SQL error: ' . $e->getMessage());
+    if (!empty($GLOBALS['config']['debug'])) {
+      echo '<div class="alert alert-error"><h3>Database error</h3><p>'
+           . ct_html($e->getMessage()) . '</p></div>';
+    }
+    else {
+      echo '<div class="alert alert-error"><h3>Sorry, but there is an error.</h3></div>';
+    }
   }
   catch ( CTException $e ) {
-    $e->reportError ( $e );
+    error_log('ChurchTools error: ' . $e->getMessage());
+    if (!empty($GLOBALS['config']['debug'])) {
+      echo '<div class="alert alert-error"><h3>Sorry, but there is an Error:</h3><p>'
+           . ct_html($e->getMessage()) . '</p></div>';
+    }
+    else {
+      echo '<div class="alert alert-error"><h3>Sorry, but there is an error.</h3></div>';
+    }
   }
   catch ( Exception $e ) {
-    echo '
-<div class="alert alert-error">
-    <h3>Sorry, but there is an Error:</h3>
-    <p><br/>'. $e->getMessage (). '</p>
-  </div>';
+    error_log('ChurchTools exception: ' . $e->getMessage());
+    if (!empty($GLOBALS['config']['debug'])) {
+      echo '<div class="alert alert-error"><h3>Sorry, but there is an Error:</h3><p>'
+           . ct_html($e->getMessage()) . '</p></div>';
+    }
+    else {
+      echo '<div class="alert alert-error"><h3>Sorry, but there is an error.</h3></div>';
+    }
   }
 }
 
@@ -344,13 +432,32 @@ function churchtools_main() {
  */
 function logParams() {
   global $files_dir;
+  if (empty($files_dir) || !is_dir("$files_dir/tmp")) return;
+
   $date = new DateTime();
-  $myVar = $date->format('Y-m-d H:i:s'). " : " . $_SERVER["SERVER_NAME"] . " ";
-  if (isset($_SESSION) && isset($_SESSION["user"])) $myVar .= $_SESSION["user"]->cmsuserid . "[" . $_SESSION["user"]->id . "] ";
-  $myVar .= "- " . $_SERVER['HTTP_USER_AGENT'] . NL;
-  $myVar .= print_r($_REQUEST, true);
+  $myVar = $date->format('Y-m-d H:i:s'). " : " . ct_request_host() . " ";
+  if (isset($_SESSION) && isset($_SESSION["user"])) {
+    $cmsuserid = preg_replace('/[\r\n]+/', ' ', (string) $_SESSION["user"]->cmsuserid);
+    $myVar .= $cmsuserid . "[" . (int) $_SESSION["user"]->id . "] ";
+  }
+  $user_agent = isset($_SERVER['HTTP_USER_AGENT'])
+                ? preg_replace('/[\r\n]+/', ' ', (string) $_SERVER['HTTP_USER_AGENT']) : '';
+  $myVar .= "- " . $user_agent . NL;
+
+  // Do not write passwords, tokens or session identifiers to a log file.
+  $request = $_REQUEST;
+  array_walk_recursive($request, function (&$value, $key) {
+    if (preg_match('/(pass|pwd|secret|token|session|loginstr)/i', (string) $key)) {
+      $value = '***';
+    }
+  });
+  $myVar .= print_r($request, true);
   $myVar .= NL;
-  file_put_contents("$files_dir/tmp/churchtools.log", $myVar, FILE_APPEND);
+
+  $logfile = "$files_dir/tmp/churchtools.log";
+  if (file_put_contents($logfile, $myVar, FILE_APPEND | LOCK_EX) !== false) {
+    @chmod($logfile, 0600);
+  }
 }
 
 /**
@@ -367,52 +474,104 @@ function churchtools_app() {
 
   $files_dir = DEFAULT_SITE;
 
-  // which module is requested?
-  $q = $q_orig = getVar("q", userLoggedIn() ? "home" : getConf("site_startpage", "home"));
+  // Load the configuration first: it is needed by getBaseUrl() to build
+  // trustworthy links and by the session/i18n setup below.
+  $config = loadConfig();
+  // index.php enables display_errors unconditionally. Keep PHP error details
+  // out of HTTP responses unless the administrator explicitly enabled debug.
+  @ini_set('display_errors', empty($config['debug']) ? '0' : '1');
+
+  // which module is requested? Never trust the raw request value: it is used
+  // in HTML/JS output, include paths and class autoloading.
+  $default_q = getConf("site_startpage", "home");
+  if (!is_string($default_q) || !preg_match('#^[A-Za-z0-9_/-]{1,100}$#', $default_q)) $default_q = "home";
+  $q = getVar("q", $default_q);
+  if (!is_string($q) || !preg_match('#^[A-Za-z0-9_/-]{1,100}$#', $q)) $q = $default_q;
+  $q_orig = $q;
   // $currentModule is needed for class autoloading and maybe other include paths
-  list ($currentModule) = explode('/', getVar("q")); // get first part of $q or churchcore
+  list ($currentModule) = explode('/', $q); // get first part of $q or churchcore
   $embedded = getVar("embedded", false);
 
   $base_url = getBaseUrl();
-  $config = loadConfig();
   if ($config) {
     if (db_connect()) {
       // DBConfig overwrites the config files
       loadDBConfig();
+      // Recompute after DB config was merged: site_url may live in cc_config.
+      $base_url = getBaseUrl();
+      @ini_set('display_errors', empty($config['debug']) ? '0' : '1');
 	  
       if (empty($config['site_name'])) $config['site_name'] = 'ChurchTools'; //dont allow site_name to be empty
 
       date_default_timezone_set(getConf("timezone", "Europe/Berlin"));
 
-      if (isset($_COOKIE["language"])) $config["language"] = $_COOKIE["language"];
+      // The language is used in file names (i18n bundles, templates) and in
+      // HTML output. Only accept a plain locale such as "de" or "de_DE".
+      $language = null;
+      if (isset($_COOKIE["language"]) && ct_valid_language($_COOKIE["language"])) {
+        $language = $_COOKIE["language"];
+      }
+      elseif (isset($config["language"]) && ct_valid_language($config["language"])) {
+        $language = $config["language"];
+      }
+      if ($language === null) {
+        $language = DEFAULT_LANGUAGE;
+        if (!empty($_SERVER['HTTP_ACCEPT_LANGUAGE'])
+            && preg_match('/^\s*([A-Za-z]{2})/', (string) $_SERVER['HTTP_ACCEPT_LANGUAGE'], $m)) {
+          $language = strtolower($m[1]);
+        }
+      }
+      $config["language"] = $language;
 
       // Load i18n churchcore-bundle
-      if (!isset($config["language"])) {
-        if (isset($_SERVER['HTTP_ACCEPT_LANGUAGE'])) $config["language"] = substr($_SERVER['HTTP_ACCEPT_LANGUAGE'], 0, 2);
-        else $config["language"] = DEFAULT_LANGUAGE;
-      }
       $i18n = new TextBundle(CHURCHCORE . "/resources/messages");
       $i18n->load("churchcore", ($config["language"] != null ? $config["language"] : null));
 
       // Session Init
-      if (!file_exists($files_dir . "/tmp")) @mkdir($files_dir . "/tmp", 0775, true);
-      if (!file_exists($files_dir . "/tmp")) {
+      $tmp_dir = $files_dir . "/tmp";
+      if (!is_dir($tmp_dir)) @mkdir($tmp_dir, 0700, true);
+      if (!is_dir($tmp_dir)) {
         // Admin should act accordingly, default suggestion is 0755.
         addErrorMessage(t("permission.denied.write.dir", $files_dir));
       }
-      else session_save_path($files_dir . "/tmp");
-      session_name("ChurchTools_" . $config["db_name"]);
-      session_start();
+      else {
+        @chmod($tmp_dir, 0700);
+        session_save_path($tmp_dir);
+        $session_name = "ChurchTools_" . preg_replace('/[^A-Za-z0-9_]/', '_', (string) $config["db_name"]);
+        session_name($session_name);
+
+        if (session_status() === PHP_SESSION_NONE) {
+          $secure_cookie = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off');
+          ini_set('session.use_strict_mode', '1');
+          ini_set('session.use_only_cookies', '1');
+          ini_set('session.cookie_httponly', '1');
+          ini_set('session.cookie_samesite', 'Lax');
+          if ($secure_cookie) ini_set('session.cookie_secure', '1');
+          session_set_cookie_params(array(
+            'lifetime' => 0,
+            'path'     => '/',
+            'domain'   => '',
+            'secure'   => $secure_cookie,
+            'httponly' => true,
+            'samesite' => 'Lax',
+          ));
+          session_start();
+        }
+      }
       register_shutdown_function('handleShutdown');
 
       // Check for offline mode. If it's activated display message and return false;
       if (getConf("site_offline") == 1) {
-        if (!isset($_SESSION["user"]) || !in_array($_SESSION["user"]->id, getConf("admin_ids"))) {
+        $admin_ids = getConf("admin_ids");
+        if (!is_array($admin_ids)) {
+          $admin_ids = array_filter(array_map('trim', explode(',', (string) $admin_ids)));
+        }
+        $admin_ids = array_map('intval', $admin_ids);
+        if (!isset($_SESSION["user"]) || !in_array((int) $_SESSION["user"]->id, $admin_ids, true)) {
           echo t("site.is.down");
           return false;
         }
       }
-      $embedded = getVar("embedded", false);
       $mapping = loadMapping();
       $success = true;
       // Check for DB-Updates and loginstr only if this is not an ajax call.
@@ -420,14 +579,18 @@ function churchtools_app() {
         $success = checkForDBUpdates();
       }
 
-      // Log if debug ist activated
-      if (isset($config["debug"])) logParams();
+      // Log only if debug is actually enabled (isset() was true for debug=0 too).
+      if (!empty($config["debug"])) logParams();
 
       if ($success) {
         // Is there a loginstr which does not fit to the current logged in user?
-        if (getVar("loginstr") && getVar("id") && userLoggedIn() && $_SESSION["user"]->id != getVar("id")) {
+        $loginstr = getVar("loginstr");
+        $login_id = getVar("id");
+        $has_loginstr = is_string($loginstr) && $loginstr !== ''
+                        && (is_string($login_id) || is_int($login_id)) && (string) $login_id !== '';
+        if ($has_loginstr && userLoggedIn() && (string) $_SESSION["user"]->id !== (string) $login_id) {
           logout_current_user();
-          session_start();
+          if (session_status() !== PHP_SESSION_ACTIVE) session_start();
         }
         else
           loadUserObjectInSession();

@@ -13,19 +13,19 @@
   
   <?php if (userLoggedIn()): ?>
       <a href="#" id="email_admin" title="<?=t("write.email.to.admin")?>"><img src="<?=CHURCHCORE?>/images/email.png" style="max-width:16px"/></a>&nbsp;
-      <a href="#" id="language_selector"><img src="<?=CHURCHCORE?>/images/flag_<?=$lang?>.png" style="max-width:16px"/></a>&nbsp;
+      <a href="#" id="language_selector"><img src="<?=CHURCHCORE?>/images/flag_<?= htmlspecialchars((string) $lang, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>.png" style="max-width:16px"/></a>&nbsp;
   <?php else: ?>
   <?php //TODO: for which is a flag without function needed? ?>
-      <img src="<?=CHURCHCORE?>/images/flag_<?=$lang?>.png" style="max-width:16px"/>&nbsp;
+      <img src="<?=CHURCHCORE?>/images/flag_<?= htmlspecialchars((string) $lang, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>.png" style="max-width:16px"/>&nbsp;
   <?php endif; ?>
     </p>
 
     <p>
   <?php if (getConf("cronjob_delay") > 0): ?>
-      <img width="0" height="0" src="?q=cron&standby=true" />
+      <img width="0" height="0" src="?q=cron&amp;standby=true" />
   <?php endif; ?>
 <?php endif; ?>
-      <small>&copy; <a href="http://www.churchtools.de" target="_blank">www.churchtools.de</a> v<?=$config["version"]?></small>
+      <small>&copy; <a href="http://www.churchtools.de" target="_blank">www.churchtools.de</a> v<?= htmlspecialchars(isset($config["version"]) ? (string) $config["version"] : '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></small>
     </p>
 
     </footer>

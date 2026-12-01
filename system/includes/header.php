@@ -1,8 +1,20 @@
+<?php
+// Local safety net if header.php is ever included without start.php.
+if (!function_exists('ct_html')) {
+  function ct_html($value) {
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+  }
+}
+$header_noauth_pages = (isset($mapping["page_with_noauth"]) && is_array($mapping["page_with_noauth"]))
+                       ? $mapping["page_with_noauth"] : array();
+$header_module_title = ($n = getConf($q . "_name")) ? $n : $q;
+$header_family = isset($_SESSION["family"]) && is_array($_SESSION["family"]) ? $_SESSION["family"] : array();
+?>
 <!DOCTYPE html>
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <title><?= $sitename?> - <?= (($n = getConf($q."_name")) ? $n : $q) ?></title>
+  <title><?= ct_html($sitename) ?> - <?= ct_html($header_module_title) ?></title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="ChurchTools">
   <meta name="author" content="">
@@ -38,7 +50,7 @@
     'bootstrap'            => BOOTSTRAP_VERSION,
     'bootstrapMultiselect' => BOOTSTRAP_MULTISELECT_VERSION,
     'fullcalendar'         => FULLCALENDAR_VERSION,
-  ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?>;
+  ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
   </script>
 
   <script src="<?= CHURCHCORE ?>/shortcut.js"></script>
@@ -48,17 +60,17 @@
   <script src="<?= createI18nFile("churchcore") . "?" . JS_VERSION ?>"></script>
   <script>
       var settings=new Object();
-      settings.files_url="<?= $base_url . $files_dir ?>";
-      settings.base_url="<?= $base_url ?>";
-      settings.q="<?= $q ?>";
+      settings.files_url=<?= json_encode($base_url . $files_dir, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
+      settings.base_url=<?= json_encode($base_url, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
+      settings.q=<?= json_encode((string) $q, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
       settings.user=new Object();
 <?php if (isset($user)): ?>
-      settings.user.id="<?= $user->id ?>";
-      settings.user.vorname="<?= $user->vorname ?>";
-      settings.user.name="<?= $user->name ?>";
+      settings.user.id=<?= json_encode((int) $user->id) ?>;
+      settings.user.vorname=<?= json_encode((string) $user->vorname, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
+      settings.user.name=<?= json_encode((string) $user->name, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
 <?php endif; ?>
-      version=<?= getConf("version") ?>;
-      jsversion=<?= JS_VERSION ?>;
+      version=<?= json_encode((string) getConf("version"), JSON_INVALID_UTF8_SUBSTITUTE) ?>;
+      jsversion=<?= json_encode(JS_VERSION, JSON_INVALID_UTF8_SUBSTITUTE) ?>;
     </script>
 
   <!-- TODO: shouldnt this come from sites (if available) to allow customisation of site icon? -->
@@ -83,8 +95,8 @@
             <span class="icon-bar"></span>
           </a>
           <a class="brand" href=".">
-            <?php if ($logo): ?><img src="<?= $logo ?>" style="max-width:100px;max-height:32px;margin:-10px 4px -8px 0px"/><?php endif; ?>
-            <?= $sitename ?>
+            <?php if ($logo): ?><img src="<?= ct_html($logo) ?>" style="max-width:100px;max-height:32px;margin:-10px 4px -8px 0px"/><?php endif; ?>
+            <?= ct_html($sitename) ?>
           </a>
           
   <?php if (userLoggedIn()): ?>
@@ -95,29 +107,29 @@
       <?php endif; ?>
 
       <a href="#" id="email_admin" title="<?=t("write.email.to.admin")?>"><img src="<?=CHURCHCORE?>/images/email.png" style="max-width:16px;margin-right: 10px;"/></a>
-      <a href="#" id="language_selector" title="<?=t("please.select.your.language")?>"><img src="<?=CHURCHCORE?>/images/flag_<?=$lang?>.png" style="max-width:16px;margin-right: 10px;"/></a>
+      <a href="#" id="language_selector" title="<?=t("please.select.your.language")?>"><img src="<?=CHURCHCORE?>/images/flag_<?= ct_html($lang) ?>.png" style="max-width:16px;margin-right: 10px;"/></a>
 
-      <?php if ($simulate) :?><a class="btn" href="?q=simulate&link=<?= $q ?>"><?= t('exit.simulation') ?></a><?php endif; ?>
+      <?php if ($simulate) :?><a class="btn" href="?q=simulate&amp;link=<?= ct_html(rawurlencode((string) $q)) ?>"><?= t('exit.simulation') ?></a><?php endif; ?>
 
       <a class="btn dropdown-toggle" data-toggle="dropdown" href="#">
-        <i class="icon-user"></i>&nbsp;<span class="hidden-phone"><?= $user->vorname?> <?= $user->name ?></span>
+        <i class="icon-user"></i>&nbsp;<span class="hidden-phone"><?= ct_html($user->vorname) ?> <?= ct_html($user->name) ?></span>
         <span class="caret"></span>
       </a>
 
       <ul class="dropdown-menu">
 
-      <?php if (isset($_SESSION["family"])): ?>
+      <?php if (count($header_family)): ?>
         <?php // TODO: in bootstrap 3.2.0 this looks nice, in CT dropdown-header is missed - manually added to bootstrap for now ?>
                 <li class="dropdown-header"> <?= t('change.to') ?></li>
-        <?php foreach ($_SESSION["family"] as $family): ?>
-                <li><a href="?q=login&family_id=<?= $family->id?>"><?= $family->vorname?> <?= $family->name ?></a></li>
+        <?php foreach ($header_family as $family): ?>
+                <li><a href="?q=login&amp;family_id=<?= (int) $family->id ?>"><?= ct_html($family->vorname) ?> <?= ct_html($family->name) ?></a></li>
         <?php endforeach; ?>
                 <li class="divider"></li>
       <?php endif; ?>
 
       <! 210706-JT: Der Sprung zu den eigenen Daten >
       <?php if (user_access("view", "churchdb") && !empty($user->id)): ?>
-              <li><a href="?q=churchdb#PersonView/searchEntry:#<?= $user->id?>"><?= t('change.own.profil')?></a></li>
+              <li><a href="?q=churchdb#PersonView/searchEntry:#<?= (int) $user->id ?>"><?= t('change.own.profil')?></a></li>
       <?php endif; ?>
 
               <li><a href="?q=profile"><?= isset($user->password) ? t("change.password"): t("set.password") ?></a></li>
@@ -133,7 +145,7 @@
               <li><a href="?q=churchauth"><?= t('admin.permissions')?></a></li>
       <?php endif; ?>
       <?php if (user_access("administer settings", "churchcore")): ?>
-              <li><a href="?q=cron&manual=true"><?= t('start.cronjob')?></a></li>
+              <li><a href="?q=cron&amp;manual=true"><?= t('start.cronjob')?></a></li>
       <?php endif; ?>
       <?php if (user_access("view logfile",        "churchcore")): ?>
               <li><a href="?q=churchcore/logviewer"><?= t('logviewer')?></a></li>
@@ -142,8 +154,8 @@
               <li class="divider"></li>
       <?php endif; ?>
 
-             <li><a href="https://<?= $sitewebsite ?>/" target="_blank"><?= $sitewebsite ?> / v<?=$config["version"]?></small></a></li>
-             <li><a href="?q=about"><?= t('about')?> <?= $sitename ?></a></li>
+             <li><a href="https://<?= ct_html($sitewebsite) ?>/" target="_blank"><?= ct_html($sitewebsite) ?> / v<?= ct_html(isset($config["version"]) ? $config["version"] : "") ?></a></li>
+             <li><a href="?q=about"><?= t('about')?> <?= ct_html($sitename) ?></a></li>
              <li class="divider"></li>
 
              <li><a href="?q=logout"><?= t('logout') ?></a></li>
@@ -169,9 +181,9 @@
     <ul class="nav">
       <?php foreach (churchcore_getModulesSorted() as $key): ?>
         <?php if (getConf($key."_name") && getConf($key."_inmenu") == "1"
-              && (user_access("view", $key) || in_array($key, $mapping["page_with_noauth"]))):?>
+              && (user_access("view", $key) || in_array($key, $header_noauth_pages, true))):?>
                     <li <?= ($q == $key) ? 'class="active"' : "" ?>>
-                    <a href="?q=<?= $key ?>"><?= getConf($key."_name") ?></a></li>
+                    <a href="?q=<?= ct_html(rawurlencode((string) $key)) ?>"><?= ct_html(getConf($key."_name")) ?></a></li>
         <?php endif; ?>
       <?php endforeach; ?>
       </ul>
@@ -185,7 +197,7 @@
 
     <div class="container-fluid" id="page">
     <?php if (getConf("cronjob_delay") > 0): ?>
-      <img alt="" width="0" height="0" src="?q=cron&standby=true" />
+      <img alt="" width="0" height="0" src="?q=cron&amp;standby=true" />
     <?php endif; ?>
   <?php else: ?>
       <body style="background:none">

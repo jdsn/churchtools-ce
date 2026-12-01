@@ -20,8 +20,27 @@
  **/
 function my_autoload($class_name)
 {
-  if (file_exists(CHURCHCORE.CLASSES."/".$class_name.'.class.php')) include CHURCHCORE.CLASSES."/".$class_name.'.class.php';
-  else include constant(strtoupper($GLOBALS['currentModule'])).CLASSES."/".$class_name.'.class.php';
+  // Class names must be plain PHP identifiers. Never build include paths from
+  // arbitrary request data (currentModule is derived from ?q=).
+  if (!is_string($class_name) || !preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $class_name)) {
+    return;
+  }
+
+  $core_file = CHURCHCORE . CLASSES . "/" . $class_name . '.class.php';
+  if (is_file($core_file)) {
+    include $core_file;
+    return;
+  }
+
+  $module = isset($GLOBALS['currentModule']) ? strtoupper((string) $GLOBALS['currentModule']) : '';
+  $allowed_modules = array('CHURCHCORE', 'CHURCHCAL', 'CHURCHDB', 'CHURCHSERVICE',
+                           'CHURCHRESOURCE', 'CHURCHWIKI', 'CHURCHREPORT');
+  if ($module !== '' && in_array($module, $allowed_modules, true) && defined($module)) {
+    $module_file = constant($module) . CLASSES . "/" . $class_name . '.class.php';
+    if (is_file($module_file)) {
+      include $module_file;
+    }
+  }
 }
 spl_autoload_register('my_autoload');
 
@@ -123,16 +142,46 @@ function rrmDir($dir) {
  * @return string
  */
 function getBaseUrl() {
-  $baseUrl = $_SERVER['HTTP_HOST'];
-  $b = $_SERVER['REQUEST_URI'];
+  // Prefer an explicitly configured canonical URL. This is the only reliable
+  // protection against Host-header poisoning in links that are sent by mail
+  // (password reset, one-time login keys, invitations, ...).
+  $configured = getConf('site_url', false);
+  if (!$configured) $configured = getConf('base_url', false);
+  if (is_string($configured) && $configured !== '') {
+    $parts = parse_url($configured);
+    if (is_array($parts) && !empty($parts['host'])
+        && preg_match('/^[A-Za-z0-9](?:[A-Za-z0-9.\-]{0,251}[A-Za-z0-9])?$/', $parts['host'])
+        && in_array(strtolower(isset($parts['scheme']) ? $parts['scheme'] : 'https'), array('http', 'https'), true)) {
+      return rtrim($configured, '/') . '/';
+    }
+  }
+
+  $host_pattern = '/^(?:\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9](?:[A-Za-z0-9.\-]{0,251}[A-Za-z0-9])?)(?::[0-9]{1,5})?$/';
+
+  // HTTP_HOST is client controlled. Only accept a syntactically valid host
+  // name (optionally with port); otherwise fall back to SERVER_NAME.
+  $host = isset($_SERVER['HTTP_HOST']) ? trim((string) $_SERVER['HTTP_HOST']) : '';
+  if (!preg_match($host_pattern, $host)) {
+    $host = isset($_SERVER['SERVER_NAME']) ? trim((string) $_SERVER['SERVER_NAME']) : '';
+    if (!preg_match('/^(?:\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9](?:[A-Za-z0-9.\-]{0,251}[A-Za-z0-9])?)$/', $host)) {
+      $host = 'localhost';
+    }
+  }
+
+  $b = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '/';
+  $b = preg_replace('/[\r\n].*/s', '', $b); // never allow header/response splitting
   if (strpos($b, "/index.php") !== false)
     $b = substr($b, 0, strpos($b, "/index.php"));
   if (strpos($b, "?") !== false)
     $b = substr($b, 0, strpos($b, "?"));
-  $baseUrl = $baseUrl . $b;
-  if ($baseUrl[strlen($baseUrl) - 1] != "/")
+  // Only allow characters that may legitimately occur in a URL path.
+  if (!preg_match('#^[A-Za-z0-9_./~%\-]*$#', $b)) $b = '/';
+
+  $baseUrl = $host . $b;
+  if ($baseUrl === '' || substr($baseUrl, -1) != "/")
     $baseUrl .= "/";
-  if ((isset($_SERVER['HTTPS'])) && ($_SERVER['HTTPS'] != false))
+  $https = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off');
+  if ($https)
     $baseUrl = "https://" . $baseUrl;
   else $baseUrl = "http://" . $baseUrl;
 
@@ -162,40 +211,87 @@ function getCurrentUser() {
 function getTemplateContent($template, $module, $data = false, $type = 'html', $language = null) {
   if (!$language) $language = getConf("language");
   if (!$type) $type = 'html';
+
+  // Everything below is used in a filesystem path. The language in particular
+  // can originate from a user setting/cookie, so it must never contain path
+  // separators or "..". The same applies to the template and module names.
+  if (!is_string($template) || !preg_match('#^[A-Za-z0-9_\-/]+$#', $template)) {
+    throw new CTFail(t('template.x.not.found', (string) $template));
+  }
+  if (!is_string($module) || !preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $module)) {
+    throw new CTFail(t('template.x.not.found', "$template.$type"));
+  }
+  if (!is_string($type) || !preg_match('/^[A-Za-z0-9]{1,10}$/', $type)) $type = 'html';
+  if (!is_string($language) || !preg_match('/^[A-Za-z]{2}(?:_[A-Za-z]{2})?$/', $language)) {
+    $language = DEFAULT_LANGUAGE;
+  }
+
+  $module_const = strtoupper($module);
+  $allowed_modules = array('CHURCHCORE', 'CHURCHCAL', 'CHURCHDB', 'CHURCHSERVICE',
+                           'CHURCHRESOURCE', 'CHURCHWIKI', 'CHURCHREPORT');
+  if (!in_array($module_const, $allowed_modules, true) || !defined($module_const)) {
+    throw new CTFail(t('template.x.not.found', "$template.$type"));
+  }
+  $template_dir = realpath(constant($module_const) . TEMPLATES);
+  if ($template_dir === false) throw new CTFail(t('template.x.not.found', "$template.$type"));
+
   $lang = '_'. $language;
   $defaultLang = '_en';
-  $template = constant(strtoupper($module)) . TEMPLATES . "/$template";
+  $template = constant($module_const) . TEMPLATES . "/$template";
   $filename = "$template$lang.$type";
 
   // try to find template file for current or default lang or lang independently or as plain text with or without lang
   if (file_exists("$template$lang.$type"))             $filename = "$template$lang.$type";
   elseif (file_exists("$template$defaultLang.$type"))  $filename = "$template$defaultLang.$type";
   elseif (file_exists("$template.$type"))              $filename = "$template.$type";
-  elseif (file_exists("$template$lang.$type"))         $filename = "$template$lang.txt";
-  elseif (file_exists("$template$defaultLang.$type"))  $filename = "$template$defaultLang.txt";
-  elseif (file_exists("$template.$type"))              $filename = "$template.txt";
+  elseif (file_exists("$template$lang.txt"))           $filename = "$template$lang.txt";
+  elseif (file_exists("$template$defaultLang.txt"))    $filename = "$template$defaultLang.txt";
+  elseif (file_exists("$template.txt"))                $filename = "$template.txt";
 
-  if (!file_exists($filename)) throw new CTFail(t('template.x.not.found', "$template.$type"));
+  $real_filename = realpath($filename);
+  if ($real_filename === false
+      || strpos($real_filename, rtrim($template_dir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR) !== 0) {
+    throw new CTFail(t('template.x.not.found', "$template.$type"));
+  }
+  $filename = $real_filename;
 
   //get template prefixed with closing php tag to prevent eval take content as php code
-  $content =  '?>' . file_get_contents($filename);
+  $template_code =  '?>' . file_get_contents($filename);
 
   // if no data specified return content
-  if (empty($data)) return $content;
+  if (empty($data)) return $template_code;
 
   // else extract data into current symbole table and eval content to populate variables
   $user = getCurrentUser(); // Get $user not through globals, otherwise it could overloaded through extract()!!
-  $nickname = isset($user->spitzname) ? $user->spitzname : $user->vorname;
-  $surname  = $user->vorname;
-  $name     = $user->name;
+  $nickname = isset($user->spitzname) ? $user->spitzname : (isset($user->vorname) ? $user->vorname : '');
+  $surname  = isset($user->vorname) ? $user->vorname : '';
+  $name     = isset($user->name) ? $user->name : '';
   $sitename = getConf('site_name');
   $siteorganisation = getConf('site_organisation');
   $sitewebsite = getConf('site_website');
   $modulename = getConf($module . '_name', $module);
 
-  if (count($data)) extract($data);
+  $default_vars = array(
+    'user'             => $user,
+    'nickname'         => $nickname,
+    'surname'          => $surname,
+    'name'             => $name,
+    'sitename'         => $sitename,
+    'siteorganisation' => $siteorganisation,
+    'sitewebsite'      => $sitewebsite,
+    'modulename'       => $modulename,
+  );
+  if (!is_array($data)) $data = array();
+
+  // EXTR_SKIP protects the two closure parameters (especially the eval'ed
+  // code) from being overwritten by keys in $data. All other variables,
+  // including the documented defaults above, may be overridden by $data.
+  $render = function ($__ct_code, array $__ct_vars) {
+    extract($__ct_vars, EXTR_SKIP);
+    eval($__ct_code);
+  };
   ob_start();
-  eval($content);
+  $render($template_code, array_merge($default_vars, $data));
   $content = ob_get_contents();
   ob_end_clean();
   if (!$content) throw new CTFail(t('error.occured'));  //TODO: refine error message
@@ -210,9 +306,19 @@ function getTemplateContent($template, $module, $data = false, $type = 'html', $
  * @param string $module
  */
 function getTemplateContentTemp($template, $module, $params) {
-  extract ($params);
+  if (!is_string($template) || !preg_match('#^[A-Za-z0-9_\-/]+$#', $template)) return '';
+  if (!is_string($module) || !preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $module)) return '';
+  $module_const = strtoupper($module);
+  $allowed_modules = array('CHURCHCORE', 'CHURCHCAL', 'CHURCHDB', 'CHURCHSERVICE',
+                           'CHURCHRESOURCE', 'CHURCHWIKI', 'CHURCHREPORT');
+  if (!in_array($module_const, $allowed_modules, true) || !defined($module_const)) return '';
+  $template_dir = realpath(constant($module_const) . TEMPLATES);
+  $filename = realpath(constant($module_const) . TEMPLATES . "/$template.html");
+  if ($template_dir === false || $filename === false
+      || strpos($filename, rtrim($template_dir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR) !== 0) return '';
+  if (is_array($params)) extract($params, EXTR_SKIP);
   ob_start();
-  include(constant(strtoupper($module)) . TEMPLATES . "/$template.html");
+  include($filename);
 //   include(constant(strtoupper($module)) . TEMPLATES . (empty($hasError) ? "/$template.html" : 'error.html'));
   $content = ob_get_contents();
   ob_end_clean();

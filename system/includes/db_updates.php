@@ -1,7 +1,8 @@
 <?php
 
 function set_version($db_version) {
-  db_query("update {cc_config} set value='$db_version' where name='version'");
+  db_query("update {cc_config} set value=:value where name='version'",
+           array(':value' => (string) $db_version));
   set_time_limit(300);
 }
 
@@ -17,6 +18,10 @@ function run_db_updates($db_version) {
   global $config, $base_url, $user, $files_dir;
 
   set_time_limit(300);
+
+  // Only set while running the initial installation; the password is shown
+  // once so that a fresh installation no longer uses admin/admin.
+  $initial_admin_password = null;
 
   switch($db_version) {
     case 'nodb':
@@ -316,8 +321,10 @@ function run_db_updates($db_version) {
           aenderunguser varchar(20) DEFAULT NULL,
           PRIMARY KEY (id)
         ) ENGINE=MyISAM  DEFAULT CHARSET=utf8");
+        $initial_admin_password = bin2hex(random_bytes(12));
         db_query("INSERT INTO {cdb_person} VALUES
-           (1, 'Admin', 'Admin', '21232f297a57a5a743894a0e4a801fc3', NULL, null, 0, '', '', '', '', '', '', '', '', '', '', 'admin@example.com', '', '', 'admin', now(), now(), 'admin')");
+           (1, 'Admin', 'Admin', :password, NULL, null, 0, '', '', '', '', '', '', '', '', '', '', 'admin@example.com', '', '', 'admin', now(), now(), 'admin')",
+           array(':password' => scramble_password($initial_admin_password)));
         db_query("CREATE TABLE {cdb_station} (
           id int(11) NOT NULL,
           bezeichnung varchar(20) NOT NULL,
@@ -846,10 +853,14 @@ function run_db_updates($db_version) {
       $files=churchcore_getTableData("cc_file");
       if ($files!=null) {
         foreach($files as $file) {
-          if (!file_exists("$files_dir/files/$file->domain_type"))
-            mkdir("$files_dir/files/$file->domain_type",0777,true);
-          if (file_exists("$files_dir/files/$file->domain_id"))
-            rename("$files_dir/files/$file->domain_id", "$files_dir/files/$file->domain_type/$file->domain_id");
+          // Never build filesystem paths from unvalidated database content.
+          $domain_type = preg_replace('/[^A-Za-z0-9_\-]/', '', (string) $file->domain_type);
+          $domain_id   = preg_replace('/[^A-Za-z0-9_\-]/', '', (string) $file->domain_id);
+          if ($domain_type === '' || $domain_id === '') continue;
+          if (!file_exists("$files_dir/files/$domain_type"))
+            mkdir("$files_dir/files/$domain_type",0755,true);
+          if (file_exists("$files_dir/files/$domain_id"))
+            rename("$files_dir/files/$domain_id", "$files_dir/files/$domain_type/$domain_id");
         }
       }
       set_version("2.16");
@@ -1890,7 +1901,7 @@ function run_db_updates($db_version) {
     // Change the save method for intelligente groups to separte usersettings for each group
     $db=db_query("select * from {cc_usersettings} where modulename='churchdb' and attrib='filter'");
     foreach ($db as $filter) {
-      $arr=unserialize($filter->value);
+      $arr=unserialize($filter->value, array('allowed_classes' => false));
       if ($arr!=null)
         foreach ($arr as $key=>$val) {
           churchcore_saveUserSetting("churchdb", $filter->person_id, "myFilter[".$key."]", $val);
@@ -2418,9 +2429,18 @@ function run_db_updates($db_version) {
   $link=' <a href="https://intern.churchtools.de/?q=churchwiki#WikiView/filterWikicategory_id:0/doc:changelog/" target="_clean">Neuigkeiten anschauen</a>';
 
   if ($db_version == "nodb")
-    addInfoMessage("Datenbankupdates ausgef&uuml;hrt auf v$software_version.");
+    addInfoMessage("Datenbankupdates ausgef&uuml;hrt auf v" . htmlspecialchars((string) $software_version, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . ".");
   else
-    addInfoMessage("Datenbankupdates ausgef&uuml;hrt von <I>".getConf("site_name")."</i>. Versionswechsel von $db_version auf $software_version. $link");
+    addInfoMessage("Datenbankupdates ausgef&uuml;hrt von <I>".getConf("site_name")."</i>. Versionswechsel von "
+                   . htmlspecialchars((string) $db_version, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                   . " auf " . htmlspecialchars((string) $software_version, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                   . ". $link");
+
+  if ($initial_admin_password !== null) {
+    addInfoMessage("Initiales Admin-Passwort: <b>"
+      . htmlspecialchars($initial_admin_password, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+      . "</b><br/>Bitte nach dem ersten Login sofort &auml;ndern.");
+  }
   // cleandir("$files_dir/files/messages/"); //delete temporal i18n files -- 250208-JT: ToDo: Warum wird hier gelöscht?
   $sitename=$config["site_name"];
   if (isset($config["site_mail"])) {
