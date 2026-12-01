@@ -40,7 +40,9 @@ $header_family = isset($_SESSION["family"]) && is_array($_SESSION["family"]) ? $
 
   <script src="<?= ASSETS ?>/bootstrap-<?= BOOTSTRAP_VERSION ?>/js/bootstrap.js"></script>
 
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"
+          integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g"
+          crossorigin="anonymous"></script>
 
   <script>
   window.ASSET_SETTINGS = <?php echo json_encode([
