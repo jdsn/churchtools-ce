@@ -50,6 +50,11 @@ function _simulateUser($res) {
 }
 
 function simulate_main() {
+  // Starting or ending a simulation changes the authenticated identity.
+  if ((isset($_SESSION["simulate"]) || isset($_GET["id"])) && !ct_csrf_validate()) {
+    addErrorMessage(t("error.occured"));
+    return "";
+  }
   // Ending an existing simulation must still work if the administrator's
   // permission was revoked in the meantime.
   if (!isset($_SESSION["simulate"]) && !_simulateCanManage()) {

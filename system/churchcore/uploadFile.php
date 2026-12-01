@@ -23,6 +23,11 @@ function churchcore__uploadfile() {
 
   $sizeLimit = ($s = getConf('max_uploadfile_size_kb')) ? ($s * 1024) : (10 * 1024 * 1024);
 
+  if (!ct_csrf_validate()) {
+    echo htmlspecialchars(json_encode(array('error' => 'Invalid CSRF token')), ENT_NOQUOTES);
+    return;
+  }
+
   $result = null;
   try {
     $uploader = new qqFileUploader($allowedExtensions, $sizeLimit);

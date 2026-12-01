@@ -70,6 +70,43 @@ function getVar($var, $default = false, &$array = false) {
 }
 
 /**
+ * Per-session CSRF token.
+ */
+function ct_csrf_token() {
+  if (session_status() !== PHP_SESSION_ACTIVE) {
+    return '';
+  }
+  if (empty($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+  }
+  return $_SESSION['csrf_token'];
+}
+
+/**
+ * Validate a CSRF token from POST, query string or the X-CSRF-Token header.
+ */
+function ct_csrf_validate($token = null) {
+  if ($token === null) {
+    if (isset($_POST['csrf_token'])) $token = $_POST['csrf_token'];
+    elseif (isset($_GET['csrf_token'])) $token = $_GET['csrf_token'];
+    elseif (isset($_SERVER['HTTP_X_CSRF_TOKEN'])) $token = $_SERVER['HTTP_X_CSRF_TOKEN'];
+    else $token = '';
+  }
+  if (!is_string($token) || $token === '') return false;
+  $expected = (session_status() === PHP_SESSION_ACTIVE && isset($_SESSION['csrf_token']))
+              ? (string) $_SESSION['csrf_token'] : '';
+  return $expected !== '' && hash_equals($expected, $token);
+}
+
+/**
+ * Hidden input for HTML forms.
+ */
+function ct_csrf_field() {
+  return '<input type="hidden" name="csrf_token" value="'
+       . htmlspecialchars(ct_csrf_token(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">';
+}
+
+/**
  * Read var from $config or $mapping and return the value or default.
  *
  * @param array $var

@@ -69,6 +69,8 @@ $header_family = isset($_SESSION["family"]) && is_array($_SESSION["family"]) ? $
       settings.user.vorname=<?= json_encode((string) $user->vorname, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
       settings.user.name=<?= json_encode((string) $user->name, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
 <?php endif; ?>
+      settings.csrf_token=<?= json_encode(ct_csrf_token(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+      jQuery.ajaxSetup({headers: {"X-CSRF-Token": settings.csrf_token}});
       version=<?= json_encode((string) getConf("version"), JSON_INVALID_UTF8_SUBSTITUTE) ?>;
       jsversion=<?= json_encode(JS_VERSION, JSON_INVALID_UTF8_SUBSTITUTE) ?>;
     </script>
@@ -109,7 +111,7 @@ $header_family = isset($_SESSION["family"]) && is_array($_SESSION["family"]) ? $
       <a href="#" id="email_admin" title="<?=t("write.email.to.admin")?>"><img src="<?=CHURCHCORE?>/images/email.png" style="max-width:16px;margin-right: 10px;"/></a>
       <a href="#" id="language_selector" title="<?=t("please.select.your.language")?>"><img src="<?=CHURCHCORE?>/images/flag_<?= ct_html($lang) ?>.png" style="max-width:16px;margin-right: 10px;"/></a>
 
-      <?php if ($simulate) :?><a class="btn" href="?q=simulate&amp;link=<?= ct_html(rawurlencode((string) $q)) ?>"><?= t('exit.simulation') ?></a><?php endif; ?>
+      <?php if ($simulate) :?><a class="btn" href="?q=simulate&amp;link=<?= ct_html(rawurlencode((string) $q)) ?>&amp;csrf_token=<?= ct_html(ct_csrf_token()) ?>"><?= t('exit.simulation') ?></a><?php endif; ?>
 
       <a class="btn dropdown-toggle" data-toggle="dropdown" href="#">
         <i class="icon-user"></i>&nbsp;<span class="hidden-phone"><?= ct_html($user->vorname) ?> <?= ct_html($user->name) ?></span>
@@ -145,7 +147,7 @@ $header_family = isset($_SESSION["family"]) && is_array($_SESSION["family"]) ? $
               <li><a href="?q=churchauth"><?= t('admin.permissions')?></a></li>
       <?php endif; ?>
       <?php if (user_access("administer settings", "churchcore")): ?>
-              <li><a href="?q=cron&amp;manual=true"><?= t('start.cronjob')?></a></li>
+              <li><a href="?q=cron&amp;manual=true&amp;csrf_token=<?= ct_html(ct_csrf_token()) ?>"><?= t('start.cronjob')?></a></li>
       <?php endif; ?>
       <?php if (user_access("view logfile",        "churchcore")): ?>
               <li><a href="?q=churchcore/logviewer"><?= t('logviewer')?></a></li>
@@ -158,7 +160,7 @@ $header_family = isset($_SESSION["family"]) && is_array($_SESSION["family"]) ? $
              <li><a href="?q=about"><?= t('about')?> <?= ct_html($sitename) ?></a></li>
              <li class="divider"></li>
 
-             <li><a href="?q=logout"><?= t('logout') ?></a></li>
+             <li><a href="?q=logout&amp;csrf_token=<?= ct_html(ct_csrf_token()) ?>"><?= t('logout') ?></a></li>
            </ul>
          </div>
          <div class="pull-right">

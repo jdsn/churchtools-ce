@@ -66,6 +66,10 @@ class CTAjaxHandler {
    * @return string
    */
   function call_alt() {
+    if (!ct_csrf_validate()) {
+      http_response_code(403);
+      return jsend()->error("Invalid CSRF token");
+    }
     $params = isset($_GET["func"]) ? $_GET : $_POST;
     
     if (!$func = getVar('func')) {
@@ -112,6 +116,10 @@ class CTAjaxHandler {
    * Call function and return JSON (JSend) result.
    */
   function call() {
+      if (!ct_csrf_validate()) {
+          http_response_code(403);
+          return jsend()->error("Invalid CSRF token");
+      }
       // Quelle der Parameter konsistent wählen
       $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
       $params = ($method === 'POST') ? $_POST : $_GET;

@@ -35,6 +35,11 @@ function do_cron() {
 function cron_main() {
   global $config;
   
+  if (getVar("manual") && !ct_csrf_validate()) {
+    addErrorMessage(t("error.occured"));
+    return "";
+  }
+
   // always send reminders and reminders
   churchcore_sendReminders();
   churchcore_sendMails();

@@ -2685,7 +2685,7 @@ PersonView.prototype.renderAuthDialog = function (id) {
 
   elem.find("a").click(function() {
     if ($(this).attr("id")=="simulatePerson") {
-      window.location.href="?q=simulate&id="+a.id+"&location=churchdb";
+      window.location.href="?q=simulate&id="+a.id+"&location=churchdb&csrf_token="+settings.csrf_token;
       return false;
     }
     else if ($(this).attr("id")=="invitatePerson") {
@@ -3223,7 +3223,7 @@ PersonView.prototype.renderDetails = function (id) {
       if ((masterData.settings.hideSimulateQuestion=="1") || (confirm("Wirklich "+a.vorname+" "+a.name+" simulieren? Simulation kann durch das Benutzer-Menu beendet werden."))) {
         if (masterData.settings.hideSimulateQuestion==null)
           churchInterface.jsendWrite({func:"saveSetting", sub:"hideSimulateQuestion", val:"1"}, null, false);
-        window.location.href="?q=simulate&id="+allPersons[id].id+"&location=churchdb";
+        window.location.href="?q=simulate&id="+allPersons[id].id+"&location=churchdb&csrf_token="+settings.csrf_token;
       }
     }
     else if (fieldname.indexOf("grp_")==0) {

@@ -2837,7 +2837,7 @@ ListView.prototype.addFurtherListCallbacks = function(cssid) {
           return false;
         });
         element.find("a.simulate-person").click(function() {
-          window.location.href="?q=simulate&id="+$(this).attr("data-id")+"&location=churchservice";
+          window.location.href="?q=simulate&id="+$(this).attr("data-id")+"&location=churchservice&csrf_token="+settings.csrf_token;
           return false;
         });
         element.find("a.email-person").click(function() {

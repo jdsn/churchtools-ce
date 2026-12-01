@@ -115,6 +115,13 @@ class CTForm {
 
     // check if dada was sent
     if ($formData = getVar($this->getName(), false)) {
+      // Reject forged form submissions before touching any form field.
+      if (!ct_csrf_validate()) {
+        addErrorMessage(t("error.occured"));
+        $formData = false;
+      }
+    }
+    if ($formData) {
       // reset all checkboxes
       foreach ($this->fields as $field) {
         if ($field->getFieldType() == "CHECKBOX") $field->setValue("off");
@@ -144,7 +151,10 @@ class CTForm {
     if ($this->subheader) $txt .= "<p>$this->subheader</p>";
 
     $txt .= '<div class="form">'.NL;
-    $txt .= '<form class="well form-vertical" id="verticalForm" action="' .$_SERVER["REQUEST_URI"]/* $q_orig*/ . '" method="post">'.NL;
+    $action = isset($_SERVER["REQUEST_URI"]) ? (string) $_SERVER["REQUEST_URI"] : '';
+    $txt .= '<form class="well form-vertical" id="verticalForm" action="' .
+            htmlspecialchars($action, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" method="post">'.NL;
+    $txt .= ct_csrf_field() . NL;
     if ($this->help_url) {
       $txt .= '<label class="ct_help_label"><a title="' . t("getting.help") .
 			'" href="https://ct.feg-nuernberg.de/?q=churchwiki#WikiView/filterWikicategory_id:1/doc:' . $this->help_url . '" target="_clean">';

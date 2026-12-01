@@ -298,6 +298,10 @@ function pleaseAcceptDatasecurity() {
   global $user, $q;
   include_once (CHURCHWIKI . "/churchwiki.php");
   if (getVar("acceptsecurity")) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !ct_csrf_validate()) {
+      addErrorMessage(t("error.occured"));
+      return "";
+    }
     // Parameterized query: never interpolate session/user values into SQL.
     db_query("UPDATE {cdb_person}
               SET acceptedsecurity=CURDATE()
@@ -317,8 +321,11 @@ function pleaseAcceptDatasecurity() {
   $text = str_replace("[Spitzname]", ct_html($nickname), $text);
 
   $text = '<div class="container-fluid"><div class="well">' . $text;
-  $accept_url = '?q=' . rawurlencode((string) $q) . '&amp;acceptsecurity=true';
-  $text .= '<a href="' . ct_html($accept_url) . '" class="btn btn-important">' . t("datasecurity.accept") . '</a>';
+  $accept_url = '?q=' . rawurlencode((string) $q);
+  $text .= '<form method="post" action="' . ct_html($accept_url) . '">'
+         . ct_csrf_field()
+         . '<button type="submit" name="acceptsecurity" value="true" class="btn btn-important">'
+         . t("datasecurity.accept") . '</button></form>';
   $text .= '</div></div>';
 
   return $text;
@@ -349,6 +356,12 @@ function churchtools_processRequest($_q) {
 
   // include mapped file
   if ($_q !== '' && isset($mapping[$_q])) {
+    // Protect every AJAX endpoint, including handlers that do not use
+    // CTAjaxHandler. The JS layer sends the token via X-CSRF-Token.
+    if (strpos($_q, 'ajax') !== false && !ct_csrf_validate()) {
+      drupal_json_output(jsend()->error("Invalid CSRF token"));
+      die();
+    }
     include_once (SYSTEM . "/" . $mapping[$_q]);
 
     $param = "main";

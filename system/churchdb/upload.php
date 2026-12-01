@@ -366,6 +366,11 @@ class qqFileUploader {
 function churchdb__uploadImage() {
   global $files_dir;
 
+  if (!ct_csrf_validate()) {
+    echo htmlspecialchars(json_encode(array('error' => 'Invalid CSRF token')), ENT_NOQUOTES);
+    return;
+  }
+
   // list of valid extensions, ex. array("jpeg", "xml", "bmp")
   $allowedExtensions = array();
   // max file size in bytes

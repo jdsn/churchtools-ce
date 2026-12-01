@@ -261,7 +261,7 @@ AuthView.prototype.getListHeader = function() {
 AuthView.prototype.addFurtherListCallbacks  = function() {
   var t=this;
   $("#cdb_content #simulate").click(function() {
-    window.location.href="?q=simulate&id="+$(this).parents("tr").attr("id")+"&location=home&back=churchauth";
+    window.location.href="?q=simulate&id="+$(this).parents("tr").attr("id")+"&location=home&back=churchauth&csrf_token="+settings.csrf_token;
   });
   $("#searchEntry").keyup(function() {
     if ($(this).val()!="") {

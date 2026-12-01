@@ -1233,6 +1233,10 @@ qq.extend(qq.UploadHandlerXhr.prototype, {
             file,
             name
         );
+        // CSRF protection for the upload endpoint.
+        if (window.settings && settings.csrf_token) {
+            formData.append('csrf_token', settings.csrf_token);
+        }
         // Zusätzliche CT-Parameter übernehmen
         params = params || {};
         for (var key in params) {
