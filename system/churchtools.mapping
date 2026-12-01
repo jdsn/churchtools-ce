@@ -1,6 +1,6 @@
 ; $Id$
 ; Be careful, this setting controls the database structure updates
-churchtools_version=2.607
+churchtools_version=2.608
 
 home = main/home.php
 home/ajax = main/home.php

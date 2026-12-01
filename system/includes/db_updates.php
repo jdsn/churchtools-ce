@@ -2414,12 +2414,19 @@ function run_db_updates($db_version) {
     set_version("2.607");
 
 
-  //case '2.607':
-
-
-  //  set_version("2.608");
-    //ToDo: Eventuell die cc_wikicategory WHERE id = 0 löschen, da diese nicht mehr gebraucht wird
-    // keine DB-Änderungen, nur die Version wird erhöht, da die Version 2.606 zu viele Anpassungen erhalten hat
+  case '2.607':
+    db_query("CREATE TABLE IF NOT EXISTS {cc_password_reset} (
+      id int(11) NOT NULL AUTO_INCREMENT,
+      person_id int(11) NOT NULL,
+      token_hash varchar(64) NOT NULL,
+      expires datetime NOT NULL,
+      used_yn int(1) NOT NULL DEFAULT 0,
+      created_date datetime NOT NULL,
+      PRIMARY KEY (id),
+      KEY person_id (person_id),
+      KEY token_hash (token_hash)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    set_version("2.608");
 
   } //end switch
 

@@ -83,7 +83,7 @@ function login_main() {
     $txt .= $form->render();
     $txt .= '<script>jQuery("#newpwd").click(function(k,a) {
          if (confirm("' . t('want.to.receive.new.password') . '")) {
-           window.location.href="?q=login/newpwd&email="+jQuery("#LoginForm_email").val();
+           window.location.href="?q=login/newpwd";
             }
           });</script>';
   }
@@ -173,42 +173,121 @@ function validateLogin($form) {
   }
 }
 
-function login__newpwd() {
-  $txt = "";
-  if ($email = getVar("email")) {
-    $res = db_query("SELECT COUNT(*) c FROM {cdb_person}
-                     WHERE email=:email AND archiv_yn=0",
-                     array(':email' => $email))
-           ->fetch();
-    if ($res->c == 0) {
-      $txt .= '
-      <div class="alert alert-error">
-          <p>' . t('login.error.longtext', '<a href="mailto:' . getConf("site_mail") . '">' . getConf("site_mail") . '</a>') . '
-      </div>';
-    }
-    else {
-      $newpwd = random_string(8);
-      // TODO: not needed to send passwords by email, use one time login key instead
-      // TODO: use email template
-      $scrambled_password = scramble_password($newpwd);
-      db_query("UPDATE {cdb_person}
-                SET password='" . $scrambled_password . "'
-                WHERE email=:email",
-                array(':email' => $email));
+/**
+ * Look up a valid, unused password reset token.
+ */
+function _login_get_reset_row($token, $person_id) {
+  if (!is_string($token) || $token === '' || (int) $person_id <= 0) return null;
+  return db_query("SELECT * FROM {cc_password_reset}
+                   WHERE token_hash=:hash AND person_id=:id
+                     AND used_yn=0 AND expires>=NOW()",
+                   array(':hash' => hash('sha256', $token),
+                         ':id'   => (int) $person_id))->fetch();
+}
 
-      $content = "<h3>" . t('hello') . "</h3>
-        <p>" . t('new.password.requested.for.x.is.y', "<i>$email</i>", $newpwd) . "</p>";
-      churchcore_systemmail($email, "[" . getConf('site_name') . "] Neues Passwort", $content, true, 1);
-      churchcore_sendMails(1);
-      $txt .= '<div class="alert alert-info">' . t('new.password.was.sent.to.x', "<i>$email</i>") . '</div>';
-      ct_log("Neues Passwort angefordert: $email", 2, "-1", "login");
-    }
+/**
+ * Request a password reset link. The response is intentionally identical for
+ * existing and non-existing addresses.
+ */
+function validatePasswordResetRequest($form) {
+  global $base_url;
+  $email = htmlspecialchars_decode((string) $form->fields["email"]->getValue(), ENT_QUOTES);
+  $email = trim($email);
+  addInfoMessage(t('new.password.was.sent.to.x', '<i>' . htmlspecialchars($email, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</i>'));
+
+  if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return null;
+
+  // Simple throttling: no more than three requests per account and hour.
+  $person = db_query("SELECT id FROM {cdb_person}
+                      WHERE email=:email AND active_yn=1 AND archiv_yn=0",
+                     array(':email' => $email))->fetch();
+  if (!$person) return null;
+
+  $recent = db_query("SELECT COUNT(*) c FROM {cc_password_reset}
+                      WHERE person_id=:id AND created_date>=DATE_SUB(NOW(), INTERVAL 1 HOUR)",
+                     array(':id' => $person->id))->fetch();
+  if ($recent && (int) $recent->c >= 3) return null;
+
+  $token = bin2hex(random_bytes(32));
+  db_query("DELETE FROM {cc_password_reset}
+            WHERE person_id=:id AND (used_yn=1 OR expires<NOW())",
+           array(':id' => $person->id));
+  db_query("INSERT INTO {cc_password_reset}
+              (person_id, token_hash, expires, used_yn, created_date)
+            VALUES (:id, :hash, DATE_ADD(NOW(), INTERVAL 2 HOUR), 0, NOW())",
+           array(':id' => $person->id, ':hash' => hash('sha256', $token)));
+
+  $link = rtrim($base_url, '/') . '/?q=login/newpwd&resetstr=' . rawurlencode($token) . '&id=' . (int) $person->id;
+  $content = '<p>' . t('please.take.new.password') . '</p>'
+           . '<p><a href="' . htmlspecialchars($link, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">'
+           . t('set.password') . '</a></p>'
+           . '<p><small>' . htmlspecialchars($link, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</small></p>';
+  churchcore_systemmail($email, "[" . getConf('site_name') . "] " . t('new.password'), $content, true, 1);
+  churchcore_sendMails(1);
+  ct_log("Passwort-Reset angefordert: " . $email, 2, "-1", "login");
+  return null;
+}
+
+/**
+ * Set a new password after validating a one-time reset token.
+ */
+function validatePasswordReset($form) {
+  global $base_url;
+  $token = getVar("resetstr");
+  $person_id = (int) getVar("id");
+  $row = _login_get_reset_row($token, $person_id);
+  if (!$row) {
+    $form->fields["password"]->setError(t('login.string.too.old'));
+    return false;
   }
-  else {
-    return "No email in parameter / keine eMail im Eingabefeld enthalten";
+
+  $password = htmlspecialchars_decode((string) $form->fields["password"]->getValue(), ENT_QUOTES);
+  $password2 = htmlspecialchars_decode((string) $form->fields["password2"]->getValue(), ENT_QUOTES);
+  if (strlen($password) < 10) {
+    $form->fields["password"]->setError(t('password.does.not.match.the.previous'));
+    return false;
   }
-  $txt .= '<a href="?q=login&email=' . $email . '" class="btn">' . t("back.to.login") . '</a>';
-  return $txt;
+  if ($password !== $password2) {
+    $form->fields["password2"]->setError(t('password.does.not.match.the.previous'));
+    return false;
+  }
+
+  $hash = scramble_password($password);
+  if ($hash === null) {
+    $form->fields["password"]->setError(t('error.occured'));
+    return false;
+  }
+  db_query("UPDATE {cdb_person} SET password=:password, loginerrorcount=0 WHERE id=:id",
+           array(':password' => $hash, ':id' => $person_id));
+  db_query("UPDATE {cc_password_reset} SET used_yn=1 WHERE id=:id",
+           array(':id' => $row->id));
+  // Invalidate all existing sessions for this account.
+  db_query("DELETE FROM {cc_session} WHERE person_id=:id", array(':id' => $person_id));
+  ct_log("Passwort zurückgesetzt für Person $person_id", 2, "-1", "login");
+  addInfoMessage(t('password.changes.successfully'));
+  header("Location: ?q=login&login_message=" . rawurlencode(t('password.changes.successfully')));
+  exit;
+}
+
+function login__newpwd() {
+  $reset_token = getVar("resetstr");
+  if (is_string($reset_token) && $reset_token !== '' && (int) getVar("id") > 0) {
+    $row = _login_get_reset_row($reset_token, (int) getVar("id"));
+    if (!$row) return '<div class="alert alert-error">' . t('login.string.too.old') . '</div>';
+
+    $form = new CTForm("ResetPasswordForm", "validatePasswordReset");
+    $form->setHeader(t('set.password'), t('to.change.password.complete.following.fields'));
+    $form->addField("password", "", "PASSWORD", t('please.take.new.password'), true);
+    $form->addField("password2", "", "PASSWORD", t('repeat.new.password'));
+    $form->addButton(t('save'), "ok");
+    return $form->render();
+  }
+
+  $form = new CTForm("PasswordRequestForm", "validatePasswordResetRequest");
+  $form->setHeader(t('forgot.password'), t('please.enter.valid.email'));
+  $form->addField("email", "", "EMAIL", t('email'), true);
+  $form->addButton(t('new.password'), "ok");
+  return $form->render();
 }
 
 /**
