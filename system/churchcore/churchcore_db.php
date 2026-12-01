@@ -120,9 +120,15 @@ function churchcore_sendReminders() {
  * @return multitype:
  */
 function ct_getMyReminders($person_id, $listOfDomainTypes) {
+  $types = array_values(array_filter(array_map('trim', explode(',', (string) $listOfDomainTypes))));
+  $allowed = array('event', 'person', 'group');
+  $types = array_values(array_intersect($types, $allowed));
+  if (!count($types)) return array();
+  $placeholders = implode(',', array_fill(0, count($types), '?'));
+  $params = array_merge(array($person_id), $types);
   $reminders = db_query("SELECT * FROM {cc_reminder} r
-                         WHERE person_id = :person_id AND domain_type IN ('$listOfDomainTypes')",
-                         array(':person_id' => $person_id));
+                         WHERE person_id = ? AND domain_type IN ($placeholders)",
+                         $params);
   $ret = array();
   foreach ($reminders as $reminder) {
     $ret[$reminder->domain_type][$reminder->domain_id] = $reminder->reminddate;
@@ -2641,17 +2647,20 @@ function escape_string($str) {
 function db_connect() {
   global $config, $db_pdo;
   try {
-    $db_pdo = new PDO("mysql:host={$config["db_server"]};dbname={$config["db_name"]};charset=utf8", $config["db_user"], $config["db_password"],
-                       array ( PDO::ATTR_PERSISTENT => TRUE, Pdo\Mysql::ATTR_INIT_COMMAND => 'SET NAMES utf8'));
+    $db_pdo = new PDO(
+      "mysql:host={$config["db_server"]};dbname={$config["db_name"]};charset=utf8mb4",
+      $config["db_user"],
+      $config["db_password"],
+      array(
+        PDO::ATTR_EMULATE_PREPARES => false,
+        PDO::ATTR_STRINGIFY_FETCHES => false,
+      )
+    );
   }
   catch (PDOException $e) {
-    $error_message = "<h3>Database connection error</h3>";
-    $error_message .= "<p><strong>Reason: </strong>" . $e->getMessage() . "</p>";
-    $error_message .= "<div class='alert alert-info'>";
-    $error_message .= "Please edit your default configuration file <code>" . $config["_current_config_file"] . "</code>, perhaps?";
-    $error_message .= "</div>";
-
-    addErrorMessage($error_message);
+    error_log('ChurchTools database connection failed: ' . $e->getMessage());
+    addErrorMessage('<h3>Database connection error</h3>'
+      . '<p>Please contact the administrator and check the database configuration.</p>');
     return false;
   }
 
@@ -2659,24 +2668,38 @@ function db_connect() {
 }
 
 /**
- * Allow only numbers and commata
+ * Return a comma separated list of integers, or throw. This is only for
+ * identifier lists that cannot be expressed as bound parameters; never use it
+ * to "clean" arbitrary text.
  *
- * TODO: rename to reflect function, f.e. cleanIDsForDB. With the UNALLOWED CHARS:[$ids] $ids is still not "clean".
- * throw a sort of exception instead?
- *
- * @param int|array $ids
- * @return mixed
+ * @param int|string|array $ids
+ * @return string
  */
 function db_cleanParam($ids) {
-  return preg_replace("/[^0-9\,-]/iu" , "UNALLOWED CHARS:[$ids]" , $ids);
+  if (is_array($ids)) $ids = implode(',', $ids);
+  $ids = trim((string) $ids);
+  if ($ids === '') return '';
+  $clean = array();
+  foreach (explode(',', $ids) as $id) {
+    $id = trim($id);
+    if ($id === '') continue;
+    if (!preg_match('/^-?[0-9]{1,20}$/', $id)) {
+      throw new CTException("Invalid numeric id list");
+    }
+    $clean[] = (string) (int) $id;
+  }
+  return implode(',', $clean);
 }
 
 /**
- * Implode $arr to comma separated WHERE condition and clean string
- * @param unknown $arr
+ * Implode an array of integers for an IN (...) list.
+ * @param array $arr
+ * @return string
  */
 function db_implode($arr) {
-  return db_cleanParam( implode(",", $arr) );
+  if (!is_array($arr)) return db_cleanParam($arr);
+  if (!count($arr)) return '0';
+  return db_cleanParam($arr);
 }
 
 
@@ -2697,11 +2720,8 @@ function db_query($sql, $params = null, $print_error = true) {
   $res = $db_pdo->prepare($sql);
   if ($res === FALSE) {
     $err = $db_pdo->errorInfo();
-    if ($print_error) {
-      echo $err[2] . "\nGesamtes SQL: " . $sql;
-    }
-    else throw new SQLException($err[2] . "\nGesamtes SQL: " . $sql);
-    return false;
+    error_log('ChurchTools SQL prepare failed: ' . (isset($err[2]) ? $err[2] : 'unknown') . ' SQL: ' . $sql);
+    throw new SQLException("Database error");
   }
   $d = new db_accessor($res, $params, $sql, $print_error);
   return $d;
@@ -2725,8 +2745,8 @@ class db_accessor implements Iterator {
     }
     if (!$this->res->execute($params)) {
       $err = $this->res->errorInfo();
-      if (!$this->print_error) throw new SQLException($err[2] . "\nSQL: $sql\n" . print_r($params, true));
-      else echo "<p>" . $err[2] . "\nSQL: $sql\n" . print_r($params, true);
+      error_log('ChurchTools SQL execute failed: ' . (isset($err[2]) ? $err[2] : 'unknown') . ' SQL: ' . $sql);
+      throw new SQLException("Database error");
     }
     $this->next();
   }
@@ -2894,8 +2914,9 @@ class db_execute {
  * @return db_execute
  */
   function condition($field, $value, $eq) {
-    if (!is_string($value)) $this->sql .= " AND $field $eq $value";
-    else $this->sql .= " AND $field $eq '$value'";
+    if ($value === null) $this->sql .= " AND $field $eq NULL";
+    elseif (is_int($value) || is_float($value)) $this->sql .= " AND $field $eq " . $value;
+    else $this->sql .= " AND $field $eq " . escape_string((string) $value);
     return new db_execute($this->sql);
   }
 
