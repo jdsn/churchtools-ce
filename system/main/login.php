@@ -244,15 +244,20 @@ function login_user($u, $rember_me = false, $redirect = true) {
   }
 
   $u->auth = getUserAuthorization($u->id);
+  // Prevent session fixation: never keep a pre-login session ID.
+  if (session_status() === PHP_SESSION_ACTIVE) session_regenerate_id(true);
   $_SESSION["user"] = $u;
 
   // TODO: make time configurable
   // login is valid for 6 days
    $cookieExpireTime = time() + 60 * 60 * 24 * 6;
 
-  setcookie("RememberMe", $rember_me,  $cookieExpireTime);
-  $_SESSION["sessionid"] = random_string();
-  setcookie("CC_SessionId", $_SESSION["sessionid"],  $cookieExpireTime);
+  $remember = ($rember_me === true || $rember_me === 1 || $rember_me === "1" || $rember_me === "on");
+  ct_set_auth_cookie("RememberMe", $remember ? "1" : "0", $cookieExpireTime);
+
+  $sessionToken = bin2hex(random_bytes(32));
+  $_SESSION["sessionid"] = $sessionToken;
+  ct_set_auth_cookie("CC_SessionId", $sessionToken, $cookieExpireTime);
   $dt = new DateTime();
 
   db_query("UPDATE {cdb_person} SET lastlogin=NOW(), loginerrorcount=0 WHERE id=:id", array(':id' => $u->id));
@@ -260,13 +265,15 @@ function login_user($u, $rember_me = false, $redirect = true) {
   // Get language form user setting, if not available set it from current cookie
   $lang = getUserSetting("churchcore", $u->id, "language");
   if (!$lang) _churchcore_savePidUserSetting("churchcore", $u->id, "language", getConf("language"));
-  else setcookie("language", $lang, time() + 60 * 60 * 24 * 30); // 30 days
+  elseif (preg_match('/^[A-Za-z]{2}(?:_[A-Za-z]{2})?$/', (string) $lang)) {
+    ct_set_auth_cookie("language", $lang, time() + 60 * 60 * 24 * 30); // 30 days
+  }
 
   db_query("DELETE FROM {cc_session} WHERE datediff(NOW(), datum)>7");
   db_query("INSERT INTO {cc_session} (person_id, session, hostname, datum)
             VALUES (:id, :session, :host, :date)",
             array( ':id' => $u->id,
-                   ':session' => $_SESSION["sessionid"],
+                   ':session' => ct_session_token_hash($sessionToken),
                    ':host' => ct_request_host(),
                    ':date' => $dt->format('Y-m-d H:i:s'),
             ));
@@ -290,7 +297,15 @@ function login_user($u, $rember_me = false, $redirect = true) {
 
   if ($redirect) {
     // on switching family login dont forward to login again
-    if ($q != $q_orig) header("Location: ".$_SERVER["REQUEST_URI"]);
+    if ($q != $q_orig) {
+      $request_uri = isset($_SERVER["REQUEST_URI"]) ? (string) $_SERVER["REQUEST_URI"] : "";
+      // Only permit local absolute paths; never "//host" or a CR/LF payload.
+      if ($request_uri === "" || $request_uri[0] !== "/" || substr($request_uri, 0, 2) === "//"
+          || preg_match('/[\r\n]/', $request_uri)) {
+        $request_uri = "?q=home";
+      }
+      header("Location: " . $request_uri);
+    }
     else if ($q == "login") header("Location: ?q=home");
   }
 }

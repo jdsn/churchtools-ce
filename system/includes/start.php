@@ -235,26 +235,41 @@ function loadUserObjectInSession() {
 
         // Only accept sessions that are still within the documented 7 day
         // lifetime. The cleanup query in login_user() is not a security check.
-        $res = db_query("SELECT * FROM {cc_session}
+        $session_hash = ct_session_token_hash($session_cookie);
+        $session_row = db_query("SELECT * FROM {cc_session}
                          WHERE session=:session AND hostname=:hostname
                            AND datum >= DATE_SUB(NOW(), INTERVAL 7 DAY)",
-                         array(":session" => $session_cookie,
+                         array(":session" => $session_hash,
                                ":hostname" => ct_request_host()
-               ));
-        // if session exists, read user data
-        if ($res) {
-          $res = $res->fetch();
-          if (isset($res->person_id)) {
-
-            $res = db_query("SELECT * FROM {cdb_person}
-                             WHERE id=:id",
-                             array (":id" => $res->person_id))
-                             ->fetch();
-            $res->auth = getUserAuthorization($res->id);
-            if (session_status() === PHP_SESSION_ACTIVE) session_regenerate_id(true);
-            $_SESSION['user'] = $res;
-            addInfoMessage(t('welcome.back.x', ct_html($res->vorname)), true);
+               ))->fetch();
+        // Migrate legacy plaintext tokens on first successful use.
+        if (!isset($session_row->person_id)) {
+          $legacy_row = db_query("SELECT * FROM {cc_session}
+                           WHERE session=:session AND hostname=:hostname
+                             AND datum >= DATE_SUB(NOW(), INTERVAL 7 DAY)",
+                           array(":session" => $session_cookie,
+                                 ":hostname" => ct_request_host()
+                 ))->fetch();
+          if (isset($legacy_row->person_id)) {
+            db_query("UPDATE {cc_session} SET session=:hash
+                      WHERE session=:plain AND hostname=:hostname",
+                      array(":hash" => $session_hash,
+                            ":plain" => $session_cookie,
+                            ":hostname" => ct_request_host()));
+            $session_row = $legacy_row;
           }
+        }
+        // if session exists, read user data
+        if (isset($session_row->person_id)) {
+
+            $user_row = db_query("SELECT * FROM {cdb_person}
+                             WHERE id=:id",
+                             array (":id" => $session_row->person_id))
+                             ->fetch();
+            $user_row->auth = getUserAuthorization($user_row->id);
+            if (session_status() === PHP_SESSION_ACTIVE) session_regenerate_id(true);
+            $_SESSION['user'] = $user_row;
+            addInfoMessage(t('welcome.back.x', ct_html($user_row->vorname)), true);
         }
       }
     }
@@ -268,7 +283,7 @@ function loadUserObjectInSession() {
       db_query("UPDATE {cc_session} SET datum=:datum
                 WHERE person_id=:p_id AND session=:session AND hostname=:hostname",
                 array (":datum" => $dt->format('Y-m-d H:i:s'),
-                       ":session" => $session_cookie,
+                       ":session" => ct_session_token_hash($session_cookie),
                        ":p_id" => $_SESSION["user"]->id,
                        ":hostname" => ct_request_host(),
                 ));

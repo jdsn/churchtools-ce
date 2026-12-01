@@ -2318,7 +2318,7 @@ function hasMorePerms($permOrig, $permMore) {
 function logout_current_user() {
   if (isset($_SESSION["sessionid"])) {
     db_query("DELETE FROM {cc_session} WHERE session=:id",
-              array(':id' => $_SESSION["sessionid"]));
+              array(':id' => ct_session_token_hash($_SESSION["sessionid"])));
     session_destroy();
   }
   if (isset($_SESSION["user"])) {
@@ -2326,8 +2326,9 @@ function logout_current_user() {
     if ($user->id > 0) ct_log(t('logout.successful'). ": " . $user->email, 2, -1, "login"); //TODO use language of admin
     unset($_SESSION["user"]);
   }
-  // on logout delete remember me cookie!
-  setcookie("RememberMe", 0);
+  // Delete both persistent authentication cookies.
+  ct_clear_auth_cookie("RememberMe");
+  ct_clear_auth_cookie("CC_SessionId");
   createAnonymousUser();
 }
 
@@ -2437,16 +2438,48 @@ function churchcore_getPersonByEMail($email) {
 */
 
 /**
+ * Common security flags for authentication cookies.
+ */
+function ct_auth_cookie_options($expires = 0) {
+  $secure = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off');
+  return array(
+    'expires'  => (int) $expires,
+    'path'     => '/',
+    'domain'   => '',
+    'secure'   => $secure,
+    'httponly' => true,
+    'samesite' => 'Lax',
+  );
+}
+
+function ct_set_auth_cookie($name, $value, $expires = 0) {
+  if (headers_sent()) return false;
+  return setcookie($name, $value, ct_auth_cookie_options($expires));
+}
+
+function ct_clear_auth_cookie($name) {
+  if (headers_sent()) return false;
+  return setcookie($name, '', ct_auth_cookie_options(time() - 3600));
+}
+
+/**
+ * Session/remember-me tokens are stored hashed in the database.
+ */
+function ct_session_token_hash($token) {
+  return hash('sha256', (string) $token);
+}
+
+/**
  * get a random string
  * @param int $l;default: 20, string length
  * @return string
  */
 function random_string($l = 20) {
-  $c = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxwz0123456789";
+  $c = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  $l = max(1, (int) $l);
   $s = "";
-  for(; $l > 0; $l--) $s .= $c[rand(0, strlen($c) - 1)];
-
-  return str_shuffle($s);
+  for (; $l > 0; $l--) $s .= $c[random_int(0, strlen($c) - 1)];
+  return $s;
 }
 
 /**
