@@ -581,6 +581,27 @@ function churchtools_app() {
       // Recompute after DB config was merged: site_url may live in cc_config.
       $base_url = getBaseUrl();
       @ini_set('display_errors', empty($config['debug']) ? '0' : '1');
+
+      $is_https = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off');
+      if (!empty($config['force_https']) && !$is_https) {
+        $redirect_host = preg_replace('/:80$/', '', ct_request_host());
+        $redirect_uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '/';
+        $redirect_uri = preg_replace('/[\r\n].*/s', '', $redirect_uri);
+        if ($redirect_uri === '' || $redirect_uri[0] !== '/') $redirect_uri = '/';
+        header('Location: https://' . $redirect_host . $redirect_uri, true, 301);
+        exit;
+      }
+      if ($is_https) {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+      }
+      header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+      if (!empty($config['content_security_policy']) && is_string($config['content_security_policy'])) {
+        header('Content-Security-Policy: ' . str_replace(array("\r", "\n"), '', $config['content_security_policy']));
+      }
+      if (!empty($config['frame_ancestors']) && is_string($config['frame_ancestors'])) {
+        $frame_ancestors = preg_replace('/[^A-Za-z0-9 *.:\/\-]/', '', $config['frame_ancestors']);
+        if ($frame_ancestors !== '') header("Content-Security-Policy: frame-ancestors $frame_ancestors", false);
+      }
 	  
       if (empty($config['site_name'])) $config['site_name'] = 'ChurchTools'; //dont allow site_name to be empty
 
