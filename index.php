@@ -12,7 +12,7 @@ if (!version_compare(PHP_VERSION, '8.5.13', '>=')) {
 
 //public/index.php oder früh in der Bootstrap-Datei
 error_reporting(E_ALL);
-ini_set('display_errors', '1');
+ini_set('display_errors', getenv('CHURCHTOOLS_DEBUG') === '1' ? '1' : '0');
 ini_set('log_errors', '1');
 
 include_once("system/includes/start.php");

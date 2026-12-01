@@ -460,7 +460,15 @@ function churchtools_main() {
  */
 function logParams() {
   global $files_dir;
-  if (empty($files_dir) || !is_dir("$files_dir/tmp")) return;
+
+  $log_dir = getConf('log_dir', false);
+  if (!is_string($log_dir) || $log_dir === '') {
+    $site_key = hash('sha256', dirname(__DIR__, 2) . '|' . (string) $files_dir);
+    $log_dir = rtrim(sys_get_temp_dir(), '/\\') . '/churchtools-log-' . substr($site_key, 0, 16);
+  }
+  if (!is_dir($log_dir)) @mkdir($log_dir, 0700, true);
+  if (!is_dir($log_dir) || !is_writable($log_dir)) return;
+  @chmod($log_dir, 0700);
 
   $date = new DateTime();
   $myVar = $date->format('Y-m-d H:i:s'). " : " . ct_request_host() . " ";
@@ -482,7 +490,7 @@ function logParams() {
   $myVar .= print_r($request, true);
   $myVar .= NL;
 
-  $logfile = "$files_dir/tmp/churchtools.log";
+  $logfile = rtrim($log_dir, '/\\') . '/churchtools.log';
   if (file_put_contents($logfile, $myVar, FILE_APPEND | LOCK_EX) !== false) {
     @chmod($logfile, 0600);
   }
