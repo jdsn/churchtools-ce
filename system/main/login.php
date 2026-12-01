@@ -267,7 +267,7 @@ function login_user($u, $rember_me = false, $redirect = true) {
             VALUES (:id, :session, :host, :date)",
             array( ':id' => $u->id,
                    ':session' => $_SESSION["sessionid"],
-                   ':host' => $_SERVER["HTTP_HOST"],
+                   ':host' => ct_request_host(),
                    ':date' => $dt->format('Y-m-d H:i:s'),
             ));
 
