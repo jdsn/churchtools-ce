@@ -456,6 +456,7 @@ function churchtools_processRequest($_q) {
  */
 function churchtools_main() {
   if (!headers_sent()) {
+    header_remove('X-Powered-By');
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: same-origin');
   }
@@ -553,6 +554,7 @@ function churchtools_app() {
   global $q, $q_orig, $currentModule, $add_header, $config, $mapping, $content, $base_url, $files_dir, $user, $embedded, $i18n;
   include_once (CHURCHCORE . "/churchcore_db.php");
 
+  if (!isset($_SESSION) || !is_array($_SESSION)) $_SESSION = array();
   $files_dir = DEFAULT_SITE;
 
   // Load the configuration first: it is needed by getBaseUrl() to build
