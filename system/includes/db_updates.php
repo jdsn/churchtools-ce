@@ -1972,10 +1972,13 @@ function run_db_updates($db_version, $install_authorized = false) {
     //not exactly a database update, but is there any better place for it?
     $htaccess = __DIR__ . '/../../' . $files_dir . '/.htaccess';
     if (file_exists($htaccess)) {
-      $handle = fopen($htaccess, 'a');
-      if ($handle) {
-        fwrite($handle, "# IMPORTANT, prevents directory content listing!\nOptions -Indexes\n");
-        fclose($handle);
+      $htaccess_content = (string) file_get_contents($htaccess);
+      if (strpos($htaccess_content, 'Options -Indexes') === false) {
+        $handle = fopen($htaccess, 'a');
+        if ($handle) {
+          fwrite($handle, "# IMPORTANT, prevents directory content listing!\nOptions -Indexes\n");
+          fclose($handle);
+        }
       }
     }
     set_version("2.58");
