@@ -642,7 +642,7 @@ function churchservice_remindme() {
            DATE_FORMAT(e.Startdate, '%d.%m.%Y %H:%i') AS datum, es.id AS eventservice_id
           FROM {cs_eventservice} es, {cs_service} s, {cs_event} e, {cc_cal} cal, {cs_servicegroup} sg, {cdb_person} p
           WHERE cal.id = e.cc_cal_id AND e.id = es.event_id AND s.id = es.service_id
-            AND es.cdb_person_id = :person_id AND p.id = :person_id AND p.email != ''
+            AND es.cdb_person_id = :person_id_es AND p.id = :person_id_p AND p.email != ''
             AND e.valid_yn = 1 AND es.valid_yn = 1 AND es.zugesagt_yn = 1
             AND UNIX_TIMESTAMP(e.startdate) - UNIX_TIMESTAMP(now()) < 60*60*(:hours)
             AND UNIX_TIMESTAMP(e.startdate) - UNIX_TIMESTAMP(now()) > 0
@@ -656,7 +656,8 @@ function churchservice_remindme() {
   foreach ($usersToMailTo as $u) {
     //get eventservices to be reminded now
     $currentServices = db_query($sql,
-                                array (":person_id" => $u->person_id,
+                                array (":person_id_es" => $u->person_id,
+                                       ":person_id_p" => $u->person_id,
                                        ":hours" => getConf('churchservice_reminderhours'),
                                 )); // TODO: add LIMIT 1 to sql? add fetch and remove foreach?
 

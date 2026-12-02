@@ -445,8 +445,8 @@ function home__memberlist_saveSettings($form) {
   else {
     foreach ($form->fields as $key => $value) {
       db_query("INSERT INTO {cc_config} (name, value)
-                VALUES (:name,:value) ON DUPLICATE KEY UPDATE value=:value",
-                array (":name" => $key, ":value" => $value));
+                VALUES (:name,:value) ON DUPLICATE KEY UPDATE value=:value_upd",
+                array (":name" => $key, ":value" => $value, ":value_upd" => $value));
     }
     loadDBConfig();
   }

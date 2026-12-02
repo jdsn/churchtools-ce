@@ -124,8 +124,10 @@ function login_main() {
 function validateLogin($form) {
 
   $res = db_query("SELECT * FROM {cdb_person}
-                   WHERE (email=:email OR cmsuserid=:email OR id=:email) AND archiv_yn=0",
-                   array (":email" => $form->fields["email"]->getValue()));
+                   WHERE (email=:email OR cmsuserid=:cmsuserid OR id=:personid) AND archiv_yn=0",
+                   array (":email" => $form->fields["email"]->getValue(),
+                          ":cmsuserid" => $form->fields["email"]->getValue(),
+                          ":personid" => $form->fields["email"]->getValue()));
 
   $accountInactive = false;
   $tooMuchLogins = false;

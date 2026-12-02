@@ -481,10 +481,11 @@ class CTChurchServiceModule extends CTAbstractModule {
       foreach ($params["servicegroup"] as $key => $isg) {
         db_query("INSERT INTO {cs_item_servicegroup} (item_id, servicegroup_id, note)
   	              VALUES(:item_id, :servicegroup_id, :note)
-  	              ON DUPLICATE KEY UPDATE note=:note",
+  	              ON DUPLICATE KEY UPDATE note=:note_upd",
   	              array (":item_id" => $params["id"],
                          ":servicegroup_id" => $key,
                          ":note" => $isg,
+                         ":note_upd" => $isg,
   	              ));
       }
     }

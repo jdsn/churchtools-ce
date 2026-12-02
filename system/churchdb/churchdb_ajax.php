@@ -999,11 +999,11 @@ function _churchdb_getPersonByName($searchpattern, $withMyDepartment = false) {
        "SELECT p.*, gp.imageurl
         FROM {cdb_person} p, {cdb_gemeindeperson} gp, {cdb_bereich_person} bp
         WHERE p.archiv_yn=0 AND bp.person_id=p.id AND gp.person_id=p.id AND bp.bereich_id IN (". db_implode($auth). ")
-          AND (UPPER(name) LIKE UPPER(CONCAT(:searchpattern, '%')) OR UPPER(vorname) LIKE UPPER(CONCAT(:searchpattern, '%'))
-               OR ( CONCAT(UPPER(vorname),' ',UPPER(name)) LIKE UPPER(CONCAT(:searchpattern, '%')) )
-          OR ( CONCAT(UPPER(spitzname),' ',UPPER(name)) LIKE UPPER(CONCAT(:searchpattern, '%')) )
-          OR ( UPPER(email) LIKE UPPER(CONCAT(:searchpattern, '%')) )
-        ) ORDER BY vorname, name", array(':searchpattern' => $searchpattern));
+          AND (UPPER(name) LIKE UPPER(CONCAT(:sp1, '%')) OR UPPER(vorname) LIKE UPPER(CONCAT(:sp2, '%'))
+               OR ( CONCAT(UPPER(vorname),' ',UPPER(name)) LIKE UPPER(CONCAT(:sp3, '%')) )
+          OR ( CONCAT(UPPER(spitzname),' ',UPPER(name)) LIKE UPPER(CONCAT(:sp4, '%')) )
+          OR ( UPPER(email) LIKE UPPER(CONCAT(:sp5, '%')) )
+        ) ORDER BY vorname, name", array(':sp1'=>$searchpattern, ':sp2'=>$searchpattern, ':sp3'=>$searchpattern, ':sp4'=>$searchpattern, ':sp5'=>$searchpattern));
 
     foreach ($res as $p) {
       $data[$p->id]["id"] = $p->id;
@@ -1026,9 +1026,9 @@ function _churchdb_getPersonByName($searchpattern, $withMyDepartment = false) {
 		  FROM {cdb_gemeindeperson} gp, {cdb_person} p, {cdb_gemeindeperson_gruppe} gpg
           WHERE p.archiv_yn=0 AND gpg.gemeindeperson_id = gp.id AND gp.person_id = p.id
             AND gpg.gruppe_id IN (". db_implode($g_ids). ")
-            AND (UPPER(p.vorname) LIKE UPPER(CONCAT(:searchpattern, '%'))
-            OR UPPER(p.vorname) LIKE UPPER(CONCAT(:searchpattern, '%')))
-          ORDER BY p.vorname, p.name", array(':searchpattern' => $searchpattern));
+            AND (UPPER(p.vorname) LIKE UPPER(CONCAT(:sp1, '%'))
+            OR UPPER(p.vorname) LIKE UPPER(CONCAT(:sp2, '%')))
+          ORDER BY p.vorname, p.name", array(':sp1' => $searchpattern, ':sp2' => $searchpattern));
     foreach ($res as $p) if (!isset($data[$p->id])) { // if person not already inserted, add them
       $arr = array ();  // TODO: why not $data[$p->id] here? If not important replace with code below
       $arr["id"] = $p->id;

@@ -163,7 +163,7 @@ function admin_saveSettings($form) {
   foreach ($form->fields as $key => $value) {
     db_query("INSERT INTO {cc_config} (name, value)
               VALUES (:name,:value)
-              ON DUPLICATE KEY UPDATE value=:value", array (":name" => $key, ":value" => $value));
+              ON DUPLICATE KEY UPDATE value=:value_upd", array (":name" => $key, ":value" => $value, ":value_upd" => $value));
   }
   // TODO: test if max_uploadfile_size_kb is bigger then allowed in php.ini
   loadDBConfig();

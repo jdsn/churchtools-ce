@@ -1633,8 +1633,8 @@ function _churchcore_savePidUserSetting($modulename, $pid, $attrib, $val) {
 
     db_query("INSERT INTO {cc_usersettings} (person_id, modulename, attrib, value, serialized_yn) VALUES
                   (:person_id, :modulename, :attrib, :value, :serialized)
-              ON DUPLICATE KEY UPDATE value=:value",
-        array(":person_id"=>$pid, ":value"=>$val, ":modulename"=>$modulename, ":attrib"=>$attrib, 'serialized'=>$serizaled));
+              ON DUPLICATE KEY UPDATE value=:value_upd",
+        array(":person_id"=>$pid, ":value"=>$val, ":value_upd"=>$val, ":modulename"=>$modulename, ":attrib"=>$attrib, 'serialized'=>$serizaled));
   }
 }
 

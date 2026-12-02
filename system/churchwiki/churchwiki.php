@@ -287,11 +287,14 @@ function editHtml($form) {
   $dt = new DateTime();
   db_query("INSERT INTO {cc_wiki} (doc_id, text, modified_date, modified_pid)
             VALUES (:doc_id, :text, :date, :pid)
-            ON DUPLICATE KEY UPDATE text=:text, modified_date=:date, modified_pid=:pid",
+            ON DUPLICATE KEY UPDATE text=:text_upd, modified_date=:date_upd, modified_pid=:pid_upd",
             array (":text" => $form->fields["text"]->getValue(),
+                   ":text_upd" => $form->fields["text"]->getValue(),
                    ":doc_id" => $form->fields["doc_id"]->getValue(),
                    ":date" => $dt->format('Y-m-d H:i:s'),
+                   ":date_upd" => $dt->format('Y-m-d H:i:s'),
                    ":pid" => $user->id,
+                   ":pid_upd" => $user->id,
             ));
   ct_log("Aktualisierung Hilfeseite " . $form->fields["doc_id"]->getValue(), 2, "-1", "help");
   header("Location: ?q=churchwiki&doc=" . $form->fields["doc_id"]->getValue());

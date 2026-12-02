@@ -527,13 +527,17 @@ class CTChurchDBModule extends CTAbstractModule {
     db_query("
       INSERT INTO {cdb_gruppenteilnehmer_email} (gruppe_id, status_no, aktiv_yn, sender_pid, email_betreff, email_inhalt)
       VALUES (:gruppe_id, :status_no, :aktiv_yn, :sender_pid, :email_betreff, :email_inhalt)
-      ON DUPLICATE KEY UPDATE aktiv_yn=:aktiv_yn, sender_pid=:sender_pid, email_betreff=:email_betreff, email_inhalt=:email_inhalt",
+      ON DUPLICATE KEY UPDATE aktiv_yn=:aktiv_yn_upd, sender_pid=:sender_pid_upd, email_betreff=:email_betreff_upd, email_inhalt=:email_inhalt_upd",
       array ( ':gruppe_id' => $params["id"],
               ':status_no' => $params["status_no"],
               ':aktiv_yn' => $params["aktiv_yn"],
+              ':aktiv_yn_upd' => $params["aktiv_yn"],
               ':sender_pid' => $params["sender_pid"],
+              ':sender_pid_upd' => $params["sender_pid"],
               ':email_betreff' => $params["email_betreff"],
+              ':email_betreff_upd' => $params["email_betreff"],
               ':email_inhalt' => $params["email_inhalt"],
+              ':email_inhalt_upd' => $params["email_inhalt"],
     ));
   }
 

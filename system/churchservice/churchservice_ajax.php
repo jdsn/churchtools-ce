@@ -872,10 +872,12 @@ function churchservice_updateOrInsertTemplate($template_id, $bezeichnung, $stund
     foreach ($services as $service => $val) {
       if ($val > 0) {
         db_query("INSERT INTO {cs_eventtemplate_service} (eventtemplate_id, service_id, count)
-                  VALUES (:eventtemplate_id, :service_id, :count) ON DUPLICATE KEY UPDATE service_id=:service_id, count=:count",
+                  VALUES (:eventtemplate_id, :service_id, :count) ON DUPLICATE KEY UPDATE service_id=:service_id_upd, count=:count_upd",
                   array (":eventtemplate_id" => $template_id,
                          ":service_id" => $service,
-                         ":count" => $val
+                         ":service_id_upd" => $service,
+                         ":count" => $val,
+                         ":count_upd" => $val
                   ));
       }
       else

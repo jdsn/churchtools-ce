@@ -123,10 +123,11 @@ class CTHomeModule extends CTAbstractModule {
     }
     else {
       db_query('UPDATE {cs_eventservice} SET valid_yn=1, cdb_person_id=:user_id, zugesagt_yn=0, name=:name 
-                WHERE id=:id and modified_pid=:user_id',
+                WHERE id=:id and modified_pid=:user_id2',
                 array (':id' => $params["old_id"], 
                        ':user_id' => $user->id,
-                       'name' => "$user->vorname $user->name",
+                       ':user_id2' => $user->id,
+                       ':name' => "$user->vorname $user->name",
                 ));
     }
   }

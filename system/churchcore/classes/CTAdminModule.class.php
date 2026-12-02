@@ -21,8 +21,8 @@ class CTAdminModule extends CTAbstractModule {
     }
     else db_query("INSERT INTO {cc_config} (name, value)
                    VALUES ('site_logo', :filename)
-                   ON DUPLICATE KEY UPDATE value=:filename",
-                   array (":filename" => $params["filename"]));
+                   ON DUPLICATE KEY UPDATE value=:filename_upd",
+                   array (":filename" => $params["filename"], ":filename_upd" => $params["filename"]));
   }
   
   /**
