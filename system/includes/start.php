@@ -404,7 +404,7 @@ function churchtools_processRequest($_q) {
     // Protect every AJAX endpoint, including handlers that do not use
     // CTAjaxHandler. The JS layer sends the token via X-CSRF-Token.
     if (strpos($_q, 'ajax') !== false && !ct_csrf_validate()) {
-      drupal_json_output(jsend()->error("Invalid CSRF token"));
+      drupal_json_output(jsend()->error("Invalid CSRF token"), 403);
       die();
     }
     include_once (SYSTEM . "/" . $mapping[$_q]);

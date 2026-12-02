@@ -1221,13 +1221,18 @@ function drupal_add_http_header(
 //}
 
 // 260203-JT: Charset, Fehlerbehandlung, klare Cache-Strategie und exit nach der Ausgabe.
-function drupal_json_output($mixed, int $status = 200): void {
+function drupal_json_output($mixed, int $status = 0): void {
   if (!headers_sent()) {
-    header('Content-Type: application/json; charset=utf-8', true, $status);
+    if ($status > 0) {
+      header('Content-Type: application/json; charset=utf-8', true, $status);
+      http_response_code($status);
+    }
+    else {
+      header('Content-Type: application/json; charset=utf-8');
+    }
     header('Cache-Control: no-store, no-cache, must-revalidate');
     header('Pragma: no-cache');
     header('Expires: 0');
-    http_response_code($status);
   }
 
   try {
