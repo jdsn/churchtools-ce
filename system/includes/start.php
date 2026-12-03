@@ -440,7 +440,11 @@ function churchtools_processRequest($_q) {
     }
     // does the main work?
     $content .= call_user_func($_q . "_" . $param);
-    if ($content == null) die();
+    if ($content === null) {
+      // AJAX handlers may have already sent their JSON response.
+      if (strpos((string) $q, "ajax") !== false) die();
+      $content = "";
+    }
   }
   else
     addErrorMessage(t("mapping.not.found", "<i>" . ct_html($_q) . "</i>"));
@@ -491,6 +495,20 @@ function churchtools_main() {
   }
   catch ( Exception $e ) {
     error_log('ChurchTools exception: ' . $e->getMessage());
+    if (!headers_sent()) http_response_code(500);
+    if (!empty($GLOBALS['config']['debug'])) {
+      echo '<div class="alert alert-error"><h3>Sorry, but there is an Error:</h3><p>'
+           . ct_html($e->getMessage()) . '</p></div>';
+    }
+    else {
+      echo '<div class="alert alert-error"><h3>Sorry, but there is an error.</h3></div>';
+    }
+  }
+  catch ( Throwable $e ) {
+    // Errors (TypeError, Error, ValueError, ...) must not leave a blank page.
+    error_log('ChurchTools throwable: ' . $e->getMessage()
+      . ' in ' . $e->getFile() . ':' . $e->getLine());
+    if (!headers_sent()) http_response_code(500);
     if (!empty($GLOBALS['config']['debug'])) {
       echo '<div class="alert alert-error"><h3>Sorry, but there is an Error:</h3><p>'
            . ct_html($e->getMessage()) . '</p></div>';
