@@ -53,7 +53,7 @@ function kiosk_text_color($color) {
 }
 
 function kiosk_decimal($value, $default) {
-  $value = str_replace(',', '.', trim((string) $value));
+  $value = str_replace(array(',', '%'), array('.', ''), trim((string) $value));
   if (!is_numeric($value)) return $default;
   $value = (float) $value;
   if ($value > 1) $value = $value / 100;
@@ -99,18 +99,19 @@ function kiosk_main() {
   if (count($category_ids)) {
     $cat_rows = db_query("SELECT * FROM {cc_calcategory}
                           WHERE id IN (" . db_implode($category_ids) . ")");
-    foreach ($cat_rows as $cat) {
+    if ($cat_rows) foreach ($cat_rows as $cat) {
       $cat->kiosk_color = kiosk_color($cat->color);
       $cat->kiosk_text = kiosk_text_color($cat->kiosk_color);
       $categories[(int) $cat->id] = $cat;
     }
 
     $resource_rows = churchcore_getTableData('cr_resource', 'bezeichnung');
-    foreach ($resource_rows as $r) $resource_names[(int) $r->id] = $r->bezeichnung;
+    if (is_array($resource_rows)) foreach ($resource_rows as $r) $resource_names[(int) $r->id] = $r->bezeichnung;
 
     // The existing helper resolves events, bookings and service texts. It is
     // used read-only; the category list is an administrator configuration.
     $all = churchcal_getCalPerCategory(array('category_ids' => $category_ids), false);
+    if (!is_array($all)) $all = array();
     $today_key = $today->format('Y-m-d');
     $range_end = (clone $today)->modify('+' . ($days + 2) . ' days');
 
