@@ -44,8 +44,16 @@ function kiosk_color($color) {
 
 function kiosk_text_color($color) {
   $color = trim((string) $color);
-  if (preg_match('/^#?([0-9a-fA-F]{6})$/', $color, $m)) {
+  if (preg_match('/^#?([0-9a-fA-F]{3,8})$/', $color, $m)) {
     $hex = $m[1];
+    if (strlen($hex) === 3) {
+      $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+    }
+    elseif (strlen($hex) === 4) {
+      $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+    }
+    $hex = substr($hex, 0, 6);
+    if (strlen($hex) !== 6) return '#ffffff';
     $r = hexdec(substr($hex, 0, 2));
     $g = hexdec(substr($hex, 2, 2));
     $b = hexdec(substr($hex, 4, 2));
