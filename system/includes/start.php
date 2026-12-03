@@ -664,7 +664,7 @@ function churchtools_app() {
             "Options -Indexes\n"
             . "<IfModule mod_authz_core.c>\n  Require all denied\n</IfModule>\n"
             . "<IfModule !mod_authz_core.c>\n  Order allow,deny\n  Deny from all\n</IfModule>\n");
-          @chmod($tmp_htaccess, 0640);
+          @chmod($tmp_htaccess, 0644);
         }
         session_save_path($tmp_dir);
         $session_name = "ChurchTools_" . preg_replace('/[^A-Za-z0-9_]/', '_', (string) $config["db_name"]);

@@ -51,7 +51,7 @@ function createI18nFile($modulename) {
   $dir = "$files_dir/files/messages";
   if (!is_dir($dir)) @mkdir($dir, 0750, true);
   if (!is_dir($dir) || !is_writable($dir)) return '';
-  @chmod($dir, 0750);
+  @chmod($dir, 0755);
 
   $filename = "$dir/{$modulename}_{$language}.js";
   if (!file_exists($filename)) {
