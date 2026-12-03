@@ -20,5 +20,8 @@ admin/ajax = main/admin.php
 about = main/about.php
 about/ajax=main/about.php
 
+kiosk = main/kiosk.php
+
 page_with_noauth[] = cron
 page_with_noauth[] = about
+page_with_noauth[] = kiosk
