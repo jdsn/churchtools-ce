@@ -9,6 +9,9 @@
  *   kiosk_categories      = "2,12,3,1,15,4,19,7,8"
  *   kiosk_left_fraction   = "0.40"   (20% .. 60%)
  *   kiosk_weeks           = "2"      (1 or 2)
+ *   kiosk_start_monday    = "1"      (right calendar starts on Monday)
+ *   kiosk_theme           = "dark"   (dark or light)
+ *   kiosk_light_mode      = "0"      (alias for kiosk_theme=light)
  *   kiosk_refresh_minutes = "15"
  *   kiosk_title           = "Raumplan"
  *
@@ -49,7 +52,14 @@ function kiosk_text_color($color) {
     $yiq = (($r * 299) + ($g * 587) + ($b * 114)) / 1000;
     return $yiq >= 156 ? '#111111' : '#ffffff';
   }
-  return '#ffffff';
+  $named = array(
+    'black' => '#ffffff', 'white' => '#111111', 'red' => '#ffffff',
+    'green' => '#ffffff', 'blue' => '#ffffff', 'yellow' => '#111111',
+    'orange' => '#111111', 'gray' => '#ffffff', 'grey' => '#ffffff',
+    'purple' => '#ffffff',
+  );
+  $key = strtolower($color);
+  return isset($named[$key]) ? $named[$key] : '#ffffff';
 }
 
 function kiosk_decimal($value, $default) {
@@ -67,6 +77,15 @@ function kiosk_event_time_label($start, $end) {
   return $start->format('H:i') . '–' . $end->format('H:i');
 }
 
+function kiosk_bool($value, $default = false) {
+  if (is_bool($value)) return $value;
+  if (is_int($value)) return $value !== 0;
+  $value = strtolower(trim((string) $value));
+  if (in_array($value, array('1', 'true', 'yes', 'on', 'ja'), true)) return true;
+  if (in_array($value, array('0', 'false', 'no', 'off', 'nein', ''), true)) return false;
+  return $default;
+}
+
 function kiosk_main() {
   global $base_url;
 
@@ -76,6 +95,10 @@ function kiosk_main() {
   $weeks = (int) getConf('kiosk_weeks', '2');
   $weeks = ($weeks === 1) ? 1 : 2;
   $days = $weeks * 7;
+  $start_monday = kiosk_bool(getConf('kiosk_start_monday', '0'), false);
+  $theme = strtolower(trim((string) getConf('kiosk_theme', 'dark')));
+  $light_mode = ($theme === 'light' || $theme === 'hell'
+                 || kiosk_bool(getConf('kiosk_light_mode', '0'), false));
   $refresh_minutes = (int) getConf('kiosk_refresh_minutes', '15');
   $refresh_minutes = max(1, min(1440, $refresh_minutes));
   $refresh_seconds = $refresh_minutes * 60;
@@ -89,6 +112,14 @@ function kiosk_main() {
   }
   if (!$today) $today = new DateTime('today');
   $today->setTime(0, 0, 0);
+
+  // Monday start keeps the current day in the first row of the two-week grid.
+  $calendar_start = clone $today;
+  if ($start_monday) $calendar_start->modify('monday this week');
+  $range_start = ($calendar_start < $today) ? clone $calendar_start : clone $today;
+  $today_key = $today->format('Y-m-d');
+  $range_start_key = $range_start->format('Y-m-d');
+  $range_end = (clone $calendar_start)->modify('+' . ($days + 2) . ' days');
 
   include_once(CHURCHCAL . '/churchcal_db.php');
 
@@ -112,8 +143,6 @@ function kiosk_main() {
     // used read-only; the category list is an administrator configuration.
     $all = churchcal_getCalPerCategory(array('category_ids' => $category_ids), false);
     if (!is_array($all)) $all = array();
-    $today_key = $today->format('Y-m-d');
-    $range_end = (clone $today)->modify('+' . ($days + 2) . ' days');
 
     foreach ($all as $cat_events) {
       foreach ($cat_events as $event) {
@@ -125,7 +154,7 @@ function kiosk_main() {
         $end = new DateTime($event->enddate);
         $duration = max(0, $end->getTimestamp() - $start->getTimestamp());
 
-        $occurrences = getAllDatesWithRepeats($event, -1, $days + 2, $today);
+        $occurrences = getAllDatesWithRepeats($event, -31, $days + 2, $range_start);
         foreach ($occurrences as $occurrence) {
           $occ_start = clone $occurrence;
           $occ_end = (clone $occurrence)->modify('+' . $duration . ' seconds');
@@ -140,7 +169,7 @@ function kiosk_main() {
           // Include a multi-day event on every day it covers.
           while ($day <= $last) {
             $day_key = $day->format('Y-m-d');
-            if ($day_key >= $today_key && $day_key <= $range_end->format('Y-m-d')) {
+            if ($day_key >= $range_start_key && $day_key <= $range_end->format('Y-m-d')) {
               $rooms = array();
               if ($event->ort !== '') $rooms[] = $event->ort;
               if (!empty($event->bookings)) {
@@ -199,13 +228,37 @@ function kiosk_main() {
     $events_by_day[$day_key] = $events;
   }
 
-  $today_key = $today->format('Y-m-d');
   $today_events = isset($events_by_day[$today_key]) ? $events_by_day[$today_key] : array();
   $weekdays = array('Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag');
   $weekdays_short = array('Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So');
   $months = array(1 => 'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
                   'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember');
   $left_percent = round($left * 100, 2);
+  $theme_vars = $light_mode
+    ? array(
+        'bg' => '#f3f6fa',
+        'panel' => '#ffffff',
+        'panel2' => '#e8eff6',
+        'line' => '#b9c7d5',
+        'text' => '#17222d',
+        'muted' => '#4b5d6e',
+        'today' => '#9a4500',
+        'left_border' => '#c8d5e2',
+        'left_bg' => 'linear-gradient(160deg, #ffffff, #edf3f9)',
+        'refresh' => '#667789',
+      )
+    : array(
+        'bg' => '#111820',
+        'panel' => '#1b2633',
+        'panel2' => '#202d3d',
+        'line' => '#3b4a5c',
+        'text' => '#f2f6fb',
+        'muted' => '#aebdcd',
+        'today' => '#ffd166',
+        'left_border' => '#2b3a4a',
+        'left_bg' => 'linear-gradient(160deg, #182331, #111820)',
+        'refresh' => '#8293a6',
+      );
 
   header('Content-Type: text/html; charset=utf-8');
   header('Cache-Control: no-store, no-cache, must-revalidate');
@@ -222,13 +275,16 @@ function kiosk_main() {
   :root {
     --left: <?= $left_percent ?>%;
     --rows: <?= (int) $weeks ?>;
-    --bg: #111820;
-    --panel: #1b2633;
-    --panel2: #202d3d;
-    --line: #3b4a5c;
-    --text: #f2f6fb;
-    --muted: #aebdcd;
-    --today: #ffd166;
+    --bg: <?= kiosk_h($theme_vars['bg']) ?>;
+    --panel: <?= kiosk_h($theme_vars['panel']) ?>;
+    --panel2: <?= kiosk_h($theme_vars['panel2']) ?>;
+    --line: <?= kiosk_h($theme_vars['line']) ?>;
+    --text: <?= kiosk_h($theme_vars['text']) ?>;
+    --muted: <?= kiosk_h($theme_vars['muted']) ?>;
+    --today: <?= kiosk_h($theme_vars['today']) ?>;
+    --left-border: <?= kiosk_h($theme_vars['left_border']) ?>;
+    --left-bg: <?= kiosk_h($theme_vars['left_bg']) ?>;
+    --refresh: <?= kiosk_h($theme_vars['refresh']) ?>;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
@@ -241,7 +297,7 @@ function kiosk_main() {
   .left {
     min-width: 0; min-height: 0; padding: 22px 24px 18px;
     display: flex; flex-direction: column; overflow: hidden;
-    border-right: 4px solid #2b3a4a; background: linear-gradient(160deg, #182331, #111820);
+    border-right: 4px solid var(--left-border); background: var(--left-bg);
   }
   .kicker { color: var(--today); font-size: 15px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
   .left h1 { margin: 8px 0 0; font-size: clamp(30px, 3.5vw, 56px); line-height: 1.02; font-weight: 800; }
@@ -284,7 +340,7 @@ function kiosk_main() {
   .event-chip .chip-time { display: block; font-weight: 800; opacity: .9; }
   .event-chip .chip-title { font-weight: 700; }
   .event-chip .chip-room { display: block; opacity: .85; font-size: .92em; }
-  .refresh-note { position: fixed; right: 18px; bottom: 8px; color: #8293a6; font-size: 10px; }
+  .refresh-note { position: fixed; right: 18px; bottom: 8px; color: var(--refresh); font-size: 10px; }
 </style>
 </head>
 <body style="--left: <?= $left_percent ?>%;">
@@ -319,7 +375,7 @@ function kiosk_main() {
   <section class="right" aria-label="Kalender">
     <?php for ($i = 0; $i < $days; $i++): ?>
       <?php
-        $day = (clone $today)->modify('+' . $i . ' days');
+        $day = (clone $calendar_start)->modify('+' . $i . ' days');
         $day_key = $day->format('Y-m-d');
         $is_today = ($day_key === $today_key);
         $day_events = isset($events_by_day[$day_key]) ? $events_by_day[$day_key] : array();
