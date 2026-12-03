@@ -304,8 +304,8 @@ function churchdb_getGroupsForPersonId($p_id, $grouptype_id = null) {
   $res = db_query("SELECT g.*, gpg.status_no
                    FROM {cdb_gemeindeperson_gruppe} gpg, {cdb_gruppe} g, {cdb_gemeindeperson} gp
                    WHERE gpg.gemeindeperson_id=gp.id AND gpg.gruppe_id=g.id AND gp.person_id=:p_id
-                     AND (:g_id is null or g.gruppentyp_id=:g_id)",
-                   array (":p_id" => $p_id, ":g_id" => $grouptype_id));
+                     AND (:g_id_null is null or g.gruppentyp_id=:g_id)",
+                   array (":p_id" => $p_id, ":g_id_null" => $grouptype_id, ":g_id" => $grouptype_id));
   $groups = array ();
   foreach ($res as $g)
     if (!$g->versteckt_yn || user_access("administer groups", "churchdb")
@@ -1077,12 +1077,15 @@ function editCheckinGroupMeetingStats($params) {
   $gp_id = _churchdb_getGemeindepersonIdFromPersonId($params["p_id"]);
   db_query("INSERT INTO {cdb_gruppentreffen_gemeindeperson} (gruppentreffen_id, gemeindeperson_id, treffen_yn, modified_date, modified_pid)
             VALUES (:gruppentreffen_id, :gemeindeperson_id, :treffen_yn, :modified_date, :modified_pid)
-            ON DUPLICATE KEY UPDATE treffen_yn=:treffen_yn, modified_date=:modified_date, modified_pid=:modified_pid",
+            ON DUPLICATE KEY UPDATE treffen_yn=:treffen_yn_upd, modified_date=:modified_date_upd, modified_pid=:modified_pid_upd",
             array( ":gruppentreffen_id" => $params["gruppentreffen_id"],
                    ":gemeindeperson_id" => $gp_id,
                    ":treffen_yn" => $params["treffen_yn"],
+                   ":treffen_yn_upd" => $params["treffen_yn"],
                    ":modified_date" => $dt->format('Y-m-d H:i:s'),
-                   ":modified_pid" => $user->id
+                   ":modified_date_upd" => $dt->format('Y-m-d H:i:s'),
+                   ":modified_pid" => $user->id,
+                   ":modified_pid_upd" => $user->id
             ));
   return "ok";
 }

@@ -228,7 +228,7 @@ function churchservice_operateEventFromChurchCal($params) {
       $old_startdate = new DateTime($params["old_startdate"]);
       $diff = $startdate->format("U") - $old_startdate->format("U");
       db_query("UPDATE {cs_event} SET startdate = DATEADD(startdate, INTERVAL :diff SECOND)
-              WHERE e.cc_cal_id = :cal_id", array(":cal_id" => $params["cal_id"]));
+              WHERE e.cc_cal_id = :cal_id", array(":cal_id" => $params["cal_id"], ":diff" => $diff));
     }
 
     // without repeat_id, this is only a time shift, so we can end processing here.

@@ -973,14 +973,14 @@ function churchdb__export() {
       if ($relPart == "k") {
         $rel = db_query("SELECT * FROM {cdb_beziehung}
                         WHERE beziehungstyp_id=:relId AND vater_id=:key",
-                        array(":relId"=>$relId, "key"=>$key))
+                        array(":relId"=>$relId, ":key"=>$key))
                         ->fetch();
         if ($rel) $id = $rel->kind_id;
       }
       if (!$id) {
         $rel = db_query("SELECT * FROM {cdb_beziehung}
                         WHERE beziehungstyp_id=:relId AND kind_id=:key",
-                        array(":relId"=>$relId, "key"=>$key))
+                        array(":relId"=>$relId, ":key"=>$key))
                          ->fetch();
         $id = $rel->vater_id;
       }

@@ -254,11 +254,12 @@ function ct_sendPendingNotifications($max_delayhours = null) {
         $lastsenddate = !empty($noti->lastsenddate) ? $noti->lastsenddate : null;
         $logs = db_query("SELECT l.txt AS text, DATE_FORMAT(datum, '%e.%c.%Y %H:%i') date FROM {cdb_log} l
                           WHERE domain_type=:domain_type AND domain_id=:domain_id
-                            AND (:lastsenddate IS NULL OR TIME_TO_SEC(TIMEDIFF(datum, :lastsenddate))>0)
+                            AND (:lastsenddate IS NULL OR TIME_TO_SEC(TIMEDIFF(datum, :lastsenddate2))>0)
                           ORDER BY datum DESC",
                           array (":domain_type" => $personANDtype->domain_type,
                                  ":domain_id" => $noti->domain_id,
                                  ":lastsenddate" => $lastsenddate,
+                                 ":lastsenddate2" => $lastsenddate,
                           ));
         $messages = array();
         foreach ($logs as $log) $messages[] = $log;
@@ -1591,7 +1592,7 @@ function churchcore_getUserSettings($modulename, $user_pid) {
   $res = db_query("SELECT attrib, value, serialized_yn
                    FROM {cc_usersettings}
                    WHERE modulename=:module AND person_id=:id",
-                   array('module' => $modulename, ':id' => $user_pid));
+                   array(':module' => $modulename, ':id' => $user_pid));
   $settings = array ();
   $bundles = array ();
   foreach ($res as $entry) {
@@ -1639,7 +1640,7 @@ function _churchcore_savePidUserSetting($modulename, $pid, $attrib, $val) {
     db_query("INSERT INTO {cc_usersettings} (person_id, modulename, attrib, value, serialized_yn) VALUES
                   (:person_id, :modulename, :attrib, :value, :serialized)
               ON DUPLICATE KEY UPDATE value=:value_upd",
-        array(":person_id"=>$pid, ":value"=>$val, ":value_upd"=>$val, ":modulename"=>$modulename, ":attrib"=>$attrib, 'serialized'=>$serizaled));
+        array(":person_id"=>$pid, ":value"=>$val, ":value_upd"=>$val, ":modulename"=>$modulename, ":attrib"=>$attrib, ':serialized'=>$serizaled));
   }
 }
 
@@ -1653,7 +1654,7 @@ function _churchcore_savePidUserSetting($modulename, $pid, $attrib, $val) {
 function getUserSetting($modulename, $pid, $attrib) {
   $attr = db_query("SELECT value FROM {cc_usersettings}
                      WHERE person_id=:p_id AND modulename=:modulename AND attrib=:attrib",
-      array("p_id" => $pid, ":modulename"=>$modulename, ":attrib"=>$attrib))->fetch();
+      array(":p_id" => $pid, ":modulename"=>$modulename, ":attrib"=>$attrib))->fetch();
   if ($attr === false) return null;
   else return $attr->value;
 }

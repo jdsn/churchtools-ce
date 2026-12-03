@@ -1214,8 +1214,8 @@ function churchservice_getServiceGroupPersonWeight() {
 
     if (($rel_types != null) && ($s->relation_weight != 0)) {
       $rel = db_query("SELECT * FROM {cdb_beziehung}
-                       WHERE vater_id=:id or kind_id=:id and beziehungstyp_id=$rel_types->id",
-                       array(":id" => $s->person_id))
+                       WHERE vater_id=:vater_id or kind_id=:kind_id and beziehungstyp_id=$rel_types->id",
+                       array(":vater_id" => $s->person_id, ":kind_id" => $s->person_id))
                        ->fetch();
       if ($rel != null) {
         if ($rel->kind_id != $s->person_id) $s->relation_id = $rel->kind_id;
