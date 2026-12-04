@@ -1,0 +1,101 @@
+/*
+ * ChurchReport Bootstrap 5 page styling.
+ */
+
+.ct-report-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ct-report-layout #cdb_navi:empty,
+.ct-report-layout #cdb_menu:empty {
+  display: none;
+}
+
+.ct-report-layout #cdb_menu .well,
+.ct-report-layout #cdb_menu .ct-cdb-menu {
+  margin-bottom: 0;
+}
+
+.ct-report-layout #cdb_content form.well,
+.ct-report-layout #cdb_content .well {
+  margin: 0;
+  padding: .85rem 1rem;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius);
+  background: var(--ct-surface);
+  box-shadow: var(--ct-shadow);
+}
+
+.ct-report-layout #cdb_content form.well {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+.ct-report-layout #cdb_content .form-inline .control-group {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin: 0;
+}
+
+.ct-report-layout #cdb_content .form-inline .control-label {
+  margin: 0;
+  color: var(--ct-muted);
+  font-size: .8125rem;
+  font-weight: 500;
+}
+
+.ct-report-layout #cdb_content select {
+  min-width: 12rem;
+  padding: .4rem .6rem;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius-sm);
+  background: #fff;
+  color: var(--ct-text);
+  font-family: var(--ct-font-sans);
+  font-size: .875rem;
+}
+
+.ct-report-layout #cdb_content select:focus {
+  border-color: var(--ct-focus);
+  outline: none;
+  box-shadow: 0 0 0 .2rem rgb(47 128 237 / .18);
+}
+
+.ct-report-layout #pivottable {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius);
+  background: var(--ct-surface);
+  box-shadow: var(--ct-shadow);
+  overflow-x: auto;
+}
+
+.ct-report-layout .pvtUi {
+  color: var(--ct-text);
+  font-family: var(--ct-font-sans);
+  font-size: .875rem;
+}
+
+.ct-report-layout .pvtUi select {
+  min-width: 8rem;
+}
+
+.ct-report-layout .pvtTable {
+  font-size: .8125rem;
+}
+
+.ct-report-layout .pvtTable th {
+  background: #f7fafc;
+  color: var(--ct-muted);
+  font-weight: 650;
+}
+
+.ct-report-layout .pvtTable td {
+  border-color: var(--ct-border);
+}

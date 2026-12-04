@@ -178,6 +178,20 @@ try {
       && (int) $detailJson['data']['id'] === $detailId
   );
 
+  $reportApiUrl = $baseUrl . '/index.php?' . http_build_query(array(
+    'q' => 'churchreport/api',
+    'v' => '1',
+    'resource' => 'master',
+  ), '', '&', PHP_QUERY_RFC3986);
+  $reportApiResponse = smoke_request($reportApiUrl, null, $cookieJar);
+  $reportApiJson = json_decode($reportApiResponse['body'], true);
+  smoke_check(
+    'churchreport API returns typed master data',
+    $reportApiResponse['status'] === 200
+      && is_array($reportApiJson)
+      && isset($reportApiJson['data']['query'], $reportApiJson['data']['report'])
+  );
+
   $routes = array(
     'home' => '/?q=home',
     'profile' => '/?q=profile',
@@ -185,6 +199,7 @@ try {
     'churchdb' => '/?q=churchdb',
     'churchcal' => '/?q=churchcal',
     'churchservice' => '/?q=churchservice',
+    'churchreport' => '/?q=churchreport',
     'churchwiki' => '/?q=churchwiki',
     'kiosk' => '/?q=kiosk',
     'frontend preview' => '/?q=admin/frontend',
@@ -267,6 +282,14 @@ try {
     strpos($profile, 'bootstrap-5.3.9') !== false
       && strpos($profile, 'ct-form-body') !== false
       && strpos($profile, 'jquery-') === false
+  );
+
+  $report = $responses['churchreport']['body'];
+  smoke_check(
+    'churchreport uses the Bootstrap 5 shell',
+    strpos($report, 'bootstrap-5.3.9') !== false
+      && strpos($report, 'ct-report-layout') !== false
+      && strpos($report, 'churchreport_api.js') !== false
   );
 
   $admin = $responses['admin']['body'];

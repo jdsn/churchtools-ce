@@ -35,6 +35,18 @@ ReportView.prototype.loadQuery = function(id) {
   var t=this;
   $("#cdb_form a").remove();
   $("#cdb_form").append(form_renderImage({src:"loading.gif", width:24}));
+
+  if (window.ctBootstrap5Chrome && window.ChurchReportApi) {
+    ChurchReportApi.query(id, function(json) {
+      t.currentQueryId = id;
+      t.reportData = json.data;
+      t.renderView();
+    }, function(json) {
+      alert(_("error.occured") + ": " + (json && json.errors && json.errors[0] ? json.errors[0].message : ''));
+    });
+    return;
+  }
+
   churchInterface.jsendRead({func:"loadQuery", id:id}, function(ok, data) {
     if (!ok) alert(_("error.occured")+": "+data);
     else {
@@ -159,6 +171,19 @@ $(document).ready(function() {
   churchInterface.setModulename("churchreport");
   churchInterface.registerView("ReportView", reportView);
   churchInterface.registerView("MaintainView", maintainView);
+
+  if (window.ctBootstrap5Chrome && window.ChurchReportApi) {
+    ChurchReportApi.master(function(json) {
+      masterData = json.data;
+      churchInterface.activateHistory("ReportView");
+    }, function(json) {
+      $("#cdb_content").html('<div class="alert alert-danger mb-0">'
+        + (json && json.errors && json.errors[0] ? json.errors[0].message : 'ChurchReport konnte nicht geladen werden.')
+        + '</div>');
+    });
+    return;
+  }
+
   churchInterface.loadMasterData(function() {
     churchInterface.activateHistory("ReportView");    
   });

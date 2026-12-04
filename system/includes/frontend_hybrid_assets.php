@@ -22,7 +22,9 @@
   <script src="<?= ASSETS ?>/alert-plugin/jquery.alert.js"></script>
   <script src="<?= ASSETS ?>/bootstrap-<?= BOOTSTRAP_VERSION ?>/js/bootstrap.js"></script>
 
+  <?php if ($q === 'churchdb'): ?>
   <?= ct_frontend_js('chart.js-4.4.0/chart.umd.min.js', 'defer', ct_frontend_asset_version('chartjs')) ?>
+  <?php endif; ?>
 
   <script>
   window.ASSET_SETTINGS = <?php echo json_encode(array(
@@ -58,8 +60,14 @@
   </script>
 
   <?= $add_header; ?>
-  <script src="<?= ASSETS ?>/cdb_api.js?<?= JS_VERSION ?>"></script>
-  <script src="<?= ASSETS ?>/cdb_bootstrap5_list.js?<?= JS_VERSION ?>"></script>
   <script src="<?= ASSETS ?>/cdb_native_dialog.js?<?= JS_VERSION ?>"></script>
   <?= ct_frontend_css('cdb_hybrid.css') ?>
+  <?php if ($q === 'churchdb'): ?>
+  <script src="<?= ASSETS ?>/cdb_api.js?<?= JS_VERSION ?>"></script>
+  <script src="<?= ASSETS ?>/cdb_bootstrap5_list.js?<?= JS_VERSION ?>"></script>
   <?= ct_frontend_css('cdb_person_detail.css') ?>
+  <?php endif; ?>
+  <?php if ($q === 'churchreport'): ?>
+  <script src="<?= ASSETS ?>/churchreport_api.js?<?= JS_VERSION ?>"></script>
+  <?= ct_frontend_css('churchreport.css') ?>
+  <?php endif; ?>

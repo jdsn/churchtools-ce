@@ -34,13 +34,11 @@ function churchreport_main() {
   drupal_add_js(createI18nFile("churchreport"));
 
   $content = '
-    <div class="row-fluid">
-      <div class="span12">
+    <div class="ct-report-layout">
       <div id="cdb_navi"></div>
-        <div id="cdb_menu"></div>
-        <div id="cdb_content"></div>
-      </div>
-   </div>';
+      <div id="cdb_menu"></div>
+      <div id="cdb_content"></div>
+    </div>';
 
   return $content;
 }

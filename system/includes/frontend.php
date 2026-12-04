@@ -35,6 +35,7 @@ function ct_frontend_new_routes() {
 function ct_frontend_hybrid_routes() {
   return array(
     'churchdb',
+    'churchreport',
   );
 }
 

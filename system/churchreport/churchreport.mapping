@@ -1,2 +1,3 @@
 churchreport = churchreport/churchreport.php
 churchreport/ajax = churchreport/churchreport.php
+churchreport/api = churchreport/api.php

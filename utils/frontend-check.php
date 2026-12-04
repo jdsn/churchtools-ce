@@ -71,6 +71,10 @@ ct_check(
   ct_frontend_layout_for('churchdb') === 'hybrid'
 );
 ct_check(
+  'churchreport uses the hybrid layout',
+  ct_frontend_layout_for('churchreport') === 'hybrid'
+);
+ct_check(
   'unknown routes keep the legacy layout',
   ct_frontend_layout_for('does/not/exist') === 'legacy'
 );
@@ -93,6 +97,23 @@ ct_check(
 ct_check(
   'churchdb person detail stylesheet exists',
   is_file($root . '/system/assets/cdb_person_detail.css')
+);
+$churchreportMapping = (string) file_get_contents($root . '/system/churchreport/churchreport.mapping');
+ct_check(
+  'ChurchReport typed API route is mapped',
+  strpos($churchreportMapping, 'churchreport/api = churchreport/api.php') !== false
+);
+ct_check(
+  'ChurchReport typed API file exists',
+  is_file($root . '/system/churchreport/api.php')
+);
+ct_check(
+  'ChurchReport API client exists',
+  is_file($root . '/system/assets/churchreport_api.js')
+);
+ct_check(
+  'ChurchReport hybrid stylesheet exists',
+  is_file($root . '/system/assets/churchreport.css')
 );
 
 $headerNew = (string) file_get_contents($root . '/system/includes/header_frontend.php');
