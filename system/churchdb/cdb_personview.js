@@ -169,6 +169,60 @@ PersonView.prototype.renderMenu = function() {
 };
 
 
+/**
+ * Render the shared ChurchDB view tabs.
+ *
+ * The menu order is fixed for every view: persons, groups, statistics,
+ * archive. GroupView must not build its own reduced navigation, otherwise the
+ * tabs change order and disappear when the active view changes.
+ *
+ * @param {Object} currentView The active ChurchDB view.
+ * @param {string} searchEntry Current search term.
+ * @returns {void}
+ */
+function cdbRenderListNavigation(currentView, searchEntry) {
+  var navi = new CC_Navi();
+  navi.addEntry(churchInterface.isCurrentView("PersonView"), "apersonview", _("list.of.persons"));
+  navi.addEntry(churchInterface.isCurrentView("GroupView"), "agroupview", _("list.of.groups"));
+  if (masterData.auth["viewstats"]) {
+    navi.addEntry(churchInterface.isCurrentView("StatisticView"), "astatisticview", _("statistic.view"));
+  }
+  if (masterData.auth["viewarchive"]) {
+    navi.addEntry(churchInterface.isCurrentView("ArchiveView"), "aarchiveview", _("archive"));
+  }
+  navi.addSearch(searchEntry);
+  navi.renderDiv("cdb_search", churchcore_handyformat());
+
+  $("#cdb_search a").off("click.cdbnav").on("click.cdbnav", function () {
+    var id = $(this).attr("id");
+    if (id === "apersonview") {
+      personView.furtherFilterVisible = currentView.furtherFilterVisible;
+      personView.filter = currentView.filter;
+      churchInterface.setCurrentView(personView);
+    }
+    else if (id === "agroupview") {
+      if (masterData.settings.churchdbInitView !== "GroupView") {
+        masterData.settings.churchdbInitView = "GroupView";
+        churchInterface.jsendWrite({func: "saveSetting", sub: "churchdbInitView", val: "GroupView"});
+      }
+      churchInterface.setCurrentView(groupView);
+    }
+    else if (id === "astatisticview") {
+      churchInterface.setCurrentLazyView("StatisticView", false, function (view) {
+        view.furtherFilterVisible = currentView.furtherFilterVisible;
+        view.filter = currentView.filter;
+      });
+    }
+    else if (id === "aarchiveview") {
+      churchInterface.setCurrentLazyView("ArchiveView", false, function (view) {
+        view.furtherFilterVisible = currentView.furtherFilterVisible;
+        view.filter = currentView.filter;
+      });
+    }
+    return false;
+  });
+}
+
 PersonView.prototype.renderListMenu = function() {
   var t=this;
 
@@ -178,17 +232,7 @@ PersonView.prototype.renderListMenu = function() {
   else
     searchEntry=this.getFilter("searchEntry");
 
-  var navi = new CC_Navi();
-  navi.addEntry(churchInterface.isCurrentView("PersonView"),"apersonview",_("list.of.persons"));
-  navi.addEntry(churchInterface.isCurrentView("GroupView"), "agroupview",_("list.of.groups")); //231209_JT: Für den Absprung in die Gruppenliste
-  //navi.addEntry(churchInterface.isCurrentView("MapView"),"aviewmap",_("map.view")); //231209_JT: Das geht nicht mehr!
-  if (masterData.auth["viewstats"])
-    navi.addEntry(churchInterface.isCurrentView("StatisticView"),"astatisticview",_("statistic.view"));
-  if (masterData.auth["viewarchive"])
-    navi.addEntry(churchInterface.isCurrentView("ArchiveView"),"aarchiveview",_("archive"));
-
-  navi.addSearch(searchEntry);
-  navi.renderDiv("cdb_search", churchcore_handyformat());
+  cdbRenderListNavigation(this, searchEntry);
   if (!churchcore_handyformat()) $("#searchEntry").focus();
 
   this.implantStandardFilterCallbacks(this, "cdb_search");
@@ -265,42 +309,6 @@ PersonView.prototype.renderListMenu = function() {
     }
   });
 
-  $("#cdb_search a").click(function () {
-    if ($(this).attr("id")=="apersonview") {
-      personView.furtherFilterVisible=t.furtherFilterVisible;
-      churchInterface.setCurrentView(personView);
-      churchInterface.getCurrentView().filter=t.filter;
-    }
-    //231209_JT: Damit der absprung direkt aus der Lasche neben der Personenliste geht. Pari in cdb_groupview einbauen.
-    else if ($(this).attr("id")=="agroupview") {
-      //menuDepth="amain";
-      if (masterData.settings.churchdbInitView!='GroupView') {
-        masterData.settings.churchdbInitView='GroupView';
-        churchInterface.jsendWrite({func:"saveSetting", sub:"churchdbInitView", val:"GroupView"});
-      }
-      churchInterface.setCurrentView(groupView);
-    }
-
-    else if ($(this).attr("id")=="astatisticview") {
-      churchInterface.setCurrentLazyView("StatisticView", false, function(view) {
-        view.furtherFilterVisible=t.furtherFilterVisible;
-        view.filter = t.filter;
-      });
-    }
-    else if ($(this).attr("id")=="aviewmap") {
-      churchInterface.setCurrentLazyView("MapView", false, function(view) {
-        view.furtherFilterVisible=t.furtherFilterVisible;
-        view.filter = t.filter;
-      });
-    }
-    else if ($(this).attr("id")=="aarchiveview") {
-      churchInterface.setCurrentLazyView("ArchiveView", false, function(view) {
-        view.furtherFilterVisible = t.furtherFilterVisible;
-        view.filter = t.filter;
-      });
-    }
-    return false;
-  });
 };
 
 

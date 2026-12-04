@@ -91,34 +91,8 @@ GroupView.prototype.renderMenu = function() {
 
 
 GroupView.prototype.renderListMenu = function() {
-  var t=this;
-  searchEntry=this.getFilter("searchEntry");
-  var navi = new CC_Navi();
-  navi.addEntry(true,"id1",_("list.of.groups"));
-  navi.addEntry(churchInterface.isCurrentView("PersonView"),"apersonview",_("list.of.persons")); //231209_JT: Für den Absprung in die Personenliste
-  navi.addSearch(searchEntry);
-  navi.renderDiv("cdb_search");
-
-  $("#cdb_search a").click(function () {
-    //231209_JT: Damit der absprung direkt aus der Lasche neben der Personenliste geht. Pari in cdb_groupview einbauen.
-    if ($(this).attr("id")=="apersonview") {
-      //menuDepth="amain";
-      $("#cdb_group").html("");
-      if (masterData.settings.churchdbInitView!='PersonView') {
-        masterData.settings.churchdbInitView='PersonView';
-        churchInterface.jsendWrite({func:"saveSetting", sub:"churchdbInitView", val:"PersonView"});
-      }
-      churchInterface.setCurrentView(personView);
-    }
-
-    else if ($(this).attr("id")=="aviewmap") {
-      churchInterface.setCurrentLazyView("MapView", false, function(view) {
-        view.furtherFilterVisible=t.furtherFilterVisible;
-        view.filter = t.filter;
-      });
-    }
-    return false;
-  });
+  cdbRenderListNavigation(this, this.getFilter("searchEntry"));
+  this.implantStandardFilterCallbacks(this, "cdb_search");
 };
 
 GroupView.prototype.exporter = function() {
