@@ -78,7 +78,9 @@
 
   document.addEventListener('click', function (event) {
     var dialog = event.target;
-    if (dialog instanceof HTMLDialogElement && event.target === dialog) {
+    if (typeof HTMLDialogElement !== 'undefined'
+        && dialog instanceof HTMLDialogElement
+        && event.target === dialog) {
       var rect = dialog.getBoundingClientRect();
       var inside = event.clientX >= rect.left && event.clientX <= rect.right
         && event.clientY >= rect.top && event.clientY <= rect.bottom;
