@@ -46,16 +46,6 @@
       "path": "jquery-ui-1.10.3",
       "status": "legacy-island"
     },
-    "jquery-ui-duplicate": {
-      "version": "1.13.3",
-      "path": "jquery-ui-1.13.3",
-      "status": "unused-candidate"
-    },
-    "bootstrap3": {
-      "version": "3.4.1",
-      "path": "bootstrap-3.4.1",
-      "status": "unused-candidate"
-    },
     "fullcalendar": {
       "version": "3.10.5",
       "path": "fullcalendar-3.10.5",
@@ -90,11 +80,6 @@
       "version": "unknown",
       "path": "pivottable",
       "status": "legacy-island"
-    },
-    "flot": {
-      "version": "0.7",
-      "path": "flot",
-      "status": "unused-candidate"
     }
   }
 }
