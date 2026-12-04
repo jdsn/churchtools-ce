@@ -1,0 +1,177 @@
+<?php
+/**
+ * HTTP smoke test for the ChurchTools frontend migration.
+ *
+ * The test logs in with the configured test account and verifies that the
+ * critical routes render, that the new preview uses the Bootstrap 5 stack and
+ * that the wiki still uses the legacy stack.
+ *
+ * Configuration (environment variables):
+ *   CT_SMOKE_BASE_URL   Base URL, default http://127.0.0.1:8080
+ *   CT_SMOKE_USER       Login e-mail/username
+ *   CT_SMOKE_PASSWORD   Login password
+ *
+ * If CT_SMOKE_USER or CT_SMOKE_PASSWORD is missing, the script prints a skip
+ * message and exits with status 0 so it can be used in CI without secrets.
+ *
+ * Usage:
+ *   CT_SMOKE_USER=admin@example.com CT_SMOKE_PASSWORD=... \
+ *     php utils/smoke-test.php
+ */
+
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+  fwrite(STDERR, "This smoke test may only be run from the command line.\n");
+  exit(2);
+}
+
+$baseUrl = rtrim((string) (getenv('CT_SMOKE_BASE_URL') ?: 'http://127.0.0.1:8080'), '/');
+$user = (string) (getenv('CT_SMOKE_USER') ?: '');
+$password = (string) (getenv('CT_SMOKE_PASSWORD') ?: '');
+
+if ($user === '' || $password === '') {
+  fwrite(STDOUT, "Skipping HTTP smoke test: CT_SMOKE_USER / CT_SMOKE_PASSWORD are not set.\n");
+  exit(0);
+}
+
+$cookieJar = tempnam(sys_get_temp_dir(), 'ct-smoke-cookies-');
+if ($cookieJar === false) {
+  fwrite(STDERR, "Could not create a temporary cookie jar.\n");
+  exit(1);
+}
+
+$failures = 0;
+
+/**
+ * Report a smoke test result.
+ *
+ * @param string $label Check description.
+ * @param bool $ok Whether the check passed.
+ * @return void
+ */
+function smoke_check(string $label, bool $ok): void {
+  global $failures;
+  if ($ok) {
+    fwrite(STDOUT, "[ok]   " . $label . "\n");
+    return;
+  }
+  fwrite(STDERR, "[fail] " . $label . "\n");
+  $failures++;
+}
+
+/**
+ * Execute an HTTP request with a shared cookie jar.
+ *
+ * @param string $url Absolute URL.
+ * @param array<string, string>|null $post POST fields, or null for GET.
+ * @param string $cookieJar Cookie jar path.
+ * @return array{status: int, body: string}
+ */
+function smoke_request(string $url, ?array $post, string $cookieJar): array {
+  $curl = curl_init($url);
+  if ($curl === false) {
+    return array('status' => 0, 'body' => '');
+  }
+  $options = array(
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_FOLLOWLOCATION => true,
+    CURLOPT_MAXREDIRS => 5,
+    CURLOPT_CONNECTTIMEOUT => 10,
+    CURLOPT_TIMEOUT => 60,
+    CURLOPT_COOKIEJAR => $cookieJar,
+    CURLOPT_COOKIEFILE => $cookieJar,
+    CURLOPT_USERAGENT => 'ChurchTools-frontend-smoke/1.0',
+  );
+  if (is_array($post)) {
+    $options[CURLOPT_POST] = true;
+    $options[CURLOPT_POSTFIELDS] = http_build_query($post, '', '&');
+  }
+  curl_setopt_array($curl, $options);
+  $body = curl_exec($curl);
+  $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+  curl_close($curl);
+  return array('status' => $status, 'body' => is_string($body) ? $body : '');
+}
+
+/**
+ * Return true when the response body contains a PHP error marker.
+ *
+ * @param string $body Response body.
+ * @return bool
+ */
+function smoke_has_php_error(string $body): bool {
+  return preg_match('/(Fatal error|Parse error|Uncaught (Error|Exception)|Warning: |Notice: )/', $body) === 1;
+}
+
+try {
+  $loginPage = smoke_request($baseUrl . '/?q=login', null, $cookieJar);
+  smoke_check('login page responds with HTTP 200', $loginPage['status'] === 200);
+  smoke_check('login page has no PHP error output', !smoke_has_php_error($loginPage['body']));
+
+  $token = '';
+  if (preg_match('/name="csrf_token" value="([a-f0-9]+)"/', $loginPage['body'], $matches) === 1) {
+    $token = $matches[1];
+  }
+  smoke_check('login page contains a CSRF token', $token !== '');
+
+  $loginResult = smoke_request($baseUrl . '/?q=login', array(
+    'csrf_token' => $token,
+    'LoginForm[email]' => $user,
+    'LoginForm[password]' => $password,
+  ), $cookieJar);
+  smoke_check('login POST responds with HTTP 200 after redirects', $loginResult['status'] === 200);
+  smoke_check('login POST has no PHP error output', !smoke_has_php_error($loginResult['body']));
+  smoke_check(
+    'login succeeded',
+    strpos($loginResult['body'], '?q=logout') !== false
+      || strpos($loginResult['body'], 'Abmelden') !== false
+      || strpos($loginResult['body'], 'Logout') !== false
+  );
+
+  $routes = array(
+    'home' => '/?q=home',
+    'churchdb' => '/?q=churchdb',
+    'churchcal' => '/?q=churchcal',
+    'churchservice' => '/?q=churchservice',
+    'churchwiki' => '/?q=churchwiki',
+    'kiosk' => '/?q=kiosk',
+    'frontend preview' => '/?q=admin/frontend',
+  );
+  $responses = array();
+  foreach ($routes as $label => $path) {
+    $response = smoke_request($baseUrl . $path, null, $cookieJar);
+    $responses[$label] = $response;
+    smoke_check($label . ' responds with HTTP 200', $response['status'] === 200);
+    smoke_check($label . ' has no PHP error output', !smoke_has_php_error($response['body']));
+  }
+
+  $preview = $responses['frontend preview']['body'];
+  smoke_check(
+    'preview uses Bootstrap 5',
+    strpos($preview, 'bootstrap-5.3.9') !== false
+  );
+  smoke_check(
+    'preview does not use jQuery or Bootstrap 2',
+    strpos($preview, 'jquery-') === false && strpos($preview, 'bootstrap-2.3.2') === false
+  );
+
+  $wiki = $responses['churchwiki']['body'];
+  smoke_check(
+    'wiki keeps the legacy Bootstrap 2 stack',
+    strpos($wiki, 'bootstrap-2.3.2') !== false
+  );
+  smoke_check(
+    'wiki does not use Bootstrap 5',
+    strpos($wiki, 'bootstrap-5.3.9') === false
+  );
+}
+finally {
+  @unlink($cookieJar);
+}
+
+if ($failures > 0) {
+  fwrite(STDERR, $failures . " smoke check(s) failed.\n");
+  exit(1);
+}
+fwrite(STDOUT, "All HTTP smoke checks passed.\n");
