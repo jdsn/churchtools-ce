@@ -146,6 +146,19 @@ try {
     smoke_check($label . ' has no PHP error output', !smoke_has_php_error($response['body']));
   }
 
+  $churchdb = $responses['churchdb']['body'];
+  smoke_check(
+    'churchdb loads the filter bar assets',
+    strpos($churchdb, 'cdb_filterbar.js') !== false
+      && strpos($churchdb, 'cdb_filterbar.css') !== false
+  );
+  smoke_check(
+    'churchdb filter bar is above the list',
+    strpos($churchdb, 'id="cdb_filter"') !== false
+      && strpos($churchdb, 'id="cdb_content"') !== false
+      && strpos($churchdb, 'id="cdb_filter"') < strpos($churchdb, 'id="cdb_content"')
+  );
+
   $preview = $responses['frontend preview']['body'];
   smoke_check(
     'preview uses Bootstrap 5',
