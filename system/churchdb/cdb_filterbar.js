@@ -393,7 +393,7 @@
       applyFilter(view, selectedDef, value);
     });
 
-    $('#cdb_filter_cancel').off('click.cdbfilter').on('click.cdbfilter', function () {
+    $('.cdb-filter-cancel').off('click.cdbfilter').on('click.cdbfilter', function () {
       overlay.hide();
     });
 
@@ -448,7 +448,7 @@
     }
     html += '</div>';
     html += '<div class="cdb-filter-overlay-actions">';
-    html += '<button type="button" class="btn btn-small" id="cdb_filter_cancel">' + _('cancel') + '</button>';
+    html += '<button type="button" class="btn btn-small cdb-filter-cancel">' + _('cancel') + '</button>';
     html += '</div></div>';
     html += '<div id="cdb_filter_value_step" style="display:none">';
     html += '<div class="cdb-filter-selected-property"><span id="cdb_filter_selected_property"></span>';
@@ -457,7 +457,7 @@
     html += '<label>' + _('cdb.filter.value') + '</label>';
     html += '<div id="cdb_filter_value"></div>';
     html += '<div class="cdb-filter-overlay-actions">';
-    html += '<button type="button" class="btn btn-small" id="cdb_filter_cancel">' + _('cancel') + '</button>';
+    html += '<button type="button" class="btn btn-small cdb-filter-cancel">' + _('cancel') + '</button>';
     html += '<button type="button" class="btn btn-small btn-primary" id="cdb_filter_apply" disabled>'
       + _('add') + '</button>';
     html += '</div></div></div>';
