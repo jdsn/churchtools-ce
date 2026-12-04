@@ -1213,6 +1213,7 @@ function deleteUser($p_id) {
  * @return string "ok"
  */
 function archiveUser($p_id, $undo = false) {
+  global $config;
   if (!$undo) {
     db_update("cdb_person")
       ->fields(array ("archiv_yn" => 1))
