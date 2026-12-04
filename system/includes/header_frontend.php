@@ -17,7 +17,9 @@ $frontend_title = '';
 if ($frontend_module !== '' && ($configured = getConf($frontend_module . "_name"))) {
   $frontend_title = (string) $configured;
 }
-if ($frontend_title === '') $frontend_title = (string) $q;
+if ($frontend_title === '') {
+  $frontend_title = ($q === 'admin/frontend') ? t('frontend.preview') : (string) $q;
+}
 
 $frontend_noauth_pages = (isset($mapping["page_with_noauth"]) && is_array($mapping["page_with_noauth"]))
   ? $mapping["page_with_noauth"] : array();
