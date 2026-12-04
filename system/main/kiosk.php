@@ -390,7 +390,7 @@ function kiosk_main() {
       ?>
       <div class="day <?= $is_today ? 'today' : '' ?>">
         <div class="day-head">
-          <span class="day-name"><?= kiosk_h($weekdays_short[(int) $day->format('N') - 1]) ?><?= $is_today ? ' · HEUTE' : '' ?></span>
+          <span class="day-name"><?= kiosk_h($weekdays_short[(int) $day->format('N') - 1]) ?></span>
           <span class="day-date"><?= $day->format('d.m.') ?></span>
         </div>
         <div class="day-events">
