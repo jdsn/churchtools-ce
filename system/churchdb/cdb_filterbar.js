@@ -246,6 +246,71 @@
   }
 
   /**
+   * Bind the legacy filter actions that used to live in the filter column.
+   *
+   * @param {Object} view ChurchDB view.
+   * @returns {void}
+   */
+  function bindLegacyActions(view) {
+    $('#cdb_filter_save').off('click.cdbfilter').on('click.cdbfilter', function () {
+      var rows = [];
+      rows.push('Bitte einen Namen f&uuml;r die intelligente Gruppe eingeben<br/>');
+      rows.push('Name: <input type="text" id="inputName" class="cdb-textfield"><br/><br/>');
+      rows.push('<small><i>Die aktuelle Filtereinstellung kann als "intelligente Gruppe" abgespeichert werden. '
+        + 'Diese Gruppe enth&auml;lt dann keine festen Verbindung zu Personen, sondern beim Aufruf werden alle '
+        + 'Personen gefiltert, die zu dieser Gruppe passen. Der Aufruf ist dann &uuml;ber "Meine Gruppen" m&ouml;glich.</i></small><br/><br/>');
+      var elem = view.showDialog('Filter speichern', rows.join(''), 400, 400);
+      elem.dialog('addsaveandcancelbutton', function () {
+        var name = $('#inputName').val();
+        if (!name) return;
+        if (view.filter.filterStatus && view.filter.filterStatus.getSelectedAsArrayString) {
+          view.filter.filterStatus = view.filter.filterStatus.getSelectedAsArrayString();
+        }
+        if (view.filter.filterStation && view.filter.filterStation.getSelectedAsArrayString) {
+          view.filter.filterStation = view.filter.filterStation.getSelectedAsArrayString();
+        }
+        if (view.filter.filterBereich && view.filter.filterBereich.getSelectedAsArrayString) {
+          view.filter.filterBereich = view.filter.filterBereich.getSelectedAsArrayString();
+        }
+        churchInterface.saveSetting('myFilter[' + name + ']', view.filter);
+        view.makeMasterDataMultiselectFilter('Status', masterData.settings.filterStatus);
+        view.makeMasterDataMultiselectFilter('Station', masterData.settings.filterStation);
+        view.makeMasterDataMultiselectFilter('Bereich', masterData.settings.filterBereich, masterData.auth.dep);
+        view.filter['filterMeine Gruppen'] = 'filter' + name;
+        view.furtherFilterVisible = false;
+        churchInterface.loadMasterData(function () {
+          view.renderFilter();
+          view.renderFurtherFilter();
+          view.listOffset = 0;
+          view.renderList();
+        });
+        $(this).dialog('close');
+      });
+    });
+
+    $('#cdb_filter_delete_group').off('click.cdbfilter').on('click.cdbfilter', function () {
+      var selected = view.filter['filterMeine Gruppen'];
+      if (typeof selected !== 'string' || selected.indexOf('filter') !== 0) return;
+      if (!confirm('Wirklich die intelligente Gruppen ' + selected.substr(6, 99) + ' entfernen?')) return;
+      churchInterface.deleteSetting('myFilter[' + selected.substr(6, 99) + ']');
+      if (masterData.settings.myFilter) delete masterData.settings.myFilter[selected.substr(6, 99)];
+      delete view.filter['filterMeine Gruppen'];
+      masterData.settings.selectedMyGroup = null;
+      churchInterface.deleteSetting('selectedMyGroup');
+      view.resetPersonFilter();
+      view.resetGroupFilter();
+      view.renderFilter();
+      view.renderFurtherFilter();
+      view.renderList();
+    });
+
+    $('#cdb_filter_maintain_group').off('click.cdbfilter').on('click.cdbfilter', function () {
+      masterData.settings.selectedGroupType = -4;
+      view.renderView();
+    });
+  }
+
+  /**
    * Open the property/value overlay.
    *
    * @param {Object} view ChurchDB view.
@@ -327,6 +392,22 @@
       html += '</span>';
     });
     html += '</div>';
+    html += '<div class="cdb-filter-actions">';
+    if (view.name !== 'GroupView' && user_access('complex filter')) {
+      html += '<button type="button" class="btn btn-small cdb-filter-action" id="cdb_filter_save">'
+        + _('cdb.filter.save') + '</button>';
+      if (typeof view.filter['filterMeine Gruppen'] === 'string'
+          && view.filter['filterMeine Gruppen'].indexOf('filter') === 0) {
+        html += '<button type="button" class="btn btn-small cdb-filter-action" id="cdb_filter_delete_group">'
+          + _('cdb.filter.delete.group') + '</button>';
+      }
+    }
+    if (view.name !== 'GroupView'
+        && groupView.isPersonLeaderOfGroup(masterData.user_pid, view.filter['filterMeine Gruppen'])) {
+      html += '<button type="button" class="btn btn-small cdb-filter-action" id="cdb_filter_maintain_group">'
+        + _('cdb.filter.maintain.group') + '</button>';
+    }
+    html += '</div>';
     html += '<div class="cdb-filter-overlay" id="cdb_filter_overlay" style="display:none">';
     html += '<label for="cdb_filter_property">' + _('cdb.filter.property') + '</label>';
     html += '<select id="cdb_filter_property" class="cdb-filter-input"><option value="">'
@@ -348,6 +429,7 @@
       event.stopPropagation();
       openOverlay(view, defs);
     });
+    bindLegacyActions(view);
     $('.cdb-filter-remove').off('click.cdbfilter').on('click.cdbfilter', function (event) {
       event.stopPropagation();
       var key = $(this).attr('data-filter-key');

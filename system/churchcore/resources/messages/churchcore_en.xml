@@ -18,6 +18,9 @@
   <entry key="toggle.navigation">Toggle navigation</entry>
   <entry key="frontend.preview">Frontend preview</entry>
   <entry key="simulation">Simulation</entry>
+  <entry key="cdb.filter.save">Save filter</entry>
+  <entry key="cdb.filter.delete.group">Remove smart group</entry>
+  <entry key="cdb.filter.maintain.group">Maintain group meetings</entry>
   <entry key="cdb.filter.select">Please select</entry>
   <entry key="cdb.filter.property">Property</entry>
   <entry key="cdb.filter.value">Value</entry>

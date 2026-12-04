@@ -34,6 +34,26 @@
   color: #fff;
 }
 
+.cdb-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-left: auto;
+}
+
+.cdb-filter-action {
+  border: 1px solid var(--ct-border);
+  background: #fff;
+  color: var(--ct-muted);
+}
+
+.cdb-filter-action:hover,
+.cdb-filter-action:focus {
+  border-color: var(--ct-primary);
+  background: var(--ct-primary);
+  color: #fff;
+}
+
 .cdb-filter-chips {
   display: flex;
   flex-wrap: wrap;

@@ -18,6 +18,9 @@
   <entry key="toggle.navigation">Navigation ein- oder ausblenden</entry>
   <entry key="frontend.preview">Frontend-Vorschau</entry>
   <entry key="simulation">Simulation</entry>
+  <entry key="cdb.filter.save">Filter speichern</entry>
+  <entry key="cdb.filter.delete.group">Intelligente Gruppe entfernen</entry>
+  <entry key="cdb.filter.maintain.group">Gruppentreffen pflegen</entry>
   <entry key="cdb.filter.select">Bitte wählen</entry>
   <entry key="cdb.filter.property">Eigenschaft</entry>
   <entry key="cdb.filter.value">Wert</entry>
