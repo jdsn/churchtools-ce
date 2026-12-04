@@ -22,6 +22,7 @@
   <entry key="cdb.filter.delete.group">Intelligente Gruppe entfernen</entry>
   <entry key="cdb.filter.maintain.group">Gruppentreffen pflegen</entry>
   <entry key="cdb.filter.select">Bitte wählen</entry>
+  <entry key="cdb.filter.change">ändern</entry>
   <entry key="cdb.filter.property">Eigenschaft</entry>
   <entry key="cdb.filter.value">Wert</entry>
   <entry key="cdb.filter.remove">Filter entfernen</entry>
