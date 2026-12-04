@@ -109,6 +109,33 @@ table {
   --bs-btn-active-border-color: var(--ct-primary-hover);
 }
 
+/*
+ * Legacy `btn-important` is not defined by Bootstrap 2 or 5, so it would fall
+ * back to the neutral white `.btn` style and disappear on a white surface
+ * (e.g. the mandatory data-security confirmation page). Keep it visible on
+ * both shells; the page can render before a route picks its layout.
+ */
+.btn.btn-important {
+  color: #ffffff;
+  background-color: var(--ct-primary);
+  background-image: none;
+  border-color: var(--ct-primary);
+  text-shadow: none;
+  box-shadow: none;
+}
+
+.btn.btn-important:hover,
+.btn.btn-important:focus,
+.btn.btn-important:active,
+.btn.btn-important.active {
+  color: #ffffff;
+  background-color: var(--ct-primary-hover);
+  background-image: none;
+  border-color: var(--ct-primary-hover);
+  text-shadow: none;
+  box-shadow: none;
+}
+
 .form-control,
 .form-select {
   border-color: var(--ct-border);
