@@ -220,6 +220,7 @@
    * @returns {void}
    */
   function applyFilter(view, def, value) {
+    var oldValue = view.filter[def.key];
     if (def.type === 'multi') {
       var data = def.key === 'filterStatus' ? masterData.status
         : (def.key === 'filterStation' ? masterData.station : masterData.auth.dep);
@@ -235,6 +236,9 @@
     }
     else {
       view.filter[def.key] = value;
+    }
+    if (typeof churchInterface !== 'undefined' && churchInterface.sendMessageToAllViews) {
+      churchInterface.sendMessageToAllViews('filterChanged', [def.key, oldValue]);
     }
     view.listOffset = 0;
     view.renderFilter();
@@ -347,7 +351,16 @@
     $('.cdb-filter-remove').off('click.cdbfilter').on('click.cdbfilter', function (event) {
       event.stopPropagation();
       var key = $(this).attr('data-filter-key');
+      var oldValue = view.filter[key];
       delete view.filter[key];
+      delete masterData.settings[key];
+      if (key === 'filterMeine Gruppen') masterData.settings.selectedMyGroup = null;
+      if (typeof churchInterface !== 'undefined') {
+        if (churchInterface.sendMessageToAllViews) {
+          churchInterface.sendMessageToAllViews('filterChanged', [key, oldValue]);
+        }
+        if (churchInterface.deleteSetting) churchInterface.deleteSetting(key);
+      }
       view.listOffset = 0;
       view.renderFilter();
       view.renderList(null, false);
