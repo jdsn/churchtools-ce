@@ -490,7 +490,7 @@ function informLeaderAboutMembershipChange($groupId, $pId, $changeType, $additio
            'gotoMemberUrl'    => $base_url. '?q=churchdb#PersonView/searchEntry:' . $pId,
          );
 
-      $lang = getUserLanguage($pId);
+      $lang = getUserLanguage($p->p_id);
       $content = getTemplateContent('email/groupMemberChange', 'churchdb', $data, null, $lang);
       churchdb_send_mail("[". getConf('site_name'). "] " . t2($lang, 'change.in.group.x', $p->bezeichnung), $content, $p->email);
     }
