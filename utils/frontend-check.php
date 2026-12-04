@@ -82,6 +82,14 @@ ct_check(
   'churchdb hybrid stylesheet exists',
   is_file($root . '/system/assets/cdb_hybrid.css')
 );
+ct_check(
+  'churchdb Bootstrap 5 list renderer exists',
+  is_file($root . '/system/assets/cdb_bootstrap5_list.js')
+);
+ct_check(
+  'churchdb native dialog renderer exists',
+  is_file($root . '/system/assets/cdb_native_dialog.js')
+);
 
 $headerNew = (string) file_get_contents($root . '/system/includes/header_frontend.php');
 $headerOld = (string) file_get_contents($root . '/system/includes/header.php');

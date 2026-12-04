@@ -535,6 +535,99 @@
   background: #f7fafc;
 }
 
+/* Bootstrap 5 list card rendered by cdb_bootstrap5_list.js. */
+.ct-cdb-list-card {
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius);
+  background: var(--ct-surface);
+  box-shadow: var(--ct-shadow);
+  overflow: hidden;
+}
+
+.ct-cdb-list-card .table-responsive {
+  border-radius: var(--ct-radius) var(--ct-radius) 0 0;
+}
+
+.ct-cdb-list {
+  margin-bottom: 0;
+  font-size: .875rem;
+}
+
+.ct-cdb-list > thead > tr > th {
+  padding: .55rem .6rem;
+  border-bottom: 1px solid var(--ct-border);
+  background: #f7fafc;
+  color: var(--ct-muted);
+  font-size: .72rem;
+  font-weight: 650;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ct-cdb-list > tbody > tr > td {
+  padding: .5rem .6rem;
+  border-color: #edf1f4;
+  vertical-align: middle;
+}
+
+.ct-cdb-list .ct-cdb-check {
+  width: 2.25rem;
+  text-align: center;
+}
+
+.ct-cdb-list .ct-cdb-index {
+  width: 3rem;
+  color: var(--ct-muted);
+}
+
+.ct-cdb-list tr.ct-cdb-grouping > td {
+  padding: .4rem .6rem;
+  background: #eef4f8;
+  color: var(--ct-muted);
+  font-size: .75rem;
+  font-weight: 650;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+.ct-cdb-list tr.detail > td {
+  background: #fbfdff;
+}
+
+.ct-cdb-list-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .7rem .9rem;
+  border-top: 1px solid var(--ct-border);
+  background: #f8fafb;
+}
+
+.ct-cdb-list-count {
+  color: var(--ct-muted);
+  font-size: .8125rem;
+}
+
+.ct-cdb-list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+}
+
+.ct-cdb-list-tools .btn.active {
+  color: #fff;
+  background: var(--ct-primary);
+  border-color: var(--ct-primary);
+}
+
+.ct-cdb-list-tools .pagination {
+  margin-left: .25rem;
+}
+
 .ct-cdb tr.detail > td {
   background: #fbfdff;
 }
@@ -777,7 +870,72 @@
 }
 
 /* -------------------------------------------------------------------------
- * jQuery UI dialogs
+ * Native dialogs (cdb_native_dialog.js)
+ * ---------------------------------------------------------------------- */
+
+.ct-native-dialog {
+  width: min(36rem, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100vh - 2rem);
+  padding: 0;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius);
+  background: var(--ct-surface);
+  box-shadow: 0 18px 48px rgb(15 23 42 / .28);
+  color: var(--ct-text);
+  font-family: var(--ct-font-sans);
+}
+
+.ct-native-dialog::backdrop {
+  background: rgb(15 23 42 / .45);
+}
+
+.ct-native-dialog.ct-native-dialog-fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 1055;
+  margin: auto;
+}
+
+.ct-native-dialog-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .8rem 1rem;
+  border-bottom: 1px solid var(--ct-border);
+  background: #f7fafc;
+}
+
+.ct-native-dialog-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.ct-native-dialog-body {
+  padding: 1rem;
+  overflow: auto;
+  max-height: calc(100vh - 12rem);
+  font-size: .875rem;
+}
+
+.ct-native-dialog-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .5rem;
+  padding: .75rem 1rem;
+  border-top: 1px solid var(--ct-border);
+  background: #f8fafb;
+}
+
+.ct-native-dialog-footer .btn {
+  min-width: 5.5rem;
+}
+
+/* -------------------------------------------------------------------------
+ * jQuery UI dialogs (kept for compatibility with any remaining widget use)
  *
  * Dialogs are appended to <body>, so these rules are not scoped to .ct-cdb.
  * cdb_hybrid.css is only loaded on the ChurchDB hybrid route.

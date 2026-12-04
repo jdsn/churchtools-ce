@@ -174,6 +174,11 @@ try {
     strpos($churchdb, 'chart.js-4.4.0/chart.umd.min.js') !== false
   );
   smoke_check(
+    'churchdb loads the Bootstrap 5 list and native dialog helpers',
+    strpos($churchdb, 'cdb_bootstrap5_list.js') !== false
+      && strpos($churchdb, 'cdb_native_dialog.js') !== false
+  );
+  smoke_check(
     'churchdb loads the filter bar assets',
     strpos($churchdb, 'cdb_filterbar.js') !== false
       && strpos($churchdb, 'cdb_filterbar.css') !== false
