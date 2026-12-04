@@ -1672,6 +1672,7 @@ CC_Menu.prototype.addEntry = function(caption, id, icon) {
 
 CC_Menu.prototype.renderDiv = function(divId, asButton) {
   if (this.entries.length==0) return false;
+  if (window.ctBootstrap5Chrome) return this.renderDivBootstrap5(divId, asButton);
   var rows = new Array();
 
   if ((asButton==null) || (asButton==false)) {
@@ -1691,6 +1692,39 @@ CC_Menu.prototype.renderDiv = function(divId, asButton) {
 
   }
   rows.push('</ul></div>');
+  jQuery("#"+divId).html(rows.join(""));
+  return true;
+};
+
+/**
+ * Render the menu with Bootstrap 5 markup for hybrid routes.
+ *
+ * @param {string} divId Target container.
+ * @param {boolean} asButton Render a compact dropdown instead of a sidebar.
+ * @returns {boolean}
+ */
+CC_Menu.prototype.renderDivBootstrap5 = function(divId, asButton) {
+  var rows = new Array();
+
+  if ((asButton==null) || (asButton==false)) {
+    rows.push('<div class="ct-cdb-menu">');
+    if (this.label) rows.push('<div class="ct-cdb-menu-label">'+this.label+'</div>');
+    rows.push('<div class="list-group list-group-flush">');
+    each(this.entries, function(k,a) {
+      rows.push('<a href="#" class="list-group-item list-group-item-action" id="'+a.id+'">'+a.caption+'</a>');
+    });
+    rows.push('</div></div>');
+  }
+  else {
+    rows.push('<div class="dropdown ct-cdb-menu-dropdown">');
+    rows.push('<button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">'+_("menu")+'</button>');
+    rows.push('<ul class="dropdown-menu">');
+    each(this.entries, function(k,a) {
+      rows.push('<li><a class="dropdown-item" href="#" id="'+a.id+'">'+a.caption+'</a></li>');
+    });
+    rows.push('</ul></div>');
+  }
+
   jQuery("#"+divId).html(rows.join(""));
   return true;
 };
@@ -2019,6 +2053,7 @@ CC_Navi.prototype.addSearch = function(searchEntry) {
 };
 
 CC_Navi.prototype.render = function(asButton) {
+  if (window.ctBootstrap5Chrome) return this.renderBootstrap5(asButton);
   var rows = new Array();
 
   if (!asButton) {
@@ -2045,6 +2080,40 @@ CC_Navi.prototype.render = function(asButton) {
     }
     if (this.search!=null) rows.push(this.search);
     rows.push("<br/><br/>");
+  }
+  return rows.join("");
+};
+
+/**
+ * Render view tabs with Bootstrap 5 markup for hybrid routes.
+ *
+ * @param {boolean} asButton Render a compact dropdown instead of tabs.
+ * @returns {string}
+ */
+CC_Navi.prototype.renderBootstrap5 = function(asButton) {
+  var rows = new Array();
+
+  if (!asButton) {
+    rows.push('<ul class="nav nav-underline ct-cdb-view-tabs">');
+    each(this.entries, function(k,a) {
+      rows.push('<li class="nav-item"><a class="nav-link'+(a.active?" active":"")+'" href="#" id="'+a.id+'"'+(a.active?' aria-current="page"':'')+'>'+a.label+'</a></li>');
+    });
+    if (this.search!=null) rows.push('<li class="nav-item ms-auto">'+this.search+'</li>');
+    rows.push('</ul>');
+  }
+  else {
+    var activename=this.name;
+    each(this.entries, function(k,a) {
+      if (a.active) activename=a.label;
+    });
+    rows.push('<div class="dropdown ct-cdb-nav-dropdown">');
+    rows.push('<button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">'+activename+'</button>');
+    rows.push('<ul class="dropdown-menu">');
+    each(this.entries, function(k,a) {
+      rows.push('<li><a class="dropdown-item'+(a.active?" active":"")+'" href="#" id="'+a.id+'">'+a.label+'</a></li>');
+    });
+    rows.push('</ul></div>');
+    if (this.search!=null) rows.push(this.search);
   }
   return rows.join("");
 };

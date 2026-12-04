@@ -760,7 +760,8 @@ function churchtools_app() {
   // Use the effective route: an unauthorized request is redirected to the
   // login handler, and that page should render in the new login shell too.
   $frontend_layout = ct_frontend_layout_for((string) $q);
-  if ($frontend_layout === 'frontend') {
+  $ct_frontend_hybrid = ($frontend_layout === 'hybrid');
+  if ($frontend_layout === 'frontend' || $ct_frontend_hybrid) {
     include (INCLUDES . "/header_frontend.php");
     echo $content;
     include (INCLUDES . "/footer_frontend.php");

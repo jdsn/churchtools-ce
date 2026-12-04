@@ -142,14 +142,13 @@ function churchdb_main() {
   // id for direct access of a person
   if ($id = getVar("id")) $content .= "<input type='hidden' id='filter_id' value='$id'/>";
 
-  // TODO: put in function - appears in several places
   $content .= '
-<div class="row-fluid">
-  <div class="span3">
+<div class="ct-cdb-layout">
+  <aside class="ct-cdb-sidebar">
     <div id="cdb_menu"></div>
     <div id="cdb_todos"></div>
-  </div>
-  <div class="span9">
+  </aside>
+  <div class="ct-cdb-main">
     <div id="cdb_info"></div>
     <div id="cdb_search"></div>
     <div id="cdb_filter"></div>

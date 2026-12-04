@@ -1,8 +1,9 @@
 /*
- * ChurchDB filter bar for the legacy Bootstrap 2 layout.
+ * ChurchDB filter bar.
  *
  * The bar replaces the old left filter column. It is intentionally styled with
- * shared Calm Civic tokens from theme.css.
+ * shared Calm Civic tokens from theme.css and works in both the legacy column
+ * and the Bootstrap 5 ChurchDB hybrid layout.
  */
 
 .cdb-filter-bar {

@@ -1,0 +1,768 @@
+/*
+ * ChurchDB hybrid layout.
+ *
+ * ChurchDB uses the Bootstrap 5 shell and page chrome while the existing
+ * person/group views still generate legacy Bootstrap 2 markup. This file
+ * translates that markup to Bootstrap 5 visuals. It is loaded only for the
+ * ChurchDB hybrid route, never for pure Bootstrap 5 pages.
+ */
+
+/* -------------------------------------------------------------------------
+ * Page layout
+ * ---------------------------------------------------------------------- */
+
+.ct-cdb-layout {
+  display: grid;
+  grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.ct-cdb-sidebar {
+  position: sticky;
+  top: 76px;
+  min-width: 0;
+}
+
+.ct-cdb-main {
+  min-width: 0;
+}
+
+@media (max-width: 991.98px) {
+  .ct-cdb-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ct-cdb-sidebar {
+    position: static;
+  }
+}
+
+/* -------------------------------------------------------------------------
+ * Legacy sidebar menu (CC_Menu) and view tabs (CC_Navi)
+ * ---------------------------------------------------------------------- */
+
+.ct-cdb .well {
+  margin: 0 0 1rem;
+  padding: .75rem;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius);
+  background: var(--ct-surface);
+  box-shadow: var(--ct-shadow);
+}
+
+.ct-cdb .well.sidebar-nav {
+  padding: .5rem;
+}
+
+/* Bootstrap 5 menu rendered by CC_Menu.renderDivBootstrap5(). */
+.ct-cdb-menu {
+  padding: .5rem;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius);
+  background: var(--ct-surface);
+  box-shadow: var(--ct-shadow);
+}
+
+.ct-cdb-menu-label {
+  padding: .35rem .6rem .45rem;
+  color: var(--ct-muted);
+  font-size: .72rem;
+  font-weight: 650;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.ct-cdb-menu .list-group-item {
+  padding: .45rem .6rem;
+  border: 0;
+  border-radius: var(--ct-radius-sm);
+  background: transparent;
+  color: var(--ct-text);
+  font-size: .875rem;
+  font-weight: 500;
+}
+
+.ct-cdb-menu .list-group-item + .list-group-item {
+  margin-top: .1rem;
+}
+
+.ct-cdb-menu .list-group-item:hover,
+.ct-cdb-menu .list-group-item:focus {
+  background: #eef4f8;
+  color: var(--ct-primary);
+}
+
+.ct-cdb-menu-dropdown,
+.ct-cdb-nav-dropdown {
+  margin-bottom: 1rem;
+}
+
+/* Bootstrap 5 view tabs rendered by CC_Navi.renderBootstrap5(). */
+.ct-cdb .nav.nav-underline {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .15rem;
+  margin-bottom: 1rem;
+}
+
+.ct-cdb .nav.nav-underline > li {
+  margin: 0;
+}
+
+.ct-cdb .nav.nav-underline > li > a {
+  padding: .5rem .7rem;
+  color: var(--ct-muted);
+  font-size: .875rem;
+  font-weight: 500;
+}
+
+.ct-cdb .nav.nav-underline > li > a.active {
+  color: var(--ct-primary);
+  font-weight: 600;
+}
+
+.ct-cdb .nav.nav-underline > li > a:hover,
+.ct-cdb .nav.nav-underline > li > a:focus {
+  color: var(--ct-primary);
+  background: transparent;
+}
+
+.ct-cdb .nav.nav-underline > li.ms-auto {
+  margin-left: auto;
+}
+
+.ct-cdb .nav {
+  display: flex;
+  flex-direction: column;
+  gap: .1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ct-cdb .nav > li {
+  margin: 0;
+}
+
+.ct-cdb .nav > li > a {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .45rem .6rem;
+  border-radius: var(--ct-radius-sm);
+  color: var(--ct-text);
+  font-size: .875rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.ct-cdb .nav > li > a:hover,
+.ct-cdb .nav > li > a:focus {
+  background: #eef4f8;
+  color: var(--ct-primary);
+}
+
+.ct-cdb .nav > li.active > a {
+  background: #e7f1f6;
+  color: var(--ct-primary);
+  font-weight: 600;
+}
+
+.ct-cdb .nav-header {
+  padding: .45rem .6rem .25rem;
+  color: var(--ct-muted);
+  font-size: .72rem;
+  font-weight: 650;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.ct-cdb .nav i[class^="icon-"],
+.ct-cdb .nav i[class*=" icon-"] {
+  display: none;
+}
+
+/* View tabs */
+.ct-cdb .nav.nav-tabs {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .15rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--ct-border);
+}
+
+.ct-cdb .nav.nav-tabs > li > a {
+  padding: .5rem .7rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--ct-muted);
+  font-weight: 500;
+}
+
+.ct-cdb .nav.nav-tabs > li.active > a,
+.ct-cdb .nav.nav-tabs > li.active > a:hover,
+.ct-cdb .nav.nav-tabs > li.active > a:focus {
+  border-bottom-color: var(--ct-primary);
+  background: transparent;
+  color: var(--ct-primary);
+  font-weight: 600;
+}
+
+.ct-cdb .nav.nav-tabs > li.pull-right {
+  margin-left: auto;
+}
+
+.ct-cdb .search-query {
+  width: 14rem;
+  max-width: 100%;
+  padding: .4rem .65rem;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius-sm);
+  background: #fff;
+  color: var(--ct-text);
+  font-family: var(--ct-font-sans);
+  font-size: .875rem;
+}
+
+.ct-cdb .search-query:focus {
+  border-color: var(--ct-focus);
+  outline: none;
+  box-shadow: 0 0 0 .2rem rgb(47 128 237 / .18);
+}
+
+/* Pills used inside person details */
+.ct-cdb .nav.nav-pills {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: .25rem;
+  margin-bottom: .75rem;
+}
+
+.ct-cdb .nav.nav-pills > li > a {
+  padding: .3rem .6rem;
+  border-radius: 999px;
+  background: #f3f6f9;
+  color: var(--ct-muted);
+  font-size: .8125rem;
+}
+
+.ct-cdb .nav.nav-pills > li.active > a {
+  background: var(--ct-primary);
+  color: #fff;
+}
+
+/* Bootstrap 2 dropdown menus in compact mobile menus */
+.ct-cdb .btn-group {
+  position: relative;
+  display: inline-flex;
+}
+
+.ct-cdb .btn-group > .dropdown-menu {
+  position: absolute;
+  top: calc(100% + .25rem);
+  left: 0;
+  z-index: 1040;
+  display: none;
+  min-width: 12rem;
+  margin: 0;
+  padding: .35rem;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius);
+  background: var(--ct-surface);
+  box-shadow: var(--ct-shadow);
+}
+
+.ct-cdb .btn-group.open > .dropdown-menu,
+.ct-cdb .btn-group.show > .dropdown-menu {
+  display: block;
+}
+
+.ct-cdb .dropdown-menu > li > a {
+  display: block;
+  padding: .4rem .55rem;
+  border-radius: var(--ct-radius-sm);
+  color: var(--ct-text);
+  font-size: .875rem;
+  text-decoration: none;
+}
+
+.ct-cdb .dropdown-menu > li > a:hover {
+  background: #eef4f8;
+  color: var(--ct-primary);
+}
+
+/* -------------------------------------------------------------------------
+ * Legacy grid inside detail views
+ * ---------------------------------------------------------------------- */
+
+.ct-cdb .row-fluid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0;
+}
+
+.ct-cdb .row-fluid::before,
+.ct-cdb .row-fluid::after {
+  display: none;
+}
+
+.ct-cdb .row-fluid > [class*="span"] {
+  flex: 1 1 16rem;
+  width: auto;
+  min-width: 0;
+  margin-left: 0;
+  float: none;
+}
+
+.ct-cdb .container-fluid {
+  width: auto;
+  padding: 0;
+}
+
+/* -------------------------------------------------------------------------
+ * Bootstrap 2 utility aliases
+ * ---------------------------------------------------------------------- */
+
+.ct-cdb .pull-right {
+  float: right;
+}
+
+.ct-cdb .pull-left {
+  float: left;
+}
+
+.ct-cdb .hidden-phone {
+  display: table-cell;
+}
+
+@media (max-width: 575.98px) {
+  .ct-cdb .hidden-phone {
+    display: none !important;
+  }
+}
+
+.ct-cdb .muted,
+.ct-cdb .text-muted {
+  color: var(--ct-muted);
+}
+
+.ct-cdb .label,
+.ct-cdb .badge {
+  display: inline-block;
+  padding: .2rem .45rem;
+  border-radius: 999px;
+  background: #e7edf3;
+  color: #41505f;
+  font-size: .72rem;
+  font-weight: 600;
+  line-height: 1.2;
+  vertical-align: middle;
+}
+
+.ct-cdb .badge-info,
+.ct-cdb .label-info {
+  background: #d9edf7;
+  color: #1d5c67;
+}
+
+.ct-cdb .badge-success,
+.ct-cdb .label-success {
+  background: #dcefe3;
+  color: #1f6b3b;
+}
+
+.ct-cdb .badge-warning,
+.ct-cdb .label-warning {
+  background: #fff1cc;
+  color: #7a5200;
+}
+
+.ct-cdb .badge-important,
+.ct-cdb .label-important,
+.ct-cdb .badge-danger {
+  background: #f8d7da;
+  color: #842029;
+}
+
+.ct-cdb .label-default {
+  background: #e7edf3;
+  color: #41505f;
+}
+
+/* -------------------------------------------------------------------------
+ * Legacy buttons and form controls
+ * ---------------------------------------------------------------------- */
+
+.ct-cdb .btn-small {
+  padding: .25rem .55rem;
+  font-size: .8125rem;
+  line-height: 1.4;
+}
+
+.ct-cdb .btn-mini {
+  padding: .15rem .4rem;
+  font-size: .75rem;
+  line-height: 1.3;
+}
+
+.ct-cdb .btn-royal {
+  --bs-btn-bg: #4b3f9e;
+  --bs-btn-border-color: #4b3f9e;
+  --bs-btn-hover-bg: #3d3382;
+  --bs-btn-hover-border-color: #3d3382;
+  --bs-btn-color: #fff;
+  --bs-btn-hover-color: #fff;
+}
+
+.ct-cdb .btn-alert {
+  --bs-btn-bg: var(--ct-attention);
+  --bs-btn-border-color: var(--ct-attention);
+  --bs-btn-hover-bg: #c08f34;
+  --bs-btn-hover-border-color: #c08f34;
+  --bs-btn-color: #1a1a1a;
+  --bs-btn-hover-color: #1a1a1a;
+}
+
+.ct-cdb .controls input[type="text"],
+.ct-cdb .controls input[type="email"],
+.ct-cdb .controls input[type="password"],
+.ct-cdb .controls input[type="number"],
+.ct-cdb .controls input[type="date"],
+.ct-cdb .controls select,
+.ct-cdb .controls textarea,
+.ct-cdb .form-horizontal input[type="text"],
+.ct-cdb .form-horizontal select {
+  max-width: 100%;
+  padding: .4rem .6rem;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius-sm);
+  background: #fff;
+  color: var(--ct-text);
+  font-family: var(--ct-font-sans);
+  font-size: .875rem;
+}
+
+.ct-cdb .controls input:focus,
+.ct-cdb .controls select:focus,
+.ct-cdb .controls textarea:focus {
+  border-color: var(--ct-focus);
+  outline: none;
+  box-shadow: 0 0 0 .2rem rgb(47 128 237 / .18);
+}
+
+.ct-cdb .control-group {
+  margin-bottom: .75rem;
+}
+
+.ct-cdb .form-horizontal .control-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem .75rem;
+  align-items: flex-start;
+}
+
+.ct-cdb .form-horizontal .control-label {
+  flex: 0 0 9rem;
+  padding-top: .4rem;
+  color: var(--ct-text);
+  font-size: .8125rem;
+  font-weight: 500;
+  text-align: right;
+}
+
+.ct-cdb .form-horizontal .controls {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.ct-cdb .input-mini { width: 4rem; }
+.ct-cdb .input-small { width: 6rem; }
+.ct-cdb .input-medium { width: 10rem; }
+.ct-cdb .input-large { width: 14rem; }
+.ct-cdb .input-xlarge { width: 18rem; }
+.ct-cdb .input-xxlarge { width: min(34rem, 100%); }
+
+/* -------------------------------------------------------------------------
+ * Tables, progress and legacy details
+ * ---------------------------------------------------------------------- */
+
+.ct-cdb .table {
+  margin-bottom: 0;
+  color: var(--ct-text);
+  font-size: .875rem;
+}
+
+.ct-cdb .table-condensed > thead > tr > th,
+.ct-cdb .table-condensed > tbody > tr > th,
+.ct-cdb .table-condensed > tbody > tr > td,
+.ct-cdb .table-condensed > tfoot > tr > td {
+  padding: .35rem .45rem;
+}
+
+.ct-cdb .table > thead > tr > th {
+  border-bottom-width: 1px;
+  color: var(--ct-muted);
+  font-size: .75rem;
+  font-weight: 650;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+.ct-cdb .table-bordered {
+  border-color: var(--ct-border);
+}
+
+.ct-cdb .table-bordered > thead > tr > th,
+.ct-cdb .table-bordered > tbody > tr > td {
+  border-color: var(--ct-border);
+}
+
+.ct-cdb tr.grouping td {
+  background: #f3f6f9;
+  color: var(--ct-muted);
+  font-size: .78rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.ct-cdb tr.data:hover > td {
+  background: #f7fafc;
+}
+
+.ct-cdb tr.detail > td {
+  background: #fbfdff;
+}
+
+.ct-cdb .progress {
+  height: 1rem;
+  margin-bottom: .75rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e9eef3;
+}
+
+.ct-cdb .progress .bar {
+  height: 100%;
+  background: var(--ct-primary);
+  transition: width .2s ease;
+}
+
+.ct-cdb .progress-striped .bar {
+  background-image: linear-gradient(
+    45deg,
+    rgb(255 255 255 / .15) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgb(255 255 255 / .15) 50%,
+    rgb(255 255 255 / .15) 75%,
+    transparent 75%,
+    transparent
+  );
+  background-size: 1rem 1rem;
+}
+
+.ct-cdb .progress.active .bar {
+  animation: cdb-progress-bar 1s linear infinite;
+}
+
+@keyframes cdb-progress-bar {
+  from { background-position: 1rem 0; }
+  to { background-position: 0 0; }
+}
+
+.ct-cdb .tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+}
+
+.ct-cdb .tag {
+  display: inline-flex;
+  align-items: center;
+  padding: .15rem .45rem;
+  border: 1px solid #cfe0e6;
+  border-radius: 999px;
+  background: #f0f7f9;
+  color: #1d5c67;
+  font-size: .75rem;
+}
+
+.ct-cdb .tag a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ct-cdb .tooltip-person,
+.ct-cdb .tooltip-groupmeeting {
+  text-decoration: none;
+  border-bottom: 1px dotted #8aa0b2;
+}
+
+/* -------------------------------------------------------------------------
+ * Bootstrap 2 tooltip/popover compatibility
+ *
+ * The ChurchDB views still call the Bootstrap 2 popover plugin. The plugin is
+ * loaded, but its stylesheet is not. These rules reproduce the small visual
+ * subset that the plugin needs. They are global because the plugin appends
+ * popovers to <body>.
+ * ---------------------------------------------------------------------- */
+
+.fade {
+  opacity: 0;
+  transition: opacity .15s linear;
+}
+
+.fade.in {
+  opacity: 1;
+}
+
+.popover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1060;
+  display: none;
+  width: 276px;
+  padding: 1px;
+  text-align: left;
+  white-space: normal;
+  background: #fff;
+  border: 1px solid rgb(0 0 0 / .2);
+  border-radius: var(--ct-radius);
+  box-shadow: 0 5px 10px rgb(0 0 0 / .2);
+  background-clip: padding-box;
+}
+
+.popover.top { margin-top: -10px; }
+.popover.right { margin-left: 10px; }
+.popover.bottom { margin-top: 10px; }
+.popover.left { margin-left: -10px; }
+
+.popover-title {
+  margin: 0;
+  padding: 8px 14px;
+  border-bottom: 1px solid #ebebeb;
+  border-radius: calc(var(--ct-radius) - 1px) calc(var(--ct-radius) - 1px) 0 0;
+  background: #f7f7f7;
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.popover-title:empty {
+  display: none;
+}
+
+.popover-content {
+  padding: 9px 14px;
+  color: var(--ct-text);
+  font-size: .8125rem;
+  line-height: 1.4;
+}
+
+.popover .arrow,
+.popover .arrow::after {
+  position: absolute;
+  display: block;
+  width: 0;
+  height: 0;
+  border-color: transparent;
+  border-style: solid;
+}
+
+.popover .arrow {
+  border-width: 11px;
+}
+
+.popover .arrow::after {
+  border-width: 10px;
+  content: "";
+}
+
+.popover.top .arrow {
+  bottom: -11px;
+  left: 50%;
+  margin-left: -11px;
+  border-top-color: rgb(0 0 0 / .25);
+  border-bottom-width: 0;
+}
+
+.popover.top .arrow::after {
+  bottom: 1px;
+  margin-left: -10px;
+  border-top-color: #fff;
+  border-bottom-width: 0;
+}
+
+.popover.right .arrow {
+  top: 50%;
+  left: -11px;
+  margin-top: -11px;
+  border-right-color: rgb(0 0 0 / .25);
+  border-left-width: 0;
+}
+
+.popover.right .arrow::after {
+  bottom: -10px;
+  left: 1px;
+  border-right-color: #fff;
+  border-left-width: 0;
+}
+
+.popover.bottom .arrow {
+  top: -11px;
+  left: 50%;
+  margin-left: -11px;
+  border-top-width: 0;
+  border-bottom-color: rgb(0 0 0 / .25);
+}
+
+.popover.bottom .arrow::after {
+  top: 1px;
+  margin-left: -10px;
+  border-top-width: 0;
+  border-bottom-color: #fff;
+}
+
+.popover.left .arrow {
+  top: 50%;
+  right: -11px;
+  margin-top: -11px;
+  border-right-width: 0;
+  border-left-color: rgb(0 0 0 / .25);
+}
+
+.popover.left .arrow::after {
+  right: 1px;
+  bottom: -10px;
+  border-right-width: 0;
+  border-left-color: #fff;
+}
+
+/* -------------------------------------------------------------------------
+ * Small screens
+ * ---------------------------------------------------------------------- */
+
+@media (max-width: 575.98px) {
+  .ct-cdb .form-horizontal .control-label {
+    flex-basis: 100%;
+    text-align: left;
+  }
+
+  .ct-cdb .nav.nav-tabs > li.pull-right {
+    width: 100%;
+    margin-left: 0;
+    padding-top: .35rem;
+  }
+
+  .ct-cdb .search-query {
+    width: 100%;
+  }
+}

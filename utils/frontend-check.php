@@ -67,8 +67,20 @@ ct_check(
   ct_frontend_layout_for('profile') === 'frontend'
 );
 ct_check(
+  'churchdb uses the hybrid layout',
+  ct_frontend_layout_for('churchdb') === 'hybrid'
+);
+ct_check(
   'unknown routes keep the legacy layout',
   ct_frontend_layout_for('does/not/exist') === 'legacy'
+);
+ct_check(
+  'hybrid legacy asset partial exists',
+  is_file($root . '/system/includes/frontend_hybrid_assets.php')
+);
+ct_check(
+  'churchdb hybrid stylesheet exists',
+  is_file($root . '/system/assets/cdb_hybrid.css')
 );
 
 $headerNew = (string) file_get_contents($root . '/system/includes/header_frontend.php');

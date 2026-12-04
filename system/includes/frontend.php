@@ -24,6 +24,21 @@ function ct_frontend_new_routes() {
 }
 
 /**
+ * Return routes that use the new shell but still load legacy module scripts.
+ *
+ * ChurchDB is migrated in stages. Its page chrome, filter bar and layout use
+ * the Bootstrap 5 shell, while the existing person/group views keep their
+ * jQuery-based code until they are rewritten server-side.
+ *
+ * @return array<int, string>
+ */
+function ct_frontend_hybrid_routes() {
+  return array(
+    'churchdb',
+  );
+}
+
+/**
  * Check whether a request route uses the new frontend layout.
  *
  * @param string $route Raw route from ?q= (for example "admin/frontend").
@@ -41,5 +56,7 @@ function ct_frontend_route_is_new($route) {
  * @return string Either "frontend" or "legacy".
  */
 function ct_frontend_layout_for($route) {
-  return ct_frontend_route_is_new($route) ? 'frontend' : 'legacy';
+  if (ct_frontend_route_is_new($route)) return 'frontend';
+  if (is_string($route) && in_array($route, ct_frontend_hybrid_routes(), true)) return 'hybrid';
+  return 'legacy';
 }

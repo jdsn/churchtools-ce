@@ -66,8 +66,9 @@ $frontend_config = array(
   <script defer src="<?= ct_html(rtrim((string) $base_url, '/') . '/' . ASSETS . '/frontend.js?v=' . rawurlencode((string) JS_VERSION)) ?>"></script>
   <?php if ($q === 'home'): ?><?= ct_frontend_js('home.js', 'defer') ?><?php endif; ?>
   <?php if ($q === 'admin'): ?><?= ct_frontend_js('admin.js', 'defer') ?><?php endif; ?>
+  <?php if (!empty($ct_frontend_hybrid)): ?><?php include __DIR__ . '/frontend_hybrid_assets.php'; ?><?php endif; ?>
 </head>
-<body class="ct-frontend">
+<body class="ct-frontend<?= !empty($ct_frontend_hybrid) ? ' ct-cdb' : '' ?>">
   <a class="visually-hidden-focusable" href="#ct-main"><?= t('to.the.content') ?></a>
 
 <?php if (!$embedded): ?>
@@ -128,6 +129,11 @@ $frontend_config = array(
     <span><?= ct_html($frontend_user_name) ?></span>
     <a class="btn btn-sm btn-outline-dark" href="?q=simulate&amp;link=<?= ct_html(rawurlencode((string) $q)) ?>&amp;csrf_token=<?= ct_html(ct_csrf_token()) ?>"><?= t('exit.simulation') ?></a>
   </div>
+<?php endif; ?>
+
+<?php if (!empty($ct_frontend_hybrid)): ?>
+  <div id="page" class="ct-legacy-page"></div>
+  <div id="cdb_status" class="visually-hidden" aria-live="polite"></div>
 <?php endif; ?>
 
   <main class="container-fluid ct-main" id="ct-main">

@@ -156,6 +156,20 @@ try {
 
   $churchdb = $responses['churchdb']['body'];
   smoke_check(
+    'churchdb uses the Bootstrap 5 shell',
+    strpos($churchdb, 'bootstrap-5.3.9') !== false
+      && strpos($churchdb, 'ct-cdb-layout') !== false
+  );
+  smoke_check(
+    'churchdb does not load Bootstrap 2 CSS',
+    strpos($churchdb, 'bootstrap-2.3.2/css/bootstrap.min.css') === false
+  );
+  smoke_check(
+    'churchdb loads the hybrid legacy scripts',
+    strpos($churchdb, 'jquery-3.7.1') !== false
+      && strpos($churchdb, 'cdb_hybrid.css') !== false
+  );
+  smoke_check(
     'churchdb loads the filter bar assets',
     strpos($churchdb, 'cdb_filterbar.js') !== false
       && strpos($churchdb, 'cdb_filterbar.css') !== false
