@@ -17,6 +17,7 @@ simulate = main/simulate.php
 admin = main/admin.php
 admin/uploadFile = main/admin.php
 admin/ajax = main/admin.php
+admin/frontend = main/frontendPreview.php
 about = main/about.php
 about/ajax=main/about.php
 

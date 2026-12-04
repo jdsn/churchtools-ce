@@ -1,0 +1,157 @@
+/*
+ * New frontend shell styles.
+ *
+ * Keep this file small. Use Bootstrap 5 utilities and components first; add a
+ * rule here only when the application needs a shared design token or a layout
+ * that is not covered by Bootstrap.
+ */
+
+:root {
+  --ct-brand: #14532d;
+  --ct-brand-contrast: #ffffff;
+  --ct-page-bg: #f5f7f6;
+  --ct-surface: #ffffff;
+  --ct-border: #dfe5e1;
+  --ct-muted: #5f6b64;
+  --ct-radius: .75rem;
+  --ct-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 8px 24px rgb(0 0 0 / .04);
+}
+
+body.ct-frontend {
+  min-height: 100vh;
+  background: var(--ct-page-bg);
+  color: #1f2933;
+}
+
+.ct-navbar {
+  background: var(--ct-surface);
+  border-bottom: 1px solid var(--ct-border);
+  box-shadow: 0 1px 0 rgb(0 0 0 / .02);
+}
+
+.ct-navbar .navbar-brand {
+  font-weight: 600;
+  letter-spacing: -.01em;
+  color: var(--ct-brand);
+}
+
+.ct-navbar .nav-link.active {
+  color: var(--ct-brand);
+  font-weight: 600;
+}
+
+.ct-main {
+  padding-block: 1.5rem 2rem;
+}
+
+.ct-footer {
+  padding-block: 1rem 1.5rem;
+  border-top: 1px solid var(--ct-border);
+  color: var(--ct-muted);
+}
+
+.ct-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.ct-page-header h1 {
+  margin-bottom: .25rem;
+  font-size: clamp(1.5rem, 2vw + 1rem, 2rem);
+  font-weight: 650;
+  letter-spacing: -.02em;
+}
+
+.ct-card {
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius);
+  background: var(--ct-surface);
+  box-shadow: var(--ct-shadow);
+}
+
+.ct-card .card-header {
+  background: transparent;
+  border-bottom-color: var(--ct-border);
+  font-weight: 600;
+}
+
+.ct-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .2rem .55rem;
+  border: 1px solid var(--ct-border);
+  border-radius: 999px;
+  background: #f8faf9;
+  color: var(--ct-muted);
+  font-size: .8125rem;
+  white-space: nowrap;
+}
+
+.ct-chip-current {
+  border-color: #b7dfc4;
+  background: #eef8f1;
+  color: #14532d;
+}
+
+.ct-chip-legacy {
+  border-color: #f0d7a8;
+  background: #fff8e8;
+  color: #7a4b00;
+}
+
+.ct-chip-blocked {
+  border-color: #f1c2c2;
+  background: #fff1f1;
+  color: #842029;
+}
+
+.ct-muted {
+  color: var(--ct-muted);
+}
+
+/* The old message helper still uses Bootstrap 2 class names. */
+.alert-error {
+  color: #842029;
+  background-color: #f8d7da;
+  border-color: #f5c2c7;
+}
+
+.ct-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+
+.ct-preview-grid .ct-card {
+  height: 100%;
+}
+
+.ct-code {
+  padding: .15rem .35rem;
+  border: 1px solid var(--ct-border);
+  border-radius: .35rem;
+  background: #f3f5f4;
+  font-size: .875em;
+}
+
+.ct-dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius);
+  box-shadow: var(--ct-shadow);
+}
+
+.ct-dialog::backdrop {
+  background: rgb(15 23 42 / .45);
+}
+
+@media (max-width: 575.98px) {
+  .ct-main {
+    padding-block: 1rem 1.5rem;
+  }
+}

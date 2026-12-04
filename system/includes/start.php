@@ -477,6 +477,8 @@ function churchtools_main() {
   try {
     require ("system/includes/constants.php");
     include_once (INCLUDES."/functions.php");
+    include_once (INCLUDES."/assets.php");
+    include_once (INCLUDES."/frontend.php");
     includePlugins();
     churchtools_app();
   }
@@ -755,7 +757,15 @@ function churchtools_app() {
   if (getConf("test")) $sitename .= " TEST ";
   $logo = ($logo = getConf("site_logo")) ? "$files_dir/files/logo/$logo" : '';
 
-  include (INCLUDES . "/header.php");
-  echo $content;
-  //include (INCLUDES . "/footer.php"); //240615-JT: Footer in den Header umgestellt
+  $frontend_layout = ct_frontend_layout_for((string) $q_orig);
+  if ($frontend_layout === 'frontend') {
+    include (INCLUDES . "/header_frontend.php");
+    echo $content;
+    include (INCLUDES . "/footer_frontend.php");
+  }
+  else {
+    include (INCLUDES . "/header.php");
+    echo $content;
+    //include (INCLUDES . "/footer.php"); //240615-JT: Footer in den Header umgestellt
+  }
 }

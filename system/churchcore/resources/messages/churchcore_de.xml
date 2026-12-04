@@ -12,6 +12,14 @@
   <entry key="please.enter.valid.email">Bitte eine gültige Email-Adresse angeben!</entry>
   <entry key="getting.help">Hilfe aufrufen</entry>
 
+  <!-- FRONTEND RENEWAL -->
+  <entry key="to.the.content">Zum Inhalt springen</entry>
+  <entry key="main.navigation">Hauptnavigation</entry>
+  <entry key="toggle.navigation">Navigation ein- oder ausblenden</entry>
+  <entry key="frontend.preview">Frontend-Vorschau</entry>
+  <entry key="simulation">Simulation</entry>
+  <entry key="new.frontend.preview.note">Neue Oberfläche - Vorschau</entry>
+
   <!-- HEADER -->
   <entry key="exit.simulation">Simulation beenden</entry>
   <entry key="change.own.profil">Eigene Daten ...</entry>
