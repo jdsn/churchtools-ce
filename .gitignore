@@ -1,0 +1,6 @@
+# Local development services, data, logs and sockets.
+local-dev/
+
+# Working handoff for the frontend renewal. This is not application
+# documentation and must not be committed with production changes.
+frontend-renewal.md
