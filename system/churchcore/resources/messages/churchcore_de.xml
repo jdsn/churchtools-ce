@@ -18,6 +18,11 @@
   <entry key="toggle.navigation">Navigation ein- oder ausblenden</entry>
   <entry key="frontend.preview">Frontend-Vorschau</entry>
   <entry key="simulation">Simulation</entry>
+  <entry key="cdb.filter.select">Bitte wählen</entry>
+  <entry key="cdb.filter.property">Eigenschaft</entry>
+  <entry key="cdb.filter.value">Wert</entry>
+  <entry key="cdb.filter.remove">Filter entfernen</entry>
+  <entry key="cdb.filter.active">Aktiv</entry>
   <entry key="new.frontend.preview.note">Neue Oberfläche - Vorschau</entry>
 
   <!-- HOME DASHBOARD -->

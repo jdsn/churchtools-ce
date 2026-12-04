@@ -1,0 +1,363 @@
+/**
+ * Compact filter bar for ChurchDB person and group lists.
+ *
+ * The bar replaces the old filter column. It renders one chip per active
+ * filter and a plus button that opens a small property/value overlay.
+ */
+(function ($) {
+  'use strict';
+
+  /**
+   * Return a readable label for a master-data field.
+   *
+   * @param {string} field Field name.
+   * @param {string} fallback Fallback label.
+   * @returns {string}
+   */
+  function fieldLabel(field, fallback) {
+    if (typeof f === 'function') {
+      var value = f(field);
+      if (value != null && value !== '') return value;
+    }
+    return fallback;
+  }
+
+  /**
+   * Convert a master-data collection to an option list.
+   *
+   * @param {Object|Array} data Master-data collection.
+   * @returns {Array<{id: string, label: string}>}
+   */
+  function optionList(data) {
+    var result = [];
+    if (data == null) return result;
+    each(data, function (key, entry) {
+      if (entry == null) return;
+      var id = entry.id != null ? entry.id : key;
+      var label = entry.bezeichnung != null ? entry.bezeichnung : (entry.name != null ? entry.name : String(id));
+      result.push({id: String(id), label: String(label)});
+    });
+    return result;
+  }
+
+  /**
+   * Find an option label by id.
+   *
+   * @param {Array<{id: string, label: string}>} options Options.
+   * @param {string} id Value id.
+   * @returns {string}
+   */
+  function optionLabel(options, id) {
+    var value = String(id);
+    for (var i = 0; i < options.length; i++) {
+      if (options[i].id === value) return options[i].label;
+    }
+    return value;
+  }
+
+  /**
+   * Ensure a multi-select filter is stored as a CC_MultiSelect instance.
+   *
+   * @param {Object} view ChurchDB view.
+   * @param {string} key Filter key.
+   * @param {Object|Array} data Master-data collection.
+   * @returns {void}
+   */
+  function ensureMulti(view, key, data) {
+    var current = view.filter[key];
+    if (current != null && typeof current === 'object' && current.selected != null) return current;
+    if ((typeof current === 'string' && current !== '')
+        || (masterData.settings[key] != null && masterData.settings[key] !== '')) {
+      var multi = new CC_MultiSelect(data, null);
+      multi.setSelectedAsArrayString(typeof current === 'string' && current !== ''
+        ? current : masterData.settings[key]);
+      view.filter[key] = multi;
+      return multi;
+    }
+    return null;
+  }
+
+  /**
+   * Return the filter definitions for a view.
+   *
+   * @param {Object} view ChurchDB view.
+   * @returns {Array<Object>}
+   */
+  function definitions(view) {
+    var result = [];
+    var isGroup = view.name === 'GroupView';
+    var myGroups = isGroup ? personView.getMyGroupsSelector() : view.getMyGroupsSelector(true);
+
+    if (myGroups) {
+      result.push({
+        key: 'filterMeine Gruppen',
+        label: _('my.groups'),
+        type: 'select',
+        options: optionList(myGroups)
+      });
+    }
+
+    if (isGroup) {
+      result.push({
+        key: 'filterDistrikt',
+        label: fieldLabel('distrikt_id', 'Distrikt'),
+        type: 'select',
+        options: optionList(churchcore_sortData(masterData.districts, 'bezeichnung'))
+      });
+      result.push({
+        key: 'filterGruppentyp',
+        label: fieldLabel('gruppentyp_id', 'Gruppentyp'),
+        type: 'select',
+        options: optionList(churchcore_sortData(masterData.groupTypes, 'bezeichnung'))
+      });
+      result.push({
+        key: 'searchChecked',
+        label: _('selected'),
+        type: 'checkbox'
+      });
+      return result;
+    }
+
+    if (masterData.auth.viewalldetails) {
+      ensureMulti(view, 'filterStatus', masterData.status);
+      result.push({
+        key: 'filterStatus',
+        label: fieldLabel('status_id', 'Status'),
+        type: 'multi',
+        options: optionList(masterData.status)
+      });
+    }
+    if (masterData.fields.f_category.fields.station_id != null) {
+      ensureMulti(view, 'filterStation', masterData.station);
+      result.push({
+        key: 'filterStation',
+        label: fieldLabel('station_id', 'Station'),
+        type: 'multi',
+        options: optionList(masterData.station)
+      });
+    }
+    ensureMulti(view, 'filterBereich', masterData.auth.dep);
+    result.push({
+      key: 'filterBereich',
+      label: fieldLabel('bereich_id', 'Bereich'),
+      type: 'multi',
+      options: optionList(masterData.auth.dep)
+    });
+
+    if (masterData.auth.viewstats && masterData.familyStatus) {
+      result.push({key: 'filterFamilienstatus', label: 'Familienstatus', type: 'select', options: optionList(masterData.familyStatus)});
+    }
+    if (masterData.sex) {
+      result.push({key: 'filterGeschlecht', label: 'Geschlecht', type: 'select', options: optionList(masterData.sex)});
+    }
+    if (masterData.nationalitaet) {
+      result.push({key: 'filterNationalitaet', label: 'Nationalität', type: 'select', options: optionList(masterData.nationalitaet)});
+    }
+    if (masterData.auth.viewstats && masterData.zuabdurch) {
+      result.push({key: 'filterZuAbDurch', label: 'Zugang durch', type: 'select', options: optionList(masterData.zuabdurch)});
+    }
+    if (masterData.auth.viewstats && masterData.austrittsgrund) {
+      result.push({key: 'filterAustrittsgrund', label: 'Abgangsgrund', type: 'select', options: optionList(masterData.austrittsgrund)});
+    }
+
+    result.push({key: 'ageFrom', label: 'Alter von', type: 'text'});
+    result.push({key: 'ageTo', label: 'Alter bis', type: 'text'});
+    result.push({key: 'plz', label: 'PLZ', type: 'text'});
+    result.push({key: 'isMember', label: 'Nur Mitglieder', type: 'checkbox'});
+    result.push({key: 'withoutPicture', label: 'Ohne Bild', type: 'checkbox'});
+    result.push({key: 'withoutEMail', label: 'Ohne E-Mail', type: 'checkbox'});
+    result.push({key: 'searchChecked', label: _('selected'), type: 'checkbox'});
+    return result;
+  }
+
+  /**
+   * Return a human-readable value for a filter.
+   *
+   * @param {Object} def Filter definition.
+   * @param {*} value Filter value.
+   * @returns {string}
+   */
+  function displayValue(def, value) {
+    if (def.type === 'checkbox') return '';
+    if (def.type === 'multi') {
+      if (value == null || value.selected == null) return '';
+      var labels = [];
+      for (var i = 0; i < value.selected.length; i++) {
+        labels.push(optionLabel(def.options, value.selected[i]));
+      }
+      return labels.join(', ');
+    }
+    if (def.options) return optionLabel(def.options, value);
+    return String(value);
+  }
+
+  /**
+   * Return the active filter entries for a view.
+   *
+   * @param {Object} view ChurchDB view.
+   * @param {Array<Object>} defs Definitions.
+   * @returns {Array<{def: Object, value: *}>}
+   */
+  function activeFilters(view, defs) {
+    var byKey = {};
+    for (var i = 0; i < defs.length; i++) byKey[defs[i].key] = defs[i];
+    var result = [];
+    each(view.filter, function (key, value) {
+      var def = byKey[key];
+      if (!def || value == null || value === '' || value === false) return;
+      if (def.type === 'multi' && (value.selected == null || value.selected.length === 0)) return;
+      result.push({def: def, value: value});
+    });
+    return result;
+  }
+
+  /**
+   * Apply a filter value.
+   *
+   * @param {Object} view ChurchDB view.
+   * @param {Object} def Filter definition.
+   * @param {string|boolean} value Value to apply.
+   * @returns {void}
+   */
+  function applyFilter(view, def, value) {
+    if (def.type === 'multi') {
+      var data = def.key === 'filterStatus' ? masterData.status
+        : (def.key === 'filterStation' ? masterData.station : masterData.auth.dep);
+      var multi = ensureMulti(view, def.key, data);
+      if (!multi) {
+        multi = new CC_MultiSelect(data, null);
+        view.filter[def.key] = multi;
+      }
+      if (multi.selected.indexOf(String(value)) < 0) multi.selected.push(String(value));
+    }
+    else if (def.type === 'checkbox') {
+      view.filter[def.key] = true;
+    }
+    else {
+      view.filter[def.key] = value;
+    }
+    view.listOffset = 0;
+    view.renderFilter();
+    view.renderList(null, false);
+  }
+
+  /**
+   * Open the property/value overlay.
+   *
+   * @param {Object} view ChurchDB view.
+   * @param {Array<Object>} defs Definitions.
+   * @returns {void}
+   */
+  function openOverlay(view, defs) {
+    var overlay = $('#cdb_filter_overlay');
+    var property = $('#cdb_filter_property');
+    var valueWrap = $('#cdb_filter_value');
+    var apply = $('#cdb_filter_apply');
+    overlay.show();
+    property.focus();
+
+    function renderValue() {
+      var def = defs[parseInt(property.val(), 10)];
+      valueWrap.html('');
+      apply.prop('disabled', !def);
+      if (!def) return;
+      if (def.type === 'checkbox') {
+        valueWrap.html('<span class="cdb-filter-hint">' + _('cdb.filter.active') + '</span>');
+        return;
+      }
+      if (def.options) {
+        var html = '<select id="cdb_filter_value_select" class="cdb-filter-input">';
+        for (var i = 0; i < def.options.length; i++) {
+          html += '<option value="' + $('<div>').text(def.options[i].id).html() + '">'
+            + $('<div>').text(def.options[i].label).html() + '</option>';
+        }
+        html += '</select>';
+        valueWrap.html(html);
+      }
+      else {
+        valueWrap.html('<input id="cdb_filter_value_text" class="cdb-filter-input" type="text">');
+      }
+    }
+
+    property.off('change.cdbfilter').on('change.cdbfilter', renderValue);
+    renderValue();
+
+    apply.off('click.cdbfilter').on('click.cdbfilter', function () {
+      var def = defs[parseInt(property.val(), 10)];
+      if (!def) return;
+      var value = '';
+      if (def.type !== 'checkbox') {
+        value = $('#cdb_filter_value_select').length
+          ? $('#cdb_filter_value_select').val()
+          : $('#cdb_filter_value_text').val();
+        if (value == null || String(value).trim() === '') return;
+        value = String(value).trim();
+      }
+      applyFilter(view, def, value);
+    });
+
+    $('#cdb_filter_cancel').off('click.cdbfilter').on('click.cdbfilter', function () {
+      overlay.hide();
+    });
+  }
+
+  /**
+   * Render the filter bar for a view.
+   *
+   * @param {Object} view ChurchDB view.
+   * @returns {void}
+   */
+  function render(view) {
+    var defs = definitions(view);
+    var active = activeFilters(view, defs);
+    var html = '<div class="cdb-filter-bar">';
+    html += '<button type="button" class="btn btn-small cdb-filter-add" id="cdb_filter_add">+ ' + _('filter') + '</button>';
+    html += '<div class="cdb-filter-chips">';
+    each(active, function (index, entry) {
+      var label = entry.def.label;
+      var value = displayValue(entry.def, entry.value);
+      html += '<span class="cdb-filter-chip" data-filter-key="' + $('<div>').text(entry.def.key).html() + '">';
+      html += '<span>' + $('<div>').text(label + (value !== '' ? ': ' + value : '')).html() + '</span>';
+      html += '<button type="button" class="cdb-filter-remove" data-filter-key="'
+        + $('<div>').text(entry.def.key).html() + '" aria-label="' + _('cdb.filter.remove') + '">&times;</button>';
+      html += '</span>';
+    });
+    html += '</div>';
+    html += '<div class="cdb-filter-overlay" id="cdb_filter_overlay" style="display:none">';
+    html += '<label for="cdb_filter_property">' + _('cdb.filter.property') + '</label>';
+    html += '<select id="cdb_filter_property" class="cdb-filter-input"><option value="">'
+      + _('cdb.filter.select') + '</option>';
+    for (var i = 0; i < defs.length; i++) {
+      html += '<option value="' + i + '">' + $('<div>').text(defs[i].label).html() + '</option>';
+    }
+    html += '</select>';
+    html += '<label for="cdb_filter_value">' + _('cdb.filter.value') + '</label>';
+    html += '<div id="cdb_filter_value"></div>';
+    html += '<div class="cdb-filter-overlay-actions">';
+    html += '<button type="button" class="btn btn-small" id="cdb_filter_cancel">' + _('cancel') + '</button>';
+    html += '<button type="button" class="btn btn-small btn-primary" id="cdb_filter_apply" disabled>'
+      + _('add') + '</button>';
+    html += '</div></div></div>';
+    $('#cdb_filter').html(html);
+
+    $('#cdb_filter_add').off('click.cdbfilter').on('click.cdbfilter', function (event) {
+      event.stopPropagation();
+      openOverlay(view, defs);
+    });
+    $('.cdb-filter-remove').off('click.cdbfilter').on('click.cdbfilter', function (event) {
+      event.stopPropagation();
+      var key = $(this).attr('data-filter-key');
+      delete view.filter[key];
+      view.listOffset = 0;
+      view.renderFilter();
+      view.renderList(null, false);
+    });
+    $(document).off('click.cdbfilter').on('click.cdbfilter', function (event) {
+      if (!$(event.target).closest('#cdb_filter_overlay, #cdb_filter_add').length) {
+        $('#cdb_filter_overlay').hide();
+      }
+    });
+  }
+
+  window.cdbRenderFilterBar = render;
+}(jQuery));

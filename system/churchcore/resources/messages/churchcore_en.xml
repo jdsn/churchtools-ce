@@ -18,6 +18,11 @@
   <entry key="toggle.navigation">Toggle navigation</entry>
   <entry key="frontend.preview">Frontend preview</entry>
   <entry key="simulation">Simulation</entry>
+  <entry key="cdb.filter.select">Please select</entry>
+  <entry key="cdb.filter.property">Property</entry>
+  <entry key="cdb.filter.value">Value</entry>
+  <entry key="cdb.filter.remove">Remove filter</entry>
+  <entry key="cdb.filter.active">Active</entry>
   <entry key="new.frontend.preview.note">New frontend - preview</entry>
 
   <!-- HOME DASHBOARD -->
