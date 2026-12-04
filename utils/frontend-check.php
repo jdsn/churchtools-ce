@@ -129,6 +129,19 @@ ct_check(
   strpos($churchcalPage, 'ct-cal-layout') !== false
     && strpos($churchcalPage, 'ct-cal-main') !== false
 );
+$churchcalMapping = (string) file_get_contents($root . '/system/churchcal/churchcal.mapping');
+ct_check(
+  'ChurchCal typed API route is mapped',
+  strpos($churchcalMapping, 'churchcal/api = churchcal/api.php') !== false
+);
+ct_check(
+  'ChurchCal typed API file exists',
+  is_file($root . '/system/churchcal/api.php')
+);
+ct_check(
+  'ChurchCal API client exists',
+  is_file($root . '/system/assets/churchcal_api.js')
+);
 
 $headerNew = (string) file_get_contents($root . '/system/includes/header_frontend.php');
 $headerOld = (string) file_get_contents($root . '/system/includes/header.php');

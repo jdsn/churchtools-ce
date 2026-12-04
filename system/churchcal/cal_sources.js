@@ -266,7 +266,7 @@ function mapEvents(allEvents) {
 
 CalCCType.prototype.jsonCall = function(ids) {
   var t=this;
-  churchInterface.jsendRead({func:"getCalPerCategory", category_ids:ids}, function(ok, cats) {
+  calRead({func:"getCalPerCategory", category_ids:ids}, function(ok, cats) {
     if (ok) {
       if (cats!=null) {
         each(cats, function(k,events) {
@@ -319,7 +319,7 @@ var calBirthdayType = new CalBirthdayType();
 CalBirthdayType.prototype.jsonCall = function(ids) {
   var t=this;
   var id=ids[0];
-  churchInterface.jsendRead({func:"getBirthdays"}, function(ok, json) {
+  calRead({func:"getBirthdays"}, function(ok, json) {
     if (ok) {
       t.data[id].events=json;
       t.data[id].status="loaded";
@@ -375,7 +375,7 @@ calAllBirthdayType = new CalAllBirthdayType();
 CalAllBirthdayType.prototype.jsonCall = function(ids) {
   var t=this;
   var id=ids[0];
-  churchInterface.jsendRead({func:"getBirthdays", all:true}, function(ok, json) {
+  calRead({func:"getBirthdays", all:true}, function(ok, json) {
     if (ok) {
       t.data[id].events=json;
       t.data[id].status="loaded";
@@ -406,7 +406,7 @@ var calMyServicesType = new CalMyServicesType();
 
 CalMyServicesType.prototype.jsonCall = function(id) {
   var t=this;
-  churchInterface.jsendRead({func:"getMyServices"}, function(ok, json) {
+  calRead({func:"getMyServices"}, function(ok, json) {
      if (ok) {
        t.data[id].events=json;
        t.data[id].status="loaded";
@@ -472,7 +472,7 @@ CalAbsentsType.prototype.jsonCall = function(id) {
     each(cals, function(k,a) {
       if (a>100) realIds.push(a*1-100);
     });
-    churchInterface.jsendRead({func:"getAbsents", cal_ids:realIds}, function(ok, json) {
+    calRead({func:"getAbsents", cal_ids:realIds}, function(ok, json) {
        if (ok) {
          t.data[id].events=json;
          t.data[id].status="loaded";
@@ -547,7 +547,7 @@ var calMyAbsentsType = new CalMyAbsentsType();
 
 CalMyAbsentsType.prototype.jsonCall = function(id) {
   var t=this;
-  churchInterface.jsendRead({func:"getAbsents", person_id:masterData.user_pid}, function(ok, json) {
+  calRead({func:"getAbsents", person_id:masterData.user_pid}, function(ok, json) {
     if (ok) {
       t.data[id].events=json;
       t.data[id].status="loaded";
@@ -580,7 +580,7 @@ var calResourceType = new CalResourceType();
 
 CalResourceType.prototype.jsonCall = function(ids) {
 var t=this;
-churchInterface.jsendRead({func:"getResource", resource_id:ids}, function(ok, json) {
+calRead({func:"getResource", resource_id:ids}, function(ok, json) {
  if (ok) {
    // Erst nach Ressource_id
    each(json, function(k,bookings) {

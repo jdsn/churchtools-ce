@@ -59,6 +59,9 @@
       jsversion = <?= json_encode(JS_VERSION, JSON_INVALID_UTF8_SUBSTITUTE) ?>;
   </script>
 
+  <?php if ($q === 'churchcal'): ?>
+  <script src="<?= ASSETS ?>/churchcal_api.js?<?= JS_VERSION ?>"></script>
+  <?php endif; ?>
   <?= $add_header; ?>
   <script src="<?= ASSETS ?>/cdb_native_dialog.js?<?= JS_VERSION ?>"></script>
   <?= ct_frontend_css('cdb_hybrid.css') ?>

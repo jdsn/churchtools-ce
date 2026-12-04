@@ -1,5 +1,54 @@
 var vmAppointment = {}
   , calendars = [];
+
+/**
+ * Read ChurchCal data through the typed API on hybrid pages.
+ *
+ * The legacy `churchInterface.jsendRead(obj, callback)` signature is kept so
+ * existing calendar sources barely need to change. Unmapped functions still
+ * use the legacy AJAX path.
+ *
+ * @param {Object} obj Request object with a `func` key.
+ * @param {Function} callback Callback receiving `(ok, data)`.
+ * @returns {void}
+ */
+function calRead(obj, callback) {
+  if (window.ChurchCalApi && window.ChurchCalApi.read) {
+    window.ChurchCalApi.read(obj, callback);
+    return;
+  }
+  churchInterface.jsendRead(obj, callback);
+}
+
+/**
+ * Load the calendar master data through the typed API or legacy AJAX.
+ *
+ * @param {Function} nextFunction Callback after the data is applied.
+ * @returns {void}
+ */
+function calLoadMasterData(nextFunction) {
+  if (!window.ChurchCalApi) {
+    churchInterface.loadMasterData(nextFunction);
+    return;
+  }
+  window.ChurchCalApi.request('master', {}, function(json) {
+    if (masterData == null) masterData = new Object();
+    each(json.data, function(k, a) {
+      masterData[k] = a;
+    });
+    if (masterData.reminder != null) {
+      if (churchInterface.reminderTimer != null) window.clearTimeout(churchInterface.reminderTimer);
+      churchInterface.acticateReminderPopup();
+    }
+    if (nextFunction != null) nextFunction();
+  }, function(json) {
+    $.alert(_("error") + ": " + window.ChurchCalApi.errorMessage(json), {
+      title: _('title.alert'),
+      confirmButton: _('close')
+    });
+  });
+}
+
 function CalView() {
     StandardTableView.call(this);
     this.name = "CalView";
@@ -3059,7 +3108,7 @@ $(document).ready(function() {
   if ($("#isminical").length!=0) minical=true;
   if ($("#entries").length!=0) max_entries=$("#entries").val();
   
-  churchInterface.loadMasterData(function() {
+  calLoadMasterData(function() {
     showTooltip = masterData.settings.showTooltip==null || masterData.settings.showTooltip==1;
 
     if ($("#viewname").val()!=null) viewName=$("#viewname").val();

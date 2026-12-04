@@ -292,6 +292,40 @@ try {
       && strpos($report, 'churchreport_api.js') !== false
   );
 
+  $calApiUrl = $baseUrl . '/index.php?' . http_build_query(array(
+    'q' => 'churchcal/api',
+    'v' => '1',
+    'resource' => 'master',
+  ), '', '&', PHP_QUERY_RFC3986);
+  $calApiResponse = smoke_request($calApiUrl, null, $cookieJar);
+  $calApiJson = json_decode($calApiResponse['body'], true);
+  smoke_check(
+    'churchcal API returns typed master data',
+    $calApiResponse['status'] === 200
+      && is_array($calApiJson)
+      && isset($calApiJson['data']['category'], $calApiJson['data']['settings'], $calApiJson['data']['auth'])
+  );
+
+  $calCategoryId = 0;
+  if (is_array($calApiJson) && isset($calApiJson['data']['category']) && is_array($calApiJson['data']['category'])) {
+    $calCategoryIds = array_keys($calApiJson['data']['category']);
+    if (count($calCategoryIds)) $calCategoryId = (int) $calCategoryIds[0];
+  }
+  $calEventsUrl = $baseUrl . '/index.php?' . http_build_query(array(
+    'q' => 'churchcal/api',
+    'v' => '1',
+    'resource' => 'events',
+    'category_ids' => (string) $calCategoryId,
+  ), '', '&', PHP_QUERY_RFC3986);
+  $calEventsResponse = smoke_request($calEventsUrl, null, $cookieJar);
+  $calEventsJson = json_decode($calEventsResponse['body'], true);
+  smoke_check(
+    'churchcal events API returns typed event data',
+    $calEventsResponse['status'] === 200
+      && is_array($calEventsJson)
+      && array_key_exists('data', $calEventsJson)
+  );
+
   $cal = $responses['churchcal']['body'];
   smoke_check(
     'churchcal uses the Bootstrap 5 shell',
@@ -299,6 +333,7 @@ try {
       && strpos($cal, 'ct-cal') !== false
       && strpos($cal, 'ct-cal-layout') !== false
       && strpos($cal, 'churchcal_hybrid.css') !== false
+      && strpos($cal, 'churchcal_api.js') !== false
   );
   smoke_check(
     'churchcal does not load Bootstrap 2 CSS',
