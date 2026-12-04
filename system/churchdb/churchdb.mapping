@@ -1,5 +1,6 @@
 churchdb = churchdb/churchdb.php
 churchdb/ajax = churchdb/churchdb.php
+churchdb/api = churchdb/api.php
 churchdb/birthdaylist = churchdb/churchdb.php
 churchdb/mailviewer = churchdb/churchdb.php
 churchdb/vcard = churchdb/churchdb.php

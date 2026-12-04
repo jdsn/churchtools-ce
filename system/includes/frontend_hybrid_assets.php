@@ -58,6 +58,7 @@
   </script>
 
   <?= $add_header; ?>
+  <script src="<?= ASSETS ?>/cdb_api.js?<?= JS_VERSION ?>"></script>
   <script src="<?= ASSETS ?>/cdb_bootstrap5_list.js?<?= JS_VERSION ?>"></script>
   <script src="<?= ASSETS ?>/cdb_native_dialog.js?<?= JS_VERSION ?>"></script>
   <?= ct_frontend_css('cdb_hybrid.css') ?>

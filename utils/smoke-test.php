@@ -135,6 +135,32 @@ try {
       || strpos($loginResult['body'], 'Logout') !== false
   );
 
+  $apiUrl = $baseUrl . '/index.php?' . http_build_query(array(
+    'q' => 'churchdb/api',
+    'v' => '1',
+    'resource' => 'persons',
+    'per_page' => 2,
+    'sort' => 'last_name',
+    'filter' => json_encode(array('has_email' => array('eq' => true))),
+  ), '', '&', PHP_QUERY_RFC3986);
+  $apiResponse = smoke_request($apiUrl, null, $cookieJar);
+  $apiJson = json_decode($apiResponse['body'], true);
+  smoke_check('churchdb API responds with HTTP 200', $apiResponse['status'] === 200);
+  smoke_check(
+    'churchdb API returns the typed envelope',
+    is_array($apiJson)
+      && isset($apiJson['data'], $apiJson['meta'], $apiJson['links'])
+      && count($apiJson['data']) <= 2
+      && isset($apiJson['meta']['page'], $apiJson['meta']['per_page'], $apiJson['meta']['total'])
+  );
+  $apiFilterOk = is_array($apiJson) && isset($apiJson['data']);
+  if ($apiFilterOk) {
+    foreach ($apiJson['data'] as $apiRow) {
+      if (!isset($apiRow['has_email']) || $apiRow['has_email'] !== true) $apiFilterOk = false;
+    }
+  }
+  smoke_check('churchdb API applies server-side filters', $apiFilterOk);
+
   $routes = array(
     'home' => '/?q=home',
     'profile' => '/?q=profile',

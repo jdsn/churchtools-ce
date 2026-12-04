@@ -112,6 +112,15 @@ ct_check(
   'admin logo upload route is mapped',
   strpos($mapping, 'admin/uploadLogo = main/admin.php') !== false
 );
+$churchdbMapping = (string) file_get_contents($root . '/system/churchdb/churchdb.mapping');
+ct_check(
+  'ChurchDB typed API route is mapped',
+  strpos($churchdbMapping, 'churchdb/api = churchdb/api.php') !== false
+);
+ct_check(
+  'ChurchDB typed API file exists',
+  is_file($root . '/system/churchdb/api.php')
+);
 ct_check(
   'admin script exists',
   is_file($root . '/system/assets/admin.js')
