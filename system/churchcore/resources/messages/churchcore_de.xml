@@ -20,6 +20,27 @@
   <entry key="simulation">Simulation</entry>
   <entry key="new.frontend.preview.note">Neue Oberfläche - Vorschau</entry>
 
+  <!-- HOME DASHBOARD -->
+  <entry key="home.section.attention">Handlungsbedarf</entry>
+  <entry key="home.section.upcoming">Demnächst</entry>
+  <entry key="home.section.community">Gemeinschaft</entry>
+  <entry key="home.section.serving">Dienst</entry>
+  <entry key="home.section.knowledge">Wissen</entry>
+  <entry key="home.nothing.pending">Nichts offen.</entry>
+  <entry key="home.leave.group">Austreten</entry>
+  <entry key="home.request.membership">Mitgliedschaft anfragen</entry>
+  <entry key="home.cancel.request">Anfrage zurückziehen</entry>
+  <entry key="home.employee">Mitarbeiter</entry>
+  <entry key="home.requested">Beantragt</entry>
+  <entry key="home.open">Offen</entry>
+  <entry key="home.accepted">Zugesagt</entry>
+  <entry key="home.maybe">Vielleicht</entry>
+  <entry key="home.declined">Abgesagt</entry>
+  <entry key="home.my.groups">Meine Gruppen</entry>
+  <entry key="home.open.groups">Offene Gruppen</entry>
+  <entry key="home.maintain.absence">Abwesenheit melden</entry>
+  <entry key="home.message">Nachricht</entry>
+
   <!-- HEADER -->
   <entry key="exit.simulation">Simulation beenden</entry>
   <entry key="change.own.profil">Eigene Daten ...</entry>

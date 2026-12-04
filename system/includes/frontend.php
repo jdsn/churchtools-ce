@@ -15,6 +15,7 @@
 function ct_frontend_new_routes() {
   return array(
     'admin/frontend',
+    'home',
   );
 }
 

@@ -20,6 +20,27 @@
   <entry key="simulation">Simulation</entry>
   <entry key="new.frontend.preview.note">New frontend - preview</entry>
 
+  <!-- HOME DASHBOARD -->
+  <entry key="home.section.attention">Needs attention</entry>
+  <entry key="home.section.upcoming">Upcoming</entry>
+  <entry key="home.section.community">Community</entry>
+  <entry key="home.section.serving">Serving</entry>
+  <entry key="home.section.knowledge">Knowledge</entry>
+  <entry key="home.nothing.pending">Nothing pending.</entry>
+  <entry key="home.leave.group">Leave</entry>
+  <entry key="home.request.membership">Request membership</entry>
+  <entry key="home.cancel.request">Cancel request</entry>
+  <entry key="home.employee">Employee</entry>
+  <entry key="home.requested">Requested</entry>
+  <entry key="home.open">Open</entry>
+  <entry key="home.accepted">Accepted</entry>
+  <entry key="home.maybe">Maybe</entry>
+  <entry key="home.declined">Declined</entry>
+  <entry key="home.my.groups">My groups</entry>
+  <entry key="home.open.groups">Open groups</entry>
+  <entry key="home.maintain.absence">Report absence</entry>
+  <entry key="home.message">Message</entry>
+
   <!-- HEADER -->
   <entry key="exit.simulation">Exit Simulation</entry>
   <entry key="change.own.profil">Own Data ...</entry>

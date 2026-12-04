@@ -1,117 +1,442 @@
 <?php
 
 /**
- * home main function
+ * Process membership changes submitted from the home dashboard.
  *
- * @return string html content
+ * The old home page mutated memberships through GET parameters. The new page
+ * uses POST with a CSRF token and redirects back to the dashboard.
+ *
+ * @return void
+ */
+function home_process_membership_action() {
+  global $user;
+  if (!isset($user->id)) return;
+
+  $action = getVarString('home_membership_action', '', $_POST);
+  $groupId = getVarInt('group_id', 0, $_POST);
+  if ($action === '' || $groupId <= 0) return;
+
+  if (!ct_csrf_validate()) {
+    addErrorMessage(t('error.occured'));
+    return;
+  }
+
+  include_once (CHURCHDB . '/churchdb_ajax.php');
+  include_once (CHURCHDB . '/churchdb_db.php');
+
+  if ($action === 'subscribe') {
+    $group = db_query("SELECT * FROM {cdb_gruppe} WHERE id=:id AND offen_yn=1",
+                      array(':id' => $groupId))->fetch();
+    if (!$group) {
+      addErrorMessage(t('error.requesting.group.membership'));
+    }
+    else {
+      $existing = db_query("SELECT gpg.* FROM {cdb_gemeindeperson_gruppe} gpg, {cdb_gemeindeperson} gp
+                            WHERE gpg.gemeindeperson_id=gp.id AND gp.person_id=:person_id
+                              AND gpg.gruppe_id=:group_id",
+                            array(':person_id' => (int) $user->id, ':group_id' => $groupId))->fetch();
+      if ($existing) {
+        addErrorMessage(t('error.requesting.group.membership'));
+      }
+      else {
+        churchdb_addPersonGroupRelation($user->id, $groupId, -2, null, null, null, t('request.by.form'));
+        addInfoMessage(t('membership.requested.by.form.leader.will.be.informed', ct_html($group->bezeichnung)));
+      }
+    }
+  }
+  elseif ($action === 'unsubscribe') {
+    $existing = db_query("SELECT gpg.*, g.bezeichnung
+                          FROM {cdb_gemeindeperson_gruppe} gpg, {cdb_gemeindeperson} gp, {cdb_gruppe} g
+                          WHERE gpg.gemeindeperson_id=gp.id AND gp.person_id=:person_id
+                            AND gpg.gruppe_id=g.id AND gpg.gruppe_id=:group_id",
+                          array(':person_id' => (int) $user->id, ':group_id' => $groupId))->fetch();
+    if (!$existing) {
+      addErrorMessage(t('error.quitting.membership'));
+    }
+    else {
+      _churchdb_editPersonGroupRelation($user->id, $groupId, -1, null, 'null', t('request.quit.membership.by.form'));
+      addInfoMessage(t('membership.marked.for.deleting', ct_html($existing->bezeichnung)));
+    }
+  }
+
+  header('Location: ?q=home');
+  exit;
+}
+
+/**
+ * Render one home card.
+ *
+ * @param string $title Card title.
+ * @param string $body Pre-escaped card body HTML.
+ * @param string $link Optional "view all" URL.
+ * @param string $linkLabel Link label.
+ * @param int|null $count Optional count badge.
+ * @param string $class Additional CSS classes.
+ * @return string
+ */
+function home_render_card($title, $body, $link = '', $linkLabel = '', $count = null, $class = '') {
+  $html = '<article class="ct-home-card ' . ct_html($class) . '">';
+  $html .= '<header class="ct-home-card-header"><h3>' . ct_html($title) . '</h3>';
+  if ($count !== null && (int) $count > 0) {
+    $html .= '<span class="ct-chip">' . (int) $count . '</span>';
+  }
+  $html .= '</header>';
+  $html .= '<div class="ct-home-card-body">' . $body . '</div>';
+  if ($link !== '') {
+    $html .= '<footer class="ct-home-card-footer"><a href="' . ct_html($link) . '">'
+      . ct_html($linkLabel !== '' ? $linkLabel : t('show.all')) . '</a></footer>';
+  }
+  $html .= '</article>';
+  return $html;
+}
+
+/**
+ * Render one dashboard section.
+ *
+ * @param string $id Section id.
+ * @param string $title Section title.
+ * @param array<int, string> $cards Rendered card HTML.
+ * @param string $emptyText Optional empty text; when empty the section is hidden.
+ * @return string
+ */
+function home_render_section($id, $title, $cards, $emptyText = '') {
+  if (count($cards) === 0 && $emptyText === '') return '';
+  $html = '<section class="ct-home-section" id="ct-home-' . ct_html($id) . '">';
+  $html .= '<h2 class="ct-home-section-title">' . ct_html($title) . '</h2>';
+  if (count($cards) === 0) {
+    $html .= '<div class="ct-home-card ct-home-empty-card"><p class="ct-home-empty">'
+      . ct_html($emptyText) . '</p></div>';
+  }
+  else {
+    $html .= '<div class="ct-home-grid">' . implode('', $cards) . '</div>';
+  }
+  $html .= '</section>';
+  return $html;
+}
+
+/**
+ * Render a membership POST form.
+ *
+ * @param string $action "subscribe" or "unsubscribe".
+ * @param int $groupId Group id.
+ * @param string $label Button label.
+ * @param string $class Button classes.
+ * @return string
+ */
+function home_membership_form($action, $groupId, $label, $class = 'btn btn-sm btn-outline-primary') {
+  $html = '<form method="post" action="?q=home" class="d-inline">';
+  $html .= ct_csrf_field();
+  $html .= '<input type="hidden" name="home_membership_action" value="' . ct_html($action) . '">';
+  $html .= '<input type="hidden" name="group_id" value="' . (int) $groupId . '">';
+  $html .= '<button class="' . ct_html($class) . '" type="submit">' . ct_html($label) . '</button>';
+  $html .= '</form>';
+  return $html;
+}
+
+/**
+ * Main home dashboard.
+ *
+ * @return string HTML content.
  */
 function home_main() {
-  global $config, $files_dir, $mapping;
-  
+  global $config, $files_dir, $mapping, $user;
+
   if ($m = getConf("admin_message")) addErrorMessage($m);
-  
   checkFilesDir();
-  
-  $modules = churchcore_getModulesSorted();
-  
+  home_process_membership_action();
+
   if (isset($_SESSION["family"])) addInfoMessage(t('there.are.more.users.with.the.same.email'));
-  
-  // Start buttons for Desktop-View
-  $txt = '
-  <div class="hero-unit hidden-phone">
-    <h1>' . getVar("welcome", "", $config) . '</h1>
-    <p class="hidden-phone">' . getVar("welcome_subtext", "", $config) . '</p>
-    <p>';
 
-  // module buttons normal
-/*
-  foreach ($modules as $m){
-    if (getConf($m . "_startbutton") && user_access("view", $m)) {
-      $txt .= "<a class='btn btn-large' href='?q=$m'>" . $config[$m . "_name"] . '</a>&nbsp;';
+  $modules = churchcore_getModulesSorted();
+  foreach ($modules as $module) {
+    if (getConf($module . "_name") && isset($mapping[$module])) {
+      include_once (SYSTEM . '/' . $mapping[$module]);
     }
   }
-*/
 
- // JT-210113: Anpassung der Buttons, da wir die Struktur auch zentral als Button haben wollen.
+  $birthdays = function_exists('churchdb_homeBirthdays') ? churchdb_homeBirthdays() : array('yesterday' => array(), 'today' => array(), 'tomorrow' => array());
+  $online = function_exists('churchdb_homeWhoIsOnline') ? churchdb_homeWhoIsOnline() : array();
+  $memberships = function_exists('churchdb_homeMemberships') ? churchdb_homeMemberships() : array('mine' => array(), 'open' => array());
+  $todos = function_exists('churchdb_homeTodos') ? churchdb_homeTodos() : array();
+  $mailerGroups = function_exists('churchdb_homeForumGroups') ? churchdb_homeForumGroups() : array();
+  $openMeetingRequests = function_exists('churchcal_homeOpenRequests') ? churchcal_homeOpenRequests() : array();
+  $nextMeetings = function_exists('churchcal_homeNextMeetings') ? churchcal_homeNextMeetings() : array();
+  $myMeetingRequests = function_exists('churchcal_homeMyRequests') ? churchcal_homeMyRequests() : array();
+  $groupDates = function_exists('churchcal_homeGroupDates') ? churchcal_homeGroupDates() : array();
+  $openServiceRequests = function_exists('churchservice_homeOpenRequests') ? churchservice_homeOpenRequests() : array();
+  $nextServices = function_exists('churchservice_homeNextServices') ? churchservice_homeNextServices() : array();
+  $currentStaff = function_exists('churchservice_homeCurrentStaff') ? churchservice_homeCurrentStaff() : array();
+  $absences = function_exists('churchservice_homeAbsences') ? churchservice_homeAbsences() : array();
+  $openBookings = function_exists('churchresource_homeOpenBookings') ? churchresource_homeOpenBookings() : array();
+  $currentBookings = function_exists('churchresource_homeCurrentBookings') ? churchresource_homeCurrentBookings() : array();
+  $wikiImportant = function_exists('churchwiki_homeImportantPages') ? churchwiki_homeImportantPages() : array();
+  $wikiNews = function_exists('churchwiki_homeNews') ? churchwiki_homeNews() : array();
 
- if(getConf('button_churchstructure_name')!=""){
-  $txt .= "<a class='btn btn-primary' href='". getConf('button_churchstructure_link') . "'>" . getConf('button_churchstructure_name') . '</a>&nbsp;'; 
- }  
- // JT-210111: Anpassung der Buttons, da die Mitgliederliste nicht gut in den Geburtstagen versteckt war.
-   if (user_access("view memberliste", "churchdb")) {
-	$txt .= "<a class='btn btn-primary' href='?q=home/memberlist'>" . t("list.of.members") . '</a>&nbsp;';
+  $html = '<div class="ct-home">';
+
+  $html .= '<section class="ct-home-hero ct-card">';
+  $html .= '<div><p class="ct-home-eyebrow">' . ct_html(t('welcome')) . '</p>';
+  $html .= '<h1>' . ct_html(trim((string) ($user->vorname ?? '') . ' ' . (string) ($user->name ?? ''))) . '</h1>';
+  $html .= '<p class="ct-muted mb-0">' . ct_html(date('d.m.Y')) . '</p></div>';
+  $html .= '<div class="ct-home-actions">';
+  if (user_access("view", "churchdb")) $html .= '<a class="btn btn-primary" href="?q=churchdb">' . ct_html(getConf('churchdb_name', t('persons'))) . '</a>';
+  if (user_access("view", "churchcal")) $html .= '<a class="btn btn-outline-primary" href="?q=churchcal">' . ct_html(getConf('churchcal_name', t('event'))) . '</a>';
+  if (user_access("create bookings", "churchresource")) $html .= '<a class="btn btn-outline-primary" href="?q=churchresource">' . ct_html(getConf('churchresource_name', t('resource'))) . '</a>';
+  if (user_access("manage absent", "churchservice")) $html .= '<a class="btn btn-outline-secondary" href="?q=churchservice">' . ct_html(t('home.maintain.absence')) . '</a>';
+  if (getConf('button_churchstructure_name') !== '') {
+    $html .= '<a class="btn btn-outline-secondary" href="' . ct_html(getConf('button_churchstructure_link')) . '">' . ct_html(getConf('button_churchstructure_name')) . '</a>';
   }
+  if (user_access("view memberliste", "churchdb")) $html .= '<a class="btn btn-outline-secondary" href="?q=home/memberlist">' . ct_html(t('list.of.members')) . '</a>';
+  $html .= '</div></section>';
 
-  $txt .= '
-    </p>
-  </div>';
-  
-  // Start buttons for Mobile-View
-  $txt .= '
-  <div class="well visible-phone">
-    <h1>' . t("welcome") . '!</h1>
-    <p>' . $_SESSION["user"]->vorname . ', ' .
-       t("chose.your.possibilities") . ':</p>
-    <ul class="nav nav-pills nav-stacked">';
-  
-  // module buttons mobile
-  foreach ($modules as $m) {
-    if (getConf($m . "_name") && getConf($m . "_startbutton")=="1" && user_access("view", $m)) {
-      $txt .= "<li><a class='btn btn-large' href='?q=$m'>" . $config[$m . "_name"] . '</a> ';
+  $attention = array();
+  if (count($openServiceRequests) > 0) {
+    $body = '<ul class="ct-home-list">';
+    foreach ($openServiceRequests as $request) {
+      $body .= '<li class="ct-home-item" data-home-service-request="' . (int) $request['id'] . '" data-comment-confirm="' . ($request['comment_confirm'] ? '1' : '0') . '">';
+      $body .= '<div class="ct-home-item-main"><a href="?q=churchservice&id=' . (int) $request['event_id'] . '">'
+        . ct_html($request['date'] . ' - ' . $request['event']) . '</a>';
+      $body .= '<div class="ct-home-item-meta">' . ct_html($request['service'] . ' (' . $request['servicegroup'] . ')') . '</div></div>';
+      $body .= '<div class="ct-home-item-actions">';
+      $body .= '<button class="btn btn-sm btn-primary" type="button" data-home-action="service-confirm" data-id="' . (int) $request['id'] . '">' . ct_html(t('confirm')) . '</button>';
+      $body .= '<button class="btn btn-sm btn-outline-secondary" type="button" data-home-action="service-decline" data-id="' . (int) $request['id'] . '">' . ct_html(t('deny')) . '</button>';
+      $body .= '</div><div class="ct-home-request-answer" data-home-answer></div></li>';
     }
+    $body .= '</ul>';
+    $attention[] = home_render_card(t('your.pending.service.requests'), $body, '?q=churchservice', t('show.all'), count($openServiceRequests), 'ct-home-attention');
   }
-   // JT-210113: Anpassung der Buttons, da wir die Struktur auch zentral als Button haben wollen.
-  if(getConf('button_churchstructure_name')!=""){
-    $txt .= "<a class='btn btn-primary' href='". getConf('button_churchstructure_link') . "'>" . getConf('button_churchstructure_name') . '</a>&nbsp;'; 
+  if (count($openMeetingRequests) > 0) {
+    $body = '<ul class="ct-home-list">';
+    foreach ($openMeetingRequests as $request) {
+      $body .= '<li class="ct-home-item" data-home-meeting-request="' . (int) $request['id'] . '"'
+        . ' data-cal-id="' . (int) $request['cal_id'] . '"'
+        . ' data-person-id="' . (int) $request['person_id'] . '"'
+        . ' data-event-date="' . ct_html($request['event_date']) . '"'
+        . ' data-mailsend-date="' . ct_html($request['mailsend_date']) . '">';
+      $body .= '<div class="ct-home-item-main"><a href="?q=churchcal&id=' . (int) $request['cal_id'] . '">'
+        . ct_html($request['title']) . '</a><div class="ct-home-item-meta">'
+        . ct_html($request['event_date']) . ' · ' . ct_html(t('request.from')) . ' ' . ct_html($request['from']) . '</div></div>';
+      $body .= '<div class="ct-home-item-actions">';
+      $body .= '<button class="btn btn-sm btn-primary" type="button" data-home-action="meeting-confirm" data-id="' . (int) $request['id'] . '">' . ct_html(t('confirm')) . '</button>';
+      $body .= '<button class="btn btn-sm btn-outline-secondary" type="button" data-home-action="meeting-decline" data-id="' . (int) $request['id'] . '">' . ct_html(t('deny')) . '</button>';
+      $body .= '<button class="btn btn-sm btn-outline-secondary" type="button" data-home-action="meeting-perhaps" data-id="' . (int) $request['id'] . '">' . ct_html(t('perhaps')) . '</button>';
+      $body .= '</div><div class="ct-home-request-answer" data-home-answer></div></li>';
+    }
+    $body .= '</ul>';
+    $attention[] = home_render_card(t('your.open.meeting.requests'), $body, '?q=churchcal', t('show.all'), count($openMeetingRequests), 'ct-home-attention');
   }
-   // JT-210111: Anpassung der Buttons, da die Mitgliederliste nicht gut in den Geburtstagen versteckt war.
-  if (user_access("view memberliste", "churchdb")) {
-	$txt .= "<a class='btn btn-primary' href='?q=home/memberlist'>" . t("list.of.members") . '</a>&nbsp;';
+  $html .= home_render_section('attention', t('home.section.attention'), $attention, t('home.nothing.pending'));
+
+  $upcoming = array();
+  if (count($nextServices) > 0) {
+    $body = '<ul class="ct-home-list">';
+    foreach (array_slice($nextServices, 0, 5) as $service) {
+      $body .= '<li class="ct-home-item"><div class="ct-home-item-main"><a href="?q=churchservice&id=' . (int) $service['event_id'] . '">'
+        . ct_html($service['date'] . ' - ' . $service['event']) . '</a><div class="ct-home-item-meta">'
+        . ct_html($service['service'] . ' (' . $service['servicegroup'] . ')') . '</div></div></li>';
+    }
+    $body .= '</ul>';
+    $upcoming[] = home_render_card(t('your.next.services'), $body, '?q=churchservice', t('show.all'), count($nextServices));
   }
-  $txt .= '</ul>' . NL;
-  $txt .= '</div>' . NL;
-  
-  // blocks[]: label, col(1,2,3) sortkey, html
-  $blocks = null;
-  foreach ($modules as $m) {
-    if (getConf($m . "_name")) {
-      include_once (SYSTEM . '/' . $mapping[$m]);
-      
-      //TODO: this functions are actually only config arrays - handle them as such and put them on a place a admin may even change them.
-      if (function_exists($m . "_blocks")) {
-        $b = call_user_func($m . "_blocks");
-        foreach ($b as $block) $blocks[$block["col"]][] = $block;
+  if (count($nextMeetings) > 0) {
+    $body = '<ul class="ct-home-list">';
+    foreach (array_slice($nextMeetings, 0, 5) as $meeting) {
+      $body .= '<li class="ct-home-item"><div class="ct-home-item-main"><a href="?q=churchcal&id=' . (int) $meeting['cal_id'] . '">'
+        . ct_html($meeting['title']) . '</a><div class="ct-home-item-meta">' . ct_html($meeting['event_date']) . '</div></div></li>';
+    }
+    $body .= '</ul>';
+    $upcoming[] = home_render_card(t('your.next.meetings'), $body, '?q=churchcal', t('show.all'), count($nextMeetings));
+  }
+  if (count($currentBookings) > 0) {
+    $body = '<ul class="ct-home-list">';
+    foreach (array_slice($currentBookings, 0, 5) as $booking) {
+      $body .= '<li class="ct-home-item"><div class="ct-home-item-main"><a href="?q=churchresource&id=' . (int) $booking['id'] . '">'
+        . ct_html($booking['text']) . '</a><div class="ct-home-item-meta">'
+        . ct_html($booking['start'] . ' - ' . $booking['end'] . ' · ' . $booking['resource']) . '</div></div></li>';
+    }
+    $body .= '</ul>';
+    $upcoming[] = home_render_card(t('current.bookings'), $body, '?q=churchresource', t('show.all'), count($currentBookings));
+  }
+  if (count($groupDates) > 0) {
+    $body = '<ul class="ct-home-list">';
+    foreach ($groupDates as $group) {
+      $body .= '<li class="ct-home-item"><div class="ct-home-item-main"><strong>' . ct_html($group['name']) . '</strong>';
+      foreach ($group['entries'] as $entry) {
+        $body .= '<div class="ct-home-item-meta">' . ct_html($entry['date'] . ' - ' . $entry['title']) . '</div>';
+      }
+      if ($group['more'] > 0) $body .= '<div class="ct-home-item-meta">... ' . (int) $group['more'] . '</div>';
+      $body .= '</div></li>';
+    }
+    $body .= '</ul>';
+    $upcoming[] = home_render_card(t('upcoming.dates.of.your.group.calendars'), $body, '?q=churchcal', t('show.all'), count($groupDates));
+  }
+  if (count($openBookings) > 0) {
+    $body = '<ul class="ct-home-list">';
+    foreach ($openBookings as $booking) {
+      $body .= '<li class="ct-home-item"><div class="ct-home-item-main"><a href="?q=churchresource&id=' . (int) $booking['id'] . '">'
+        . ct_html($booking['text']) . '</a><div class="ct-home-item-meta">'
+        . ct_html($booking['start'] . ' · ' . $booking['resource'] . ' · ' . $booking['person']) . '</div></div></li>';
+    }
+    $body .= '</ul>';
+    $upcoming[] = home_render_card(t('pending.booking.requests'), $body, '?q=churchresource', t('show.all'), count($openBookings));
+  }
+  $html .= home_render_section('upcoming', t('home.section.upcoming'), $upcoming);
+
+  $community = array();
+  $birthdayCount = count($birthdays['yesterday']) + count($birthdays['today']) + count($birthdays['tomorrow']);
+  if ($birthdayCount > 0) {
+    $body = '<ul class="ct-home-list">';
+    foreach (array('yesterday' => t('yesterday'), 'today' => t('today'), 'tomorrow' => t('tomorrow')) as $key => $label) {
+      foreach ($birthdays[$key] as $person) {
+        $body .= '<li class="ct-home-item"><div class="ct-home-item-main"><a href="?q=churchdb#PersonView/searchEntry:#' . (int) $person['person_id'] . '">'
+          . ct_html($person['name']) . '</a><div class="ct-home-item-meta">' . ct_html($label . ' · ' . $person['date'])
+          . ($person['age'] !== '' ? ' · ' . ct_html($person['age']) : '') . '</div></div></li>';
       }
     }
+    $body .= '</ul>';
+    $community[] = home_render_card(t('birthdays'), $body, '?q=churchdb/birthdaylist', t('show.all'), $birthdayCount);
   }
-  $txt .= '<div class="row-fluid">';
-  for($i = 1; $i <= 3; $i++) {
-    $txt .= '<ul class="span4">';
-    if (isset($blocks[$i])) {
-      churchcore_sort($blocks[$i], "sortkey"); //TODO: why not put them in the right order where they are defined?
-      foreach ($blocks[$i] as $block) {
-        if ($block["html"]) {
-          $txt .= '<li class="ct_whitebox '.$block["class"] . '">';
-          $txt .= '<label class="ct_whitebox_label">' . $block["label"] . "</label>";
-          
- /* //200210-JT: Das soll hier nicht mehr hinterlegt sein. Wenn dann im eigenen Wiki hinterlegen.
- if (isset($block["help"])) {
-            $txt .= '<div style="float:right;margin:-34px -12px">';
-            $txt .= '<a href="http://intern.churchtools.de?q=help&doc=' . $block["help"] . '" title="' . t("open.help") .
-                 '" target="_clean"><i class="icon-question-sign"></i></a>';
-            $txt .= '</div>';
-          }
-*/
-          $txt .= $block["html"];
-        }
-      }
+  if (count($online) > 0) {
+    $body = '<ul class="ct-home-list">';
+    foreach ($online as $person) {
+      $body .= '<li class="ct-home-item"><div class="ct-home-item-main">' . ct_html($person['name']) . '</div></li>';
     }
-    $txt .= '</ul>' . NL;
+    $body .= '</ul>';
+    $community[] = home_render_card(t('who.is.online'), $body, '', '', count($online));
   }
-  $txt .= '</div>' . NL;
+  if (count($memberships['mine']) > 0 || count($memberships['open']) > 0) {
+    $body = '';
+    if (count($memberships['mine']) > 0) {
+      $body .= '<h4 class="ct-home-subtitle">' . ct_html(t('home.my.groups')) . '</h4><ul class="ct-home-list">';
+      foreach ($memberships['mine'] as $group) {
+        $status = '';
+        if ((int) $group['status_no'] === -2) $status = t('home.requested');
+        elseif ((int) $group['status_no'] === 4) $status = t('home.employee');
+        $body .= '<li class="ct-home-item"><div class="ct-home-item-main">' . ct_html($group['name'])
+          . ($status !== '' ? ' <span class="ct-chip">' . ct_html($status) . '</span>' : '') . '</div>'
+          . '<div class="ct-home-item-actions">'
+          . home_membership_form('unsubscribe', $group['id'], (int) $group['status_no'] === -2 ? t('home.cancel.request') : t('home.leave.group'), 'btn btn-sm btn-outline-secondary')
+          . '</div></li>';
+      }
+      $body .= '</ul>';
+    }
+    if (count($memberships['open']) > 0) {
+      $body .= '<h4 class="ct-home-subtitle">' . ct_html(t('home.open.groups')) . '</h4><ul class="ct-home-list">';
+      foreach ($memberships['open'] as $group) {
+        $body .= '<li class="ct-home-item"><div class="ct-home-item-main">' . ct_html($group['name'])
+          . ($group['capacity'] !== null ? ' <span class="ct-chip">' . (int) $group['capacity'] . '</span>' : '') . '</div>'
+          . '<div class="ct-home-item-actions">'
+          . home_membership_form('subscribe', $group['id'], t('home.request.membership'))
+          . '</div></li>';
+      }
+      $body .= '</ul>';
+    }
+    $community[] = home_render_card(t('manage.my.membership'), $body, '', '', count($memberships['mine']) + count($memberships['open']));
+  }
+  if (count($todos) > 0) {
+    $body = '<ul class="ct-home-list">';
+    foreach ($todos as $todo) {
+      $body .= '<li class="ct-home-item"><div class="ct-home-item-main"><strong>' . ct_html($todo['status']) . '</strong>';
+      foreach ($todo['entries'] as $entry) {
+        $body .= '<div class="ct-home-item-meta"><a href="?q=churchdb#PersonView/searchEntry:#' . (int) $entry['person_id'] . '">'
+          . ct_html($entry['name']) . '</a> · ' . ct_html($entry['group']) . '</div>';
+      }
+      $body .= '</div></li>';
+    }
+    $body .= '</ul>';
+    $community[] = home_render_card(t('todos.in', getConf('churchdb_name', 'ChurchDB')), $body, '?q=churchdb', t('show.all'), count($todos));
+  }
+  if (count($mailerGroups) > 0) {
+    $body = '<form id="ct-home-mailer" class="ct-home-mailer">';
+    $body .= '<label class="form-label" for="ct-home-mailer-group">' . ct_html(t('group')) . '</label>';
+    $body .= '<select class="form-select mb-2" id="ct-home-mailer-group" name="groupid">';
+    foreach ($mailerGroups as $group) {
+      $body .= '<option value="' . (int) $group['id'] . '">' . ct_html($group['name']) . '</option>';
+    }
+    $body .= '</select>';
+    $body .= '<label class="form-label" for="ct-home-mailer-message">' . ct_html(t('home.message')) . '</label>';
+    $body .= '<textarea class="form-control mb-2" id="ct-home-mailer-message" name="message" rows="3"></textarea>';
+    $body .= '<button class="btn btn-primary" type="submit">' . ct_html(t('send')) . '</button>';
+    $body .= '<div class="ct-home-mailer-status ct-muted mt-2" data-home-answer></div>';
+    $body .= '</form>';
+    $community[] = home_render_card('ChurchMailer', $body, '', '', null);
+  }
+  $html .= home_render_section('community', t('home.section.community'), $community);
 
-  drupal_add_js(MAIN . '/home.js');
-  return $txt;
+  $serving = array();
+  if (count($currentStaff) > 0) {
+    $body = '<ul class="ct-home-list">';
+    foreach ($currentStaff as $event) {
+      $body .= '<li class="ct-home-item"><div class="ct-home-item-main"><a href="?q=churchservice&id=' . (int) $event['id'] . '">'
+        . ct_html($event['date'] . ' - ' . $event['event']) . '</a>';
+      foreach ($event['services'] as $service) {
+        $body .= '<div class="ct-home-item-meta">' . ct_html($service['service'] . ': ' . $service['name'])
+          . ($service['accepted'] ? '' : ' ?') . '</div>';
+      }
+      $body .= '</div></li>';
+    }
+    $body .= '</ul>';
+    $serving[] = home_render_card(t('your.current.event.staff'), $body, '?q=churchservice', t('show.all'), count($currentStaff));
+  }
+  if (count($absences) > 0) {
+    $body = '<ul class="ct-home-list">';
+    foreach ($absences as $absence) {
+      $body .= '<li class="ct-home-item"><div class="ct-home-item-main">' . ct_html($absence['name'])
+        . '<div class="ct-home-item-meta">' . ct_html($absence['start_short'] . ' - ' . $absence['end'] . ' · ' . $absence['reason'])
+        . ($absence['note'] !== '' ? ' · ' . ct_html($absence['note']) : '') . '</div></div></li>';
+    }
+    $body .= '</ul>';
+    $serving[] = home_render_card(t('absence.of.next.x.days', 30), $body, '?q=churchservice', t('show.all'), count($absences));
+  }
+  if (count($myMeetingRequests) > 0) {
+    $body = '<ul class="ct-home-list">';
+    foreach ($myMeetingRequests as $request) {
+      $body .= '<li class="ct-home-item"><div class="ct-home-item-main"><a href="?q=churchcal&id=' . (int) $request['id'] . '">'
+        . ct_html($request['title']) . '</a><div class="ct-home-item-meta">' . ct_html($request['startdate'])
+        . ' · ' . ct_html(t('home.open')) . ' ' . (int) $request['open']
+        . ' · ' . ct_html(t('home.accepted')) . ' ' . (int) $request['accepted']
+        . ' · ' . ct_html(t('home.maybe')) . ' ' . (int) $request['maybe']
+        . ' · ' . ct_html(t('home.declined')) . ' ' . (int) $request['declined'] . '</div></div></li>';
+    }
+    $body .= '</ul>';
+    $serving[] = home_render_card(t('your.next.meetings'), $body, '?q=churchcal', t('show.all'), count($myMeetingRequests));
+  }
+  $html .= home_render_section('serving', t('home.section.serving'), $serving);
+
+  $knowledge = array();
+  if (count($wikiNews) > 0) {
+    $body = '<ul class="ct-home-list">';
+    foreach ($wikiNews as $page) {
+      $body .= '<li class="ct-home-item"><div class="ct-home-item-main"><a href="?q=churchwiki#WikiView/filterWikicategory_id:'
+        . (int) $page['category_id'] . '/doc:' . rawurlencode($page['doc_id']) . '">' . ct_html($page['title']) . '</a>'
+        . '<div class="ct-home-item-meta">' . ct_html($page['category'] . ' · ' . $page['date'] . ' · ' . $page['user']) . '</div></div></li>';
+    }
+    $body .= '</ul>';
+    $knowledge[] = home_render_card(t('news.from', getConf('churchwiki_name', 'Wiki')), $body, '?q=churchwiki', t('show.all'), count($wikiNews));
+  }
+  if (count($wikiImportant) > 0) {
+    $body = '<ul class="ct-home-list">';
+    foreach ($wikiImportant as $page) {
+      $body .= '<li class="ct-home-item"><div class="ct-home-item-main"><a href="?q=churchwiki#WikiView/filterWikicategory_id:'
+        . (int) $page['category_id'] . '/doc:' . rawurlencode($page['doc_id']) . '">' . ct_html($page['title']) . '</a>'
+        . '<div class="ct-home-item-meta">' . ct_html($page['category'] . ' · ' . $page['date'] . ' · ' . $page['user']) . '</div></div></li>';
+    }
+    $body .= '</ul>';
+    $knowledge[] = home_render_card(t('important.from', getConf('churchwiki_name', 'Wiki')), $body, '?q=churchwiki', t('show.all'), count($wikiImportant));
+  }
+  $html .= home_render_section('knowledge', t('home.section.knowledge'), $knowledge);
+
+  $html .= '<dialog class="ct-dialog" id="ct-home-decline-dialog">';
+  $html .= '<div class="p-4"><h2 class="h5">' . ct_html(t('deny')) . '</h2>';
+  $html .= '<p class="ct-muted">' . ct_html(t('reason')) . '</p>';
+  $html .= '<form method="dialog"><textarea class="form-control mb-3" name="reason" rows="3"></textarea>';
+  $html .= '<div class="d-flex justify-content-end gap-2">';
+  $html .= '<button class="btn btn-outline-secondary" type="submit" value="cancel">' . ct_html(t('cancel')) . '</button>';
+  $html .= '<button class="btn btn-primary" type="submit" value="confirm">' . ct_html(t('send')) . '</button>';
+  $html .= '</div></form></div></dialog>';
+
+  $html .= '</div>';
+  return $html;
 }
 
 /**

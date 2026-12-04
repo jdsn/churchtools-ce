@@ -51,6 +51,7 @@ $frontend_config = array(
   <?= ct_frontend_css('theme.css') ?>
 
   <link href="<?= ct_html(rtrim((string) $base_url, '/') . '/' . ASSETS . '/frontend.css?v=' . rawurlencode((string) JS_VERSION)) ?>" rel="stylesheet">
+  <?= ct_frontend_css('home.css') ?>
 
   <script>
   window.CT = <?= json_encode($frontend_config, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
