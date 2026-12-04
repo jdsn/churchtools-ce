@@ -190,7 +190,8 @@ class qqFileUploader {
       elseif (function_exists('mime_content_type')) {
           $detected_mime = mime_content_type($filename_absolute);
       }
-      if ($detected_mime !== null && isset($mime_by_ext[strtolower($ext)])
+      if ($detected_mime !== null && strtolower($ext) !== 'sng'
+          && isset($mime_by_ext[strtolower($ext)])
           && !in_array($detected_mime, $mime_by_ext[strtolower($ext)], true)) {
           @unlink($filename_absolute);
           return array('error' => t('invalid.fileextension.should.be.one.of.this', implode(', ', $this->allowedExtensions)));
