@@ -90,6 +90,10 @@ ct_check(
   'churchdb native dialog renderer exists',
   is_file($root . '/system/assets/cdb_native_dialog.js')
 );
+ct_check(
+  'churchdb person detail stylesheet exists',
+  is_file($root . '/system/assets/cdb_person_detail.css')
+);
 
 $headerNew = (string) file_get_contents($root . '/system/includes/header_frontend.php');
 $headerOld = (string) file_get_contents($root . '/system/includes/header.php');

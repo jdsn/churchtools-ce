@@ -622,6 +622,31 @@ function churchdb_api_groups() {
 }
 
 /**
+ * GET one detailed person record.
+ *
+ * @return void
+ */
+function churchdb_api_person_details() {
+  $id = getVarInt('id', 0);
+  if ($id <= 0) {
+    churchdb_api_error('invalid_id', 'A valid person id is required.', 422);
+  }
+  $details = churchdb_getPersonDetails($id);
+  if ($details === 'no access') {
+    churchdb_api_error('forbidden', 'You are not allowed to see this person.', 403);
+  }
+  if (!$details) {
+    churchdb_api_error('not_found', 'Person not found.', 404);
+  }
+  $params = $_GET;
+  churchdb_api_success(
+    $details,
+    array('id' => $id),
+    array('self' => '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986))
+  );
+}
+
+/**
  * API entry point.
  *
  * @return void
@@ -640,6 +665,9 @@ function churchdb__api() {
   }
   if ($resource === 'groups') {
     churchdb_api_groups();
+  }
+  if ($resource === 'person-details') {
+    churchdb_api_person_details();
   }
   churchdb_api_error('unknown_resource', 'Unknown API resource: ' . $resource, 404);
 }

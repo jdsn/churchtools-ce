@@ -161,6 +161,23 @@ try {
   }
   smoke_check('churchdb API applies server-side filters', $apiFilterOk);
 
+  $detailId = is_array($apiJson) && isset($apiJson['data'][0]['id']) ? (int) $apiJson['data'][0]['id'] : 0;
+  $detailUrl = $baseUrl . '/index.php?' . http_build_query(array(
+    'q' => 'churchdb/api',
+    'v' => '1',
+    'resource' => 'person-details',
+    'id' => $detailId,
+  ), '', '&', PHP_QUERY_RFC3986);
+  $detailResponse = smoke_request($detailUrl, null, $cookieJar);
+  $detailJson = json_decode($detailResponse['body'], true);
+  smoke_check(
+    'churchdb person-details API returns a typed person record',
+    $detailResponse['status'] === 200
+      && is_array($detailJson)
+      && isset($detailJson['data']['id'])
+      && (int) $detailJson['data']['id'] === $detailId
+  );
+
   $routes = array(
     'home' => '/?q=home',
     'profile' => '/?q=profile',
@@ -203,6 +220,10 @@ try {
     'churchdb loads the Bootstrap 5 list and native dialog helpers',
     strpos($churchdb, 'cdb_bootstrap5_list.js') !== false
       && strpos($churchdb, 'cdb_native_dialog.js') !== false
+  );
+  smoke_check(
+    'churchdb loads the person detail stylesheet',
+    strpos($churchdb, 'cdb_person_detail.css') !== false
   );
   smoke_check(
     'churchdb loads the filter bar assets',

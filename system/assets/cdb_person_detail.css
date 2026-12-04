@@ -1,0 +1,415 @@
+/*
+ * Calm Civic person detail card for ChurchDB.
+ *
+ * Loaded only on the ChurchDB hybrid route, after cdb_hybrid.css.
+ */
+
+.ct-person-detail {
+  margin: .75rem 0 1rem;
+  padding: 0;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius);
+  background: var(--ct-surface);
+  box-shadow: var(--ct-shadow);
+  overflow: hidden;
+  color: var(--ct-text);
+}
+
+.ct-person-detail-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem;
+  background: linear-gradient(180deg, #f7fafc 0%, #ffffff 100%);
+  border-bottom: 1px solid var(--ct-border);
+}
+
+.ct-person-detail-avatar {
+  flex: 0 0 auto;
+}
+
+.ct-person-detail-avatar img {
+  width: 96px;
+  height: 96px;
+  max-width: 96px;
+  max-height: 96px;
+  object-fit: cover;
+  border: 1px solid var(--ct-border);
+  border-radius: 50%;
+  background: #eef4f8;
+}
+
+.ct-person-detail-avatar a {
+  display: inline-block;
+  border-radius: 50%;
+}
+
+.ct-person-detail-identity {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ct-person-detail-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+.ct-person-detail-title-row h3 {
+  margin: 0;
+  font-size: clamp(1.15rem, 1.5vw, 1.5rem);
+  font-weight: 650;
+  letter-spacing: -.02em;
+}
+
+.ct-person-detail-title-row h3 small {
+  color: var(--ct-muted);
+  font-size: .65em;
+  font-weight: 500;
+}
+
+.ct-person-detail-age {
+  color: var(--ct-muted);
+  font-size: .8125rem;
+}
+
+.ct-person-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1rem;
+  margin-top: .35rem;
+  color: var(--ct-muted);
+  font-size: .8125rem;
+}
+
+.ct-person-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-top: .75rem;
+}
+
+.ct-detail-followups {
+  padding: 0 1.25rem;
+  margin-top: 1rem;
+}
+
+.ct-detail-followups .alert,
+.ct-detail-alert {
+  margin-bottom: .65rem;
+  border-radius: var(--ct-radius-sm);
+  font-size: .875rem;
+}
+
+.ct-person-detail-grid {
+  padding: 1.25rem;
+  --bs-gutter-x: 1rem;
+  --bs-gutter-y: 1rem;
+}
+
+.ct-detail-card {
+  height: 100%;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius);
+  background: var(--ct-surface);
+  overflow: hidden;
+}
+
+.ct-detail-card + .ct-detail-card {
+  margin-top: 1rem;
+}
+
+.ct-detail-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .7rem .9rem;
+  border-bottom: 1px solid var(--ct-border);
+  background: #f7fafc;
+}
+
+.ct-detail-card-header h4 {
+  margin: 0;
+  font-size: .95rem;
+  font-weight: 650;
+}
+
+.ct-detail-fields {
+  padding: .9rem;
+}
+
+.ct-detail-field-section + .ct-detail-field-section {
+  margin-top: .9rem;
+  padding-top: .9rem;
+  border-top: 1px solid var(--ct-border);
+}
+
+.ct-detail-field-section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem;
+  margin-bottom: .35rem;
+}
+
+.ct-detail-field-section-header h5 {
+  margin: 0;
+  color: var(--ct-text);
+  font-size: .9rem;
+  font-weight: 650;
+}
+
+.ct-detail-fields a {
+  color: var(--ct-primary);
+}
+
+.ct-detail-empty {
+  margin: .25rem 0 0;
+  color: var(--ct-muted);
+  font-size: .8125rem;
+}
+
+.ct-detail-field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .5rem;
+  padding: .3rem 0;
+  border-bottom: 1px solid #f0f3f6;
+}
+
+.ct-detail-field:last-child {
+  border-bottom: 0;
+}
+
+.ct-detail-field-label {
+  flex: 0 0 8.5rem;
+  color: var(--ct-muted);
+  font-size: .8125rem;
+}
+
+.ct-detail-field-value {
+  flex: 1 1 10rem;
+  font-size: .875rem;
+}
+
+.ct-detail-meta-list {
+  padding: .9rem;
+  font-size: .875rem;
+}
+
+.ct-detail-group-types {
+  padding: .75rem .9rem 0;
+}
+
+.ct-detail-group-type + .ct-detail-group-type {
+  margin-top: .9rem;
+  border-top: 1px solid var(--ct-border);
+  padding-top: .9rem;
+}
+
+.ct-detail-group-type-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem;
+  margin-bottom: .45rem;
+}
+
+.ct-detail-group-type-header h5 {
+  margin: 0;
+  color: var(--ct-muted);
+  font-size: .75rem;
+  font-weight: 650;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.ct-detail-group-type-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+}
+
+.ct-detail-group-list {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+}
+
+.ct-detail-group-item {
+  padding: .45rem .55rem;
+  border: 1px solid #edf1f4;
+  border-radius: var(--ct-radius-sm);
+  background: #fbfdff;
+}
+
+.ct-detail-group-item-old {
+  opacity: .8;
+  background: #f8fafb;
+}
+
+.ct-detail-group-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem;
+  font-size: .875rem;
+}
+
+.ct-detail-group-main a {
+  font-weight: 500;
+}
+
+.ct-detail-group-meta {
+  margin-top: .15rem;
+  color: var(--ct-muted);
+  font-size: .75rem;
+}
+
+.ct-detail-group-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+  margin-top: .35rem;
+}
+
+.ct-detail-more {
+  display: inline-block;
+  margin: .45rem 0;
+  font-size: .8125rem;
+}
+
+.ct-detail-tags {
+  padding: .9rem;
+}
+
+.ct-detail-tags .tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+
+.ct-detail-comment-list {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  padding: .9rem;
+}
+
+.ct-detail-comment {
+  padding: .55rem .65rem;
+  border: 1px solid #edf1f4;
+  border-radius: var(--ct-radius-sm);
+  background: #fbfdff;
+}
+
+.ct-detail-comment-followup {
+  border-color: #f1d6a5;
+  background: #fffaf0;
+}
+
+.ct-detail-comment-text {
+  font-size: .84rem;
+  line-height: 1.45;
+}
+
+.ct-detail-comment-meta {
+  margin-top: .2rem;
+  color: var(--ct-muted);
+  font-size: .75rem;
+}
+
+.ct-detail-comment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+  margin-top: .35rem;
+}
+
+.ct-person-detail-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .8rem 1.25rem;
+  border-top: 1px solid var(--ct-border);
+  background: #f8fafb;
+}
+
+.ct-person-detail-footer-links,
+.ct-person-detail-footer-admin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+}
+
+.ct-detail-area {
+  color: var(--ct-muted);
+  font-size: .8125rem;
+}
+
+.ct-detail-person-id {
+  color: var(--ct-muted);
+  font-size: .8125rem;
+}
+
+.ct-person-detail-panel {
+  display: none;
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--ct-border);
+  background: #fbfdff;
+}
+
+.ct-person-detail-panel h4 {
+  margin: 0 0 .6rem;
+  font-size: .95rem;
+  font-weight: 650;
+}
+
+.ct-detail-relations {
+  font-size: .875rem;
+}
+
+.ct-detail-relation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-top: .65rem;
+}
+
+.ct-person-detail .logs table {
+  margin-bottom: 0;
+  font-size: .8125rem;
+}
+
+@media (max-width: 767.98px) {
+  .ct-person-detail-header {
+    padding: 1rem;
+  }
+
+  .ct-person-detail-avatar img {
+    width: 72px;
+    height: 72px;
+    max-width: 72px;
+    max-height: 72px;
+  }
+
+  .ct-person-detail-grid {
+    padding: 1rem;
+  }
+
+  .ct-person-detail-footer {
+    padding: .8rem 1rem;
+  }
+
+  .ct-detail-field-label {
+    flex-basis: 100%;
+  }
+}

@@ -2625,6 +2625,535 @@ PersonView.prototype.renderAuthDialog = function (id) {
 };
 
 
+/**
+ * Render a person field group with definition-list style rows.
+ *
+ * @param {Object} fields Field group.
+ * @param {Object} person Person.
+ * @param {boolean} writeAllowed Whether editing is allowed.
+ * @param {Array} authArray Auth names.
+ * @returns {string}
+ */
+PersonView.prototype.renderFieldsBootstrap5 = function (fields, person, writeAllowed, authArray) {
+  var t = this;
+  var rows = [];
+  each(fields.fields, function (elem, field) {
+    if ((person[elem] == null) || (person[elem] === '') || !t.checkFieldPermission(field, authArray)) return;
+    var value = person[elem];
+    if (field.type == 'date') {
+      value = person[elem].toDateEn().toStringDe();
+    }
+    else if (field.type == 'select') {
+      if (masterData[field.selector] != null && masterData[field.selector][person[elem]] != null) {
+        value = masterData[field.selector][person[elem]].bezeichnung;
+        if (masterData[field.selector][person[elem]].auth != null) {
+          value += ' <span class="badge text-bg-light" title="Berechtigungen">Rechte</span>';
+        }
+      }
+      else {
+        value = '<span class="text-danger">Id:' + person[elem] + '?</span>';
+      }
+    }
+    else if (elem == 'strasse' || elem == 'ort' || elem == 'plz') {
+      value = '<a href="http://maps.google.de/?q=' + encodeURIComponent(person.strasse + ', ' + person.plz + ' ' + person.ort)
+        + '" target="_blank" rel="noopener">' + person[elem] + '</a>';
+    }
+    else if (elem == 'telefonprivat' || elem == 'telefongeschaeftlich' || elem == 'telefonhandy') {
+      value = '<a href="tel:' + person[elem] + '">' + person[elem] + '</a>';
+    }
+    else if (elem == 'email') {
+      value = '<a href="mailto:' + person.email + '">' + person[elem] + '</a>';
+    }
+    rows.push('<div class="ct-detail-field"><span class="ct-detail-field-label">'
+      + (field.shorttext || field.text || elem) + '</span><span class="ct-detail-field-value">'
+      + value + '</span></div>');
+  });
+
+  var html = '<div class="ct-detail-field-section">';
+  html += '<div class="ct-detail-field-section-header"><h5 id="pDetail' + fields.arrayname + '">' + fields.text + '</h5>';
+  if (writeAllowed) html += '<a href="#" class="btn btn-sm btn-outline-secondary" id="' + fields.arrayname + '">Bearbeiten</a>';
+  html += '</div>';
+  html += rows.length ? rows.join('') : '<p class="ct-detail-empty">Keine Angaben</p>';
+  html += '</div>';
+  return html;
+};
+
+/**
+ * Return a Bootstrap badge for a group membership status.
+ *
+ * @param {number} status Group member status.
+ * @returns {string}
+ */
+function _ctDetailGroupBadge(status) {
+  var label = (masterData.groupMemberTypes[status] != null
+    ? masterData.groupMemberTypes[status].bezeichnung
+    : 'Status ' + status);
+  var css = 'text-bg-light';
+  if (status == 1 || status == 2) css = 'text-bg-primary';
+  else if (status == -2) css = 'text-bg-info';
+  else if (status == -1 || status == -99) css = 'text-bg-danger';
+  else if (status == 4) css = 'text-bg-secondary';
+  return '<span class="badge ' + css + '">' + label + '</span>';
+}
+
+/**
+ * Render one archived group relation in the detail panel.
+ *
+ * @param {Object} og Old group relation.
+ * @returns {string}
+ */
+function _renderOldGroupEntryBootstrap5(og) {
+  if (masterData.groups[og.gp_id] == null) return '';
+  var title = 'Wurde geändert von ' + og.user + ' am ' + og.d.toDateEn(true).toStringDe(true);
+  var text = '<div class="ct-detail-group-item ct-detail-group-item-old" title="' + title + '">';
+  text += '<div class="ct-detail-group-main"><span class="text-muted">↳</span> ';
+  text += '<a href="#" id="grp_' + og.gp_id + '">' + masterData.groups[og.gp_id].bezeichnung + '</a> ';
+  text += _ctDetailGroupBadge(og.leiter);
+  if (og.leiter == -99) text += ' <span class="badge text-bg-light">gelöscht</span>';
+  text += '</div><div class="ct-detail-group-meta">' + og.d.toDateEn().toStringDe() + '</div>';
+  if (og.comment != null && ((masterData.auth.editgroups) || (groupView.isPersonLeaderOfGroup(masterData.user_pid, og.id)))) {
+    text += '<div class="badge text-bg-light" title="Kommentar: ' + og.comment + '">Kommentar</div>';
+  }
+  text += '</div>';
+  return text;
+}
+
+/**
+ * Bootstrap group entries for one group type.
+ *
+ * @param {number} p_id Person id.
+ * @param {number} gt_id Group type id.
+ * @param {Function} func Relation filter.
+ * @returns {string}
+ */
+PersonView.prototype.getGroupEntriesBootstrap5 = function (p_id, gt_id, func) {
+  var t = this;
+  var rows = [];
+  var entriesHidden = false;
+  var res = [];
+
+  each(allPersons[p_id].gruppe, function (k, b) {
+    if ((masterData.groups[b.id] != null)
+        && (masterData.groups[b.id].gruppentyp_id == gt_id)
+        && (func(b))
+        && (groupView.isAllowedToSeeName(b.id, p_id))) {
+      b.show = true;
+      res.push(b);
+    }
+  });
+
+  res.sort(function (a, b) {
+    if (a.d > b.d) return -1;
+    return 1;
+  });
+
+  if (t.showGroupDetailsId != gt_id) {
+    var count = res.length;
+    var d = new Date();
+    d.addDays(-1 * masterData.groupnotchoosable);
+    var i = res.length;
+    while ((i > 0) && (count > 4)) {
+      i = i - 1;
+      if ((masterData.groups[res[i].id].abschlussdatum != null)
+          && (masterData.groups[res[i].id].abschlussdatum.toDateEn() < d)) {
+        res[i].show = false;
+        count = count - 1;
+        entriesHidden = true;
+      }
+    }
+    i = res.length;
+    while ((i > 0) && (count > 4)) {
+      i = i - 1;
+      res[i].show = false;
+      count = count - 1;
+      entriesHidden = true;
+    }
+  }
+
+  each(res, function (k, b) {
+    if (!b.show) return;
+    var title = 'Seit ' + (b.d != null ? b.d.toDateEn().toStringDe() : '') + ' von ' + b.user;
+    var groupName = masterData.groups[b.id].bezeichnung;
+    if (b.leiter == -2) groupName += '?';
+
+    rows.push('<div class="ct-detail-group-item" title="' + title + '">');
+    rows.push('<div class="ct-detail-group-main">');
+    if (groupView.isAllowedToSeeDetails(b.id)) {
+      rows.push('<a href="#" id="grp_' + b.id + '">' + groupName + '</a>');
+    }
+    else {
+      rows.push('<span>' + groupName + '</span>');
+    }
+    rows.push(' ' + _ctDetailGroupBadge(b.leiter));
+    if ((masterData.groups[b.id].followup_typ_id > 0)) {
+      rows.push(' <span class="badge text-bg-warning">' + masterData.followupTypes[masterData.groups[b.id].followup_typ_id].bezeichnung.trim(20) + '</span>');
+    }
+    if ((b.comment != null) && ((masterData.auth.editgroups) || (groupView.isPersonLeaderOfGroup(masterData.user_pid, b.id)))) {
+      rows.push(' <span class="badge text-bg-light" title="Kommentar: ' + b.comment + '">Kommentar</span>');
+    }
+    if ((masterData.auth.adminpersons) && (masterData.groups[b.id].auth != null)) {
+      rows.push(' <span class="badge text-bg-light" title="' + _('permissions') + ': '
+        + t.getAuthAsArray(masterData.groups[b.id].auth).join(', ') + '">Rechte</span>');
+    }
+    rows.push('</div>');
+    rows.push('<div class="ct-detail-group-meta">' + (b.d != null ? b.d.toDateEn().toStringDe() : '') + '</div>');
+    if ((masterData.auth.editgroups) || (groupView.isPersonLeaderOfGroup(masterData.user_pid, b.id))) {
+      rows.push('<div class="ct-detail-group-actions">');
+      rows.push('<a href="#" class="btn btn-sm btn-outline-secondary" id="editPersonGroupRelation' + b.id + '" grouptype="' + gt_id + '">Bearbeiten</a>');
+      rows.push('<a href="#" class="btn btn-sm btn-outline-danger" id="delPersonGroupRelation' + b.id + '">Entfernen</a>');
+      rows.push('</div>');
+    }
+    if ((t.showGroupDetailsId == gt_id) && (t.showGroupDetailsWithHistory) && (allPersons[p_id].oldGroups != null)) {
+      each(allPersons[p_id].oldGroups, function (i, c) {
+        if (c.gp_id == b.id) {
+          c.used = true;
+          rows.push(_renderOldGroupEntryBootstrap5(c));
+        }
+      });
+    }
+    rows.push('</div>');
+  });
+
+  if (entriesHidden) {
+    rows.push('<a href="#" class="ct-detail-more" id="f_gruppe_showmore_' + gt_id + '">Weitere Einträge anzeigen</a>');
+  }
+  return rows.join('');
+};
+
+/**
+ * Follow-up and succession notices for the person detail header.
+ *
+ * @param {number} id Person id.
+ * @param {Object} a Person.
+ * @returns {string}
+ */
+function _ctDetailFollowups(id, a) {
+  var html = '';
+  if (a.gruppe != null) {
+    each(a.gruppe, function (k, b) {
+      if ((masterData.auth.viewalldata) || (groupView.isPersonLeaderOfGroup(masterData.user_pid, b.id))) {
+        var diffDays = _getPersonGroupFollowupDiffDays(b);
+        if (diffDays != null) {
+          var type = 'alert-info';
+          var info = '';
+          if (diffDays > 0) {
+            type = 'alert-success';
+            info = 'Ist fällig in ' + diffDays + ' Tagen';
+          }
+          else if (diffDays == 0) {
+            type = 'alert-info';
+            info = '<b>Ist heute fällig!</b>';
+          }
+          else {
+            type = 'alert-danger';
+            info = '<b>Ist fällig seit ' + (-diffDays) + ' Tagen!</b>';
+          }
+          html += '<div class="alert ' + type + ' ct-detail-alert">FollowUp <i>"'
+            + masterData.followupTypes[masterData.groups[b.id].followup_typ_id].bezeichnung
+            + ' (' + b.followup_count_no + ')"</i> von ' + masterData.groups[b.id].bezeichnung + ': ' + info;
+          if ((b.followup_add_diff_days != null) && (b.followup_add_diff_days != 0)) {
+            html += ' <small><i>(inklusive ' + b.followup_add_diff_days + ' Tage Verschiebung)</i></small>';
+          }
+          if (groupView.isPersonLeaderOfGroup(masterData.user_pid, b.id)) {
+            html += '<div class="mt-2"><a href="#" class="btn btn-sm btn-primary" id="f_followup_' + b.id + '">Jetzt durchführen</a></div>';
+          }
+          html += '<div id="cdb_followup_' + b.id + '_' + id + '"></div></div>';
+        }
+        else if (masterData.groups[b.id].fu_nachfolge_objekt_id > 0 && b.leiter == 0
+                 && (masterData.groups[b.id].fu_nachfolge_typ_id != 3
+                     || allPersons[id].gruppe[masterData.groups[b.id].fu_nachfolge_objekt_id] == null)) {
+          html += '<div class="alert alert-info ct-detail-alert">Für '
+            + masterData.groupTypes[masterData.groups[b.id].gruppentyp_id].bezeichnung
+            + ' <b>' + masterData.groups[b.id].bezeichnung + '</b>'
+            + ' ist eine Nachfolge angegeben. Die Person '
+            + personView.renderFollowSuccessGroup(b.id, id);
+          html += '<div class="mt-2"><a href="#" class="btn btn-sm btn-primary" id="f_btn_successgroup_' + b.id + '">Gruppe wechseln</a></div></div>';
+          if (masterData.groups[b.id].meetingList == null) {
+            personView.loadGroupMeetingList(b.id);
+          }
+        }
+      }
+    });
+  }
+  return html ? '<div class="ct-detail-followups">' + html + '</div>' : '';
+}
+
+/**
+ * Render comments as a compact list.
+ *
+ * @param {number} id Person id.
+ * @param {Object} a Person.
+ * @param {Object} t View.
+ * @returns {string}
+ */
+function _ctDetailComments(id, a, t) {
+  if (masterData.auth.comment_viewer == null && masterData.auth.comment_editor == null) return '';
+  var count = 0;
+  var html = '<section class="ct-detail-card ct-detail-comments"><div class="ct-detail-card-header"><h4>'
+    + _('comments') + '</h4>';
+  if ((masterData.auth.comment_editor != null) || ((masterData.auth.comment_viewer != null))) {
+    html += '<a href="#" class="btn btn-sm btn-outline-secondary" id="f_note0">Hinzufügen</a>';
+  }
+  html += '</div><div class="ct-detail-comment-list">';
+
+  if (a.comments != null) {
+    each(a.comments, function (k, b) {
+      count++;
+      if ((count > 3) && !t.showAllCommentDetails) return;
+      var css = (b.relation_name == 'person_followup' ? ' ct-detail-comment-followup' : '');
+      html += '<article class="ct-detail-comment' + css + '">';
+      html += '<div class="ct-detail-comment-text">' + b.text.htmlize() + '</div>';
+      html += '<div class="ct-detail-comment-meta">';
+      if (allPersons[b.person_id] != null) {
+        html += '<a href="#" id="person_' + b.person_id + '" class="tooltip-person" data-tooltip-id="' + b.person_id + '">'
+          + allPersons[b.person_id].vorname + ' ' + allPersons[b.person_id].name + '</a>';
+      }
+      else {
+        html += '[' + b.person_id + ']';
+      }
+      if (masterData.comment_viewer[b.comment_viewer_id] != null) {
+        html += ' / ' + masterData.comment_viewer[b.comment_viewer_id].bezeichnung;
+      }
+      html += ' · ' + b.datum.toDateEn().toStringDe();
+      html += '</div>';
+      if ((masterData.auth.comment_editor != null) || ((masterData.auth.comment_viewer != null))) {
+        html += '<div class="ct-detail-comment-actions">'
+          + '<a href="#" class="btn btn-sm btn-outline-secondary" id="f_note' + b.id + '">Bearbeiten</a>'
+          + '<a href="#" class="btn btn-sm btn-outline-danger" id="del_note' + b.id + '">Löschen</a>'
+          + '</div>';
+      }
+      html += '</article>';
+    });
+  }
+
+  if (count > 3) {
+    html += '<a href="#" class="ct-detail-more" id="f_comments_show">'
+      + (t.showAllCommentDetails ? 'Weniger anzeigen' : 'Alle ' + count + ' Kommentare anzeigen')
+      + '</a>';
+  }
+  html += '</div></section>';
+  return html;
+}
+
+/**
+ * Bootstrap person detail markup.
+ *
+ * @param {number} id Person id.
+ * @param {Object} a Person.
+ * @param {boolean} changeownaddress Whether the user may edit their own address.
+ * @returns {string}
+ */
+PersonView.prototype.renderDetailsBootstrap5Markup = function (id, a, changeownaddress) {
+  var t = this;
+  var personLeader = false;
+  var personSuperLeader = false;
+  var autharr = [];
+  if (masterData.auth.admin) autharr.push('admin');
+  if (masterData.auth.viewalldetails) autharr.push('viewalldetails');
+  if (personLeader) autharr.push('leader');
+  if (personSuperLeader) autharr.push('superleader');
+
+  var status = masterData.status[a.status_id];
+  var statusLabel = status != null ? status.bezeichnung : '';
+  var ageText = '';
+  if (a.gestorbendatum != null) {
+    ageText = '†';
+  }
+  else if (a.geburtsdatum != null && a.geburtsdatum.toDateEn().getAgeInYears().num != null) {
+    ageText = a.geburtsdatum.toDateEn().getAgeInYears().txt;
+  }
+
+  var html = '<div id="detail" class="detail-view detail-view-person ct-person-detail">';
+  html += '<div class="ct-person-detail-header">';
+  html += '<div class="ct-person-detail-avatar">';
+  if ((masterData.auth.write) || (changeownaddress) || (personLeader)) {
+    html += '<a id="f_image" href="#">' + form_renderPersonImage(a.imageurl) + '</a>';
+  }
+  else {
+    html += form_renderPersonImage(a.imageurl);
+  }
+  html += '</div>';
+  html += '<div class="ct-person-detail-identity">';
+  html += '<div class="ct-person-detail-title-row"><h3>' + a.vorname + ' ' + a.name;
+  if (a.spitzname != null && a.spitzname != '') html += ' <small>(' + a.spitzname + ')</small>';
+  html += '</h3>';
+  if (statusLabel !== '') html += '<span class="badge text-bg-primary">' + statusLabel + '</span>';
+  if (ageText !== '') html += '<span class="ct-person-detail-age">' + ageText + '</span>';
+  html += '</div>';
+  html += '<div class="ct-person-detail-meta">';
+  if (a.gruppe != null) {
+    var groupCount = 0;
+    each(a.gruppe, function () { groupCount++; });
+    html += '<span>' + groupCount + ' Gruppen</span>';
+  }
+  if (a.email != '') html += '<span>' + a.email + '</span>';
+  html += '</div>';
+  html += '<div class="ct-person-detail-actions">';
+  if (a.email != '') html += '<a href="#" class="btn btn-sm btn-outline-secondary" id="mailPerson">E-Mail</a>';
+  if ((a.telefonhandy != '') && (masterData.auth.sendsms)) html += '<a href="#" class="btn btn-sm btn-outline-secondary" id="smsPerson">SMS</a>';
+  if ((masterData.auth.adminpersons) && (a.active_yn == 1)) html += '<a href="#" class="btn btn-sm btn-outline-secondary" id="simulatePerson">Simulieren</a>';
+  html += '<button type="button" class="btn btn-sm btn-outline-secondary" id="detail_close">Schließen</button>';
+  html += '</div>';
+  html += '</div></div>';
+
+  html += _ctDetailFollowups(id, a);
+
+  html += '<div class="row g-4 ct-person-detail-grid">';
+  html += '<div class="col-xl-5 col-lg-6">';
+  html += '<section class="ct-detail-card"><div class="ct-detail-card-header"><h4>Kontakt &amp; Stammdaten</h4></div>';
+  html += '<div class="ct-detail-fields">';
+  html += t.renderFieldsBootstrap5(masterData.fields.f_address, a, changeownaddress || masterData.auth.write || personLeader, autharr);
+  html += t.renderFieldsBootstrap5(masterData.fields.f_church, a, changeownaddress || masterData.auth.write || personLeader, autharr);
+  if (masterData.auth.viewalldetails) {
+    html += t.renderFieldsBootstrap5(masterData.fields.f_category, a, masterData.auth.write);
+    html += t.renderFieldsBootstrap5(masterData.fields.f_data_protection, a, masterData.auth.write);
+  }
+  else {
+    html += '<div class="ct-detail-field"><span class="ct-detail-field-label">Kategorie</span><span class="ct-detail-field-value">Mitglied: '
+      + ((masterData.status[a.status_id] != null && masterData.status[a.status_id].mitglied_yn == 1) ? 'ja' : 'nein')
+      + '</span></div>';
+  }
+  html += '</div></section>';
+
+  if (masterData.auth.adminpersons || personSuperLeader) {
+    html += '<section class="ct-detail-card"><div class="ct-detail-card-header"><h4>' + _('permissions') + '</h4>';
+    if (masterData.auth.adminpersons) html += '<a href="#" class="btn btn-sm btn-outline-secondary" id="auth">Bearbeiten</a>';
+    html += '</div><div class="ct-detail-meta-list">';
+    if (a.active_yn == 0) {
+      html += '<p class="text-danger mb-1">Zugang für Person gesperrt!</p>';
+    }
+    else if (a.lastlogin != null) {
+      html += '<p class="mb-1">Zuletzt online am ' + a.lastlogin.toDateEn(true).toStringDe(true) + '</p>';
+    }
+    else if (a.einladung == 1) {
+      html += '<p class="mb-1">' + a.vorname + ' ist bereits eingeladen. <a href="#" id="invitatePerson">Erneut einladen</a></p>';
+    }
+    else {
+      html += '<p class="mb-1"><a href="#" id="invitatePerson">Person einladen</a></p>';
+    }
+    if (a.districts != null) {
+      html += '<p class="mb-1"><b>Zugeordnet in ' + f('distrikt_id') + ':</b> ';
+      var districtNames = [];
+      each(a.districts, function (k, b) { districtNames.push(churchcore_getCaption('districts', b.distrikt_id)); });
+      html += districtNames.join(', ') + '</p>';
+    }
+    if (a.gruppentypen != null) {
+      html += '<p class="mb-1"><b>Zugeordnet in ' + f('gruppentyp_id') + ':</b> ';
+      var typeNames = [];
+      each(a.gruppentypen, function (k, b) { typeNames.push(churchcore_getCaption('groupTypes', b.gruppentyp_id)); });
+      html += typeNames.join(', ') + '</p>';
+    }
+    if (a.auth != null) {
+      var authNames = t.getAuthAsArray(a.auth).join(', ');
+      if (authNames !== '') html += '<p class="mb-0"><b>Manuelle Berechtigungen:</b><br>' + authNames.trim(100) + '</p>';
+    }
+    html += '</div></section>';
+  }
+  html += '</div>';
+
+  html += '<div class="col-xl-4 col-lg-6">';
+  html += '<section class="ct-detail-card"><div class="ct-detail-card-header"><h4>Gruppen</h4></div><div class="ct-detail-group-types">';
+  each(churchcore_sortMasterData(masterData.groupTypes), function (k, gt) {
+    if (!((masterData.auth.viewalldetails)
+          || (gt.anzeigen_in_meinegruppen_teilnehmer_yn == 1)
+          || (masterData.auth.editgroups)
+          || (groupView.isPersonSuperLeaderOfOneGroupInGroupType(masterData.user_pid, gt.id))
+          || (t.isPersonLeaderOfOneGroupTypeOfPerson(masterData.user_pid, gt.id, id)))) return;
+
+    var groups = '';
+    if (allPersons[id].gruppe != null) {
+      groups += t.getGroupEntriesBootstrap5(id, gt.id, function (b) { return (b.leiter > 0); });
+      groups += t.getGroupEntriesBootstrap5(id, gt.id, function (b) { return (b.leiter == 0); });
+      groups += t.getGroupEntriesBootstrap5(id, gt.id, function (b) { return (b.leiter < 0); });
+    }
+    if ((allPersons[id].oldGroups != null) && (t.showGroupDetailsId == gt.id) && (t.showGroupDetailsWithHistory)) {
+      groups += _getOldGroupEntriesBootstrap5(id, gt.id);
+    }
+    if (groups === '') return;
+
+    html += '<div class="ct-detail-group-type">';
+    html += '<div class="ct-detail-group-type-header"><h5>' + gt.bezeichnung + '</h5><div class="ct-detail-group-type-actions">';
+    html += '<a href="#" class="btn btn-sm btn-outline-secondary" id="f_gruppe_show_' + gt.id + '">'
+      + (t.showGroupDetailsId == gt.id ? 'Weniger' : 'Alle') + '</a>';
+    if ((masterData.auth.editgroups) || (t.getAvailableAddGroupsForGrouptype(gt.id) != null)) {
+      html += '<a href="#" class="btn btn-sm btn-outline-secondary" id="addPersonGroupRelation' + gt.id + '">Hinzufügen</a>';
+    }
+    html += '</div></div>';
+    html += '<div class="ct-detail-group-list">' + groups + '</div></div>';
+  });
+  html += '</div></section>';
+  html += '</div>';
+
+  html += '<div class="col-xl-3 col-lg-12">';
+  if (masterData.auth.viewtags || personLeader) {
+    html += '<section class="ct-detail-card"><div class="ct-detail-card-header"><h4>Tags</h4></div><div class="ct-detail-tags">'
+      + t.renderTags(a.tags, masterData.auth.write || personLeader, id) + '</div></section>';
+  }
+  html += _ctDetailComments(id, a, t);
+  html += '</div>';
+
+  html += '</div>';
+
+  html += '<div class="ct-person-detail-footer">';
+  html += '<div class="ct-person-detail-footer-links">';
+  if (masterData.auth.viewhistory) html += '<a href="#" class="btn btn-sm btn-outline-secondary" id="logs">Verlauf</a>';
+  if (masterData.auth.editrelations) html += '<a href="#" class="btn btn-sm btn-outline-secondary" id="rels">Beziehungen</a>';
+  html += '<a href="#" class="btn btn-sm btn-outline-secondary" id="vcard">vCard</a>';
+  html += '</div>';
+  html += '<div class="ct-person-detail-footer-admin">';
+  html += '<span class="ct-detail-area">' + f('bereich_id') + ': ';
+  var areaNames = [];
+  each(masterData.auth.dep, function (k, area) {
+    if ((allPersons[id].access != null) && (allPersons[id].access[area.id] == area.id)) areaNames.push(area.bezeichnung);
+  });
+  html += areaNames.join(', ') + '</span>';
+  if (masterData.auth.write) html += '<a href="#" class="btn btn-sm btn-outline-secondary" id="f_bereich">Bereich ändern</a>';
+  if ((masterData.auth.admin) || (masterData.auth.adminpersons) || (masterData.auth['push/pull archive'])) {
+    if ((masterData.auth['push/pull archive']) && (a.archiv_yn == 0)) html += '<a href="#" class="btn btn-sm btn-outline-secondary" id="archivePerson">Archivieren</a>';
+    if ((masterData.auth['push/pull archive']) && (a.archiv_yn == 1)) html += '<a href="#" class="btn btn-sm btn-outline-secondary" id="undoArchivePerson">Zurückholen</a>';
+    if (masterData.auth.admin || masterData.auth.adminpersons) html += '<a href="#" class="btn btn-sm btn-outline-danger" id="deletePerson">Löschen</a>';
+  }
+  html += '<span class="ct-detail-person-id"><a href="#" id="person_' + a.id + '">#' + a.id + '</a></span>';
+  html += '</div></div>';
+
+  html += '<div id="detail_logs' + id + '" class="logs ct-person-detail-panel"></div>';
+  html += '<div id="detail_rels' + id + '" class="relations ct-person-detail-panel">';
+  html += '<h4>' + _('relations') + '</h4><div class="ct-detail-relations">' + _renderRelationList(id, true) + '</div>';
+  if (masterData.auth.editrelations) {
+    html += '<div class="ct-detail-relation-actions">';
+    each(masterData.relationType, function (k, b) {
+      html += '<a href="#" class="btn btn-sm btn-outline-secondary" id="f_rels_k_' + b.id + '">' + b.bez_kind + ' hinzufügen</a>';
+      if (b.bez_kind != b.bez_vater) {
+        html += '<a href="#" class="btn btn-sm btn-outline-secondary" id="f_rels_v_' + b.id + '">' + b.bez_vater + ' hinzufügen</a>';
+      }
+    });
+    html += '</div>';
+  }
+  html += '</div>';
+
+  html += '</div>';
+  return html;
+};
+
+/**
+ * Old group entries for the Bootstrap detail view.
+ *
+ * @param {number} p_id Person id.
+ * @param {number} gt_id Group type id.
+ * @returns {string}
+ */
+function _getOldGroupEntriesBootstrap5(p_id, gt_id) {
+  var html = '';
+  each(allPersons[p_id].oldGroups, function (k, og) {
+    if ((!og.used) && (masterData.groups[og.gp_id] != null)
+        && (masterData.groups[og.gp_id].gruppentyp_id == gt_id)) {
+      og.used = true;
+      html += _renderOldGroupEntryBootstrap5(og);
+    }
+  });
+  return html;
+}
+
 PersonView.prototype.renderDetails = function (id) {
   var t=this;
   if ($("#detailTD"+id).length==0) return null;
@@ -2670,6 +3199,10 @@ PersonView.prototype.renderDetails = function (id) {
     changeownaddress=true;
 
   var rows = new Array();
+  if (window.ctBootstrap5Chrome) {
+    $("#detailTD" + id).html(t.renderDetailsBootstrap5Markup(id, a, changeownaddress));
+  }
+  else {
   rows.push('<div id="detail" class="detail-view detail-view-person">');
 
       // FollowUp in renderDetails
@@ -3034,6 +3567,7 @@ PersonView.prototype.renderDetails = function (id) {
   rows.push(_text);
 
   $("#detailTD"+id).html(rows.join(""));
+  }
 
 //  if ((a.plz!='') || (a.ort!='')) //210603-JT: Geo-Daten mit Google heraugenommen, damit der Fehler nicht mehr kommt!
 //    cdb_showGeoPerson(a.strasse+", "+a.plz+" "+a.ort, id, !(personLeader || masterData.auth.viewaddress || masterData.auth.viewalldata));
@@ -3049,7 +3583,7 @@ PersonView.prototype.renderDetails = function (id) {
     t.renderList(allPersons[id]);
   });
 
-  $("td[id=detailTD"+id+"] a, td[id=detailTD"+id+"] input").click(function() {
+  $("td[id=detailTD"+id+"] a, td[id=detailTD"+id+"] input, td[id=detailTD"+id+"] button").click(function() {
     // L�sche den Tooltip, falls es ihn gibt
     clearTooltip();
     if (($(this).parents("td").attr("id")!=null) && ($(this).parents("td").attr("id")!=""))
@@ -3547,19 +4081,40 @@ PersonView.prototype.renderEntryDetail = function (pos_id, data_id) {
   $("tr[id=detail" + pos_id + "]").remove();
   $("tr[id=" + pos_id + "]").after("<tr id=\"detail" + data_id + "\"><td colspan=\"10\" id=\"detailTD" + data_id + "\">Lade Daten..</td></tr>");
   if ((allPersons[data_id]!=null)  && (allPersons[data_id].details == null)) {
-    churchInterface.jsendRead({func:"getPersonDetails", id:data_id}, function(ok, json) {
-//      _aktiv=window.clearTimeout(_aktiv);
-      if (json=="no access") {
-        delete allPersons[data_id];
-        t.clearFilter();
-        t.renderView();
-        alert("Leider fehlt die Berechtigung, um die Detaildaten dieser Person zu sehen.");
-      }
-      else {
-        allPersons[json.id]=cdb_mapJsonDetails(json, allPersons[json.id]);
+    if (window.ctBootstrap5Chrome && window.CDBApi) {
+      CDBApi.request('person-details', {id: data_id}, function(json) {
+        if (!json || !json.data) {
+          alert('Die Detaildaten konnten nicht geladen werden.');
+          return;
+        }
+        allPersons[json.data.id] = cdb_mapJsonDetails(json.data, allPersons[json.data.id]);
         t.renderDetails(data_id);
-      }
-    });
+      }, function(json, status) {
+        if (status == 403) {
+          delete allPersons[data_id];
+          t.clearFilter();
+          t.renderView();
+          alert('Leider fehlt die Berechtigung, um die Detaildaten dieser Person zu sehen.');
+          return;
+        }
+        alert(CDBApi.errorMessage(json));
+      });
+    }
+    else {
+      churchInterface.jsendRead({func:"getPersonDetails", id:data_id}, function(ok, json) {
+  //      _aktiv=window.clearTimeout(_aktiv);
+        if (json=="no access") {
+          delete allPersons[data_id];
+          t.clearFilter();
+          t.renderView();
+          alert("Leider fehlt die Berechtigung, um die Detaildaten dieser Person zu sehen.");
+        }
+        else {
+          allPersons[json.id]=cdb_mapJsonDetails(json, allPersons[json.id]);
+          t.renderDetails(data_id);
+        }
+      });
+    }
 
   }
   else if (allPersons[data_id]!=null)
