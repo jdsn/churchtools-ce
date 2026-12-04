@@ -31,7 +31,7 @@ function admin__frontend() {
   $html = '';
   $html .= '<div class="ct-page-header">';
   $html .= '<div><h1>' . ct_html(t('frontend.preview')) . '</h1>';
-  $html .= '<p class="ct-muted mb-0">Bootstrap 5 shell preview. This route is admin-only and is not part of the production navigation.</p></div>';
+  $html .= '<p class="ct-muted mb-0">Bootstrap 5 shell preview. This route is admin-only and is linked only in the admin user menu as a development preview.</p></div>';
   $html .= '<div class="d-flex flex-wrap gap-2">';
   $html .= '<span class="ct-chip ct-chip-current">Bootstrap ' . ct_html($bootstrap_version) . '</span>';
   $html .= '<span class="ct-chip">PHP ' . ct_html(PHP_VERSION) . '</span>';
