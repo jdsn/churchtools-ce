@@ -120,7 +120,8 @@
   background: #fff;
 }
 
-.cdb-filter-property {
+.cdb-filter-property,
+.cdb-filter-value {
   padding: 7px 9px;
   border: 0;
   border-bottom: 1px solid #edf1f4;
@@ -132,12 +133,15 @@
   cursor: pointer;
 }
 
-.cdb-filter-property:last-child {
+.cdb-filter-property:last-child,
+.cdb-filter-value:last-child {
   border-bottom: 0;
 }
 
 .cdb-filter-property:hover,
-.cdb-filter-property:focus {
+.cdb-filter-property:focus,
+.cdb-filter-value:hover,
+.cdb-filter-value:focus {
   background: #eef7f9;
   color: #1d5c67;
   outline: none;

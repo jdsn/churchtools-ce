@@ -8,6 +8,19 @@
   'use strict';
 
   /**
+   * Translate a key and fall back to a literal when a generated language
+   * bundle is stale or incomplete.
+   *
+   * @param {string} key Translation key.
+   * @param {string} fallback Fallback text.
+   * @returns {string}
+   */
+  function translate(key, fallback) {
+    var value = _ (key);
+    return (value == null || String(value).indexOf('***') === 0) ? fallback : value;
+  }
+
+  /**
    * Return a readable label for a master-data field.
    *
    * @param {string} field Field name.
@@ -321,43 +334,69 @@
     var overlay = $('#cdb_filter_overlay');
     var propertyStep = $('#cdb_filter_property_step');
     var valueStep = $('#cdb_filter_value_step');
+    var valueListStep = $('#cdb_filter_value_list_step');
+    var selectedValueStep = $('#cdb_filter_selected_value_step');
     var valueWrap = $('#cdb_filter_value');
     var apply = $('#cdb_filter_apply');
     var selectedLabel = $('#cdb_filter_selected_property');
+    var selectedValueLabel = $('#cdb_filter_selected_value');
+    var changeValue = $('#cdb_filter_change_value');
     var selectedDef = null;
+    var selectedValue = null;
 
     function reset() {
       selectedDef = null;
+      selectedValue = null;
       overlay.show();
       propertyStep.show();
       valueStep.hide();
+      valueListStep.show();
+      selectedValueStep.hide();
       valueWrap.empty();
       apply.prop('disabled', true);
       propertyStep.find('.cdb-filter-property').first().trigger('focus');
     }
 
-    function renderValue(def) {
+    function selectValue(value, label) {
+      selectedValue = value;
+      selectedValueLabel.text(label != null ? label : value);
+      valueListStep.hide();
+      selectedValueStep.show();
+      changeValue.toggle(selectedDef && selectedDef.type !== 'checkbox');
+      apply.prop('disabled', false);
+    }
+
+    function renderValueList(def) {
+      selectedValue = null;
       valueWrap.html('');
+      valueListStep.show();
+      selectedValueStep.hide();
+      apply.prop('disabled', true);
+
       if (def.type === 'checkbox') {
-        valueWrap.html('<span class="cdb-filter-hint">' + _('cdb.filter.active') + '</span>');
-        apply.prop('disabled', false);
+        selectValue('', translate('cdb.filter.active', 'Aktiv'));
+        changeValue.hide();
         return;
       }
+
       if (def.options) {
-        var html = '<select id="cdb_filter_value_select" class="cdb-filter-input">';
+        var html = '';
         for (var i = 0; i < def.options.length; i++) {
-          html += '<option value="' + $('<div>').text(def.options[i].id).html() + '">'
-            + $('<div>').text(def.options[i].label).html() + '</option>';
+          html += '<button type="button" class="cdb-filter-value" data-value="'
+            + $('<div>').text(def.options[i].id).html() + '" data-label="'
+            + $('<div>').text(def.options[i].label).html() + '">'
+            + $('<div>').text(def.options[i].label).html() + '</button>';
         }
-        html += '</select>';
         valueWrap.html(html);
-        $('#cdb_filter_value_select').trigger('focus');
+        valueWrap.find('.cdb-filter-value').off('click.cdbfilter').on('click.cdbfilter', function () {
+          selectValue($(this).attr('data-value'), $(this).attr('data-label'));
+        });
       }
       else {
         valueWrap.html('<input id="cdb_filter_value_text" class="cdb-filter-input" type="text">');
         $('#cdb_filter_value_text').trigger('focus');
+        apply.prop('disabled', false);
       }
-      apply.prop('disabled', false);
     }
 
     function selectProperty(index) {
@@ -366,7 +405,7 @@
       selectedLabel.text(selectedDef.label);
       propertyStep.hide();
       valueStep.show();
-      renderValue(selectedDef);
+      renderValueList(selectedDef);
     }
 
     propertyStep.find('.cdb-filter-property').off('click.cdbfilter').on('click.cdbfilter', function () {
@@ -380,15 +419,26 @@
       propertyStep.find('.cdb-filter-property').first().trigger('focus');
     });
 
+    makeChangeValueHandler();
+    function makeChangeValueHandler() {
+      changeValue.off('click.cdbfilter').on('click.cdbfilter', function () {
+        if (selectedDef) renderValueList(selectedDef);
+      });
+    }
+
     apply.off('click.cdbfilter').on('click.cdbfilter', function () {
       if (!selectedDef) return;
       var value = '';
       if (selectedDef.type !== 'checkbox') {
-        value = $('#cdb_filter_value_select').length
-          ? $('#cdb_filter_value_select').val()
-          : $('#cdb_filter_value_text').val();
-        if (value == null || String(value).trim() === '') return;
-        value = String(value).trim();
+        if (selectedDef.options) {
+          if (selectedValue == null) return;
+          value = selectedValue;
+        }
+        else {
+          value = $('#cdb_filter_value_text').val();
+          if (value == null || String(value).trim() === '') return;
+          value = String(value).trim();
+        }
       }
       applyFilter(view, selectedDef, value);
     });
@@ -418,29 +468,29 @@
       html += '<span class="cdb-filter-chip" data-filter-key="' + $('<div>').text(entry.def.key).html() + '">';
       html += '<span>' + $('<div>').text(label + (value !== '' ? ': ' + value : '')).html() + '</span>';
       html += '<button type="button" class="cdb-filter-remove" data-filter-key="'
-        + $('<div>').text(entry.def.key).html() + '" aria-label="' + _('cdb.filter.remove') + '">&times;</button>';
+        + $('<div>').text(entry.def.key).html() + '" aria-label="' + translate('cdb.filter.remove', 'Filter entfernen') + '">&times;</button>';
       html += '</span>';
     });
     html += '</div>';
     html += '<div class="cdb-filter-actions">';
     if (view.name !== 'GroupView' && user_access('complex filter')) {
       html += '<button type="button" class="btn btn-small cdb-filter-action" id="cdb_filter_save">'
-        + _('cdb.filter.save') + '</button>';
+        + translate('cdb.filter.save', 'Filter speichern') + '</button>';
       if (typeof view.filter['filterMeine Gruppen'] === 'string'
           && view.filter['filterMeine Gruppen'].indexOf('filter') === 0) {
         html += '<button type="button" class="btn btn-small cdb-filter-action" id="cdb_filter_delete_group">'
-          + _('cdb.filter.delete.group') + '</button>';
+          + translate('cdb.filter.delete.group', 'Intelligente Gruppe entfernen') + '</button>';
       }
     }
     if (view.name !== 'GroupView'
         && groupView.isPersonLeaderOfGroup(masterData.user_pid, view.filter['filterMeine Gruppen'])) {
       html += '<button type="button" class="btn btn-small cdb-filter-action" id="cdb_filter_maintain_group">'
-        + _('cdb.filter.maintain.group') + '</button>';
+        + translate('cdb.filter.maintain.group', 'Gruppentreffen pflegen') + '</button>';
     }
     html += '</div>';
     html += '<div class="cdb-filter-overlay" id="cdb_filter_overlay" style="display:none">';
     html += '<div id="cdb_filter_property_step">';
-    html += '<label>' + _('cdb.filter.property') + '</label>';
+    html += '<label>' + translate('cdb.filter.property', 'Eigenschaft') + '</label>';
     html += '<div class="cdb-filter-properties">';
     for (var i = 0; i < defs.length; i++) {
       html += '<button type="button" class="cdb-filter-property" data-index="' + i + '">'
@@ -453,9 +503,16 @@
     html += '<div id="cdb_filter_value_step" style="display:none">';
     html += '<div class="cdb-filter-selected-property"><span id="cdb_filter_selected_property"></span>';
     html += '<button type="button" class="cdb-filter-change" id="cdb_filter_change_property">'
-      + _('cdb.filter.change') + '</button></div>';
-    html += '<label>' + _('cdb.filter.value') + '</label>';
-    html += '<div id="cdb_filter_value"></div>';
+      + translate('cdb.filter.change', 'ändern') + '</button></div>';
+    html += '<div id="cdb_filter_value_list_step">';
+    html += '<label>' + translate('cdb.filter.value', 'Wert') + '</label>';
+    html += '<div id="cdb_filter_value" class="cdb-filter-properties"></div>';
+    html += '</div>';
+    html += '<div id="cdb_filter_selected_value_step" style="display:none">';
+    html += '<div class="cdb-filter-selected-property"><span id="cdb_filter_selected_value"></span>';
+    html += '<button type="button" class="cdb-filter-change" id="cdb_filter_change_value">'
+      + translate('cdb.filter.change', 'ändern') + '</button></div>';
+    html += '</div>';
     html += '<div class="cdb-filter-overlay-actions">';
     html += '<button type="button" class="btn btn-small cdb-filter-cancel">' + _('cancel') + '</button>';
     html += '<button type="button" class="btn btn-small btn-primary" id="cdb_filter_apply" disabled>'
