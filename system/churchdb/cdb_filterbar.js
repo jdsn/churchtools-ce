@@ -274,7 +274,7 @@
         + 'Personen gefiltert, die zu dieser Gruppe passen. Der Aufruf ist dann &uuml;ber "Meine Gruppen" m&ouml;glich.</i></small><br/><br/>');
       var elem = view.showDialog('Filter speichern', rows.join(''), 400, 400);
       elem.dialog('addsaveandcancelbutton', function () {
-        var name = $('#inputName').val();
+        var name = ($('#inputName').val() || '').trim();
         if (!name) return;
         if (view.filter.filterStatus && view.filter.filterStatus.getSelectedAsArrayString) {
           view.filter.filterStatus = view.filter.filterStatus.getSelectedAsArrayString();

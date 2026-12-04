@@ -5368,7 +5368,7 @@ PersonView.prototype.getMyGroupsSelector = function(withIntelligentGroups) {
       each(masterData.settings.myFilter, function(k,a) {
         var entry = new Array();
         entry.id="filter"+k;
-        entry.bezeichnung="&nbsp; "+k;
+        entry.bezeichnung=k;
         _owngroups_intelligent.push(entry);
       });
       if (_owngroups_intelligent.length>0) {
