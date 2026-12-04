@@ -47,8 +47,8 @@ ct_check(
   ct_frontend_layout_for('churchwiki') === 'legacy'
 );
 ct_check(
-  'home keeps the legacy layout',
-  ct_frontend_layout_for('home') === 'legacy'
+  'home uses the new layout',
+  ct_frontend_layout_for('home') === 'frontend'
 );
 ct_check(
   'unknown routes keep the legacy layout',
@@ -79,6 +79,14 @@ ct_check(
 ct_check(
   'new footer exists',
   is_file($root . '/system/includes/footer_frontend.php')
+);
+ct_check(
+  'home stylesheet exists',
+  is_file($root . '/system/assets/home.css')
+);
+ct_check(
+  'home script exists',
+  is_file($root . '/system/assets/home.js')
 );
 
 $manifestFile = $root . '/system/assets/frontend-manifest.json';

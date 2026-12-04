@@ -156,6 +156,20 @@ try {
     strpos($preview, 'jquery-') === false && strpos($preview, 'bootstrap-2.3.2') === false
   );
 
+  $home = $responses['home']['body'];
+  smoke_check(
+    'home uses Bootstrap 5',
+    strpos($home, 'bootstrap-5.3.9') !== false
+  );
+  smoke_check(
+    'home does not use jQuery or Bootstrap 2',
+    strpos($home, 'jquery-') === false && strpos($home, 'bootstrap-2.3.2') === false
+  );
+  smoke_check(
+    'home renders the dashboard shell',
+    strpos($home, 'ct-home') !== false
+  );
+
   $wiki = $responses['churchwiki']['body'];
   smoke_check(
     'wiki keeps the legacy Bootstrap 2 stack',
