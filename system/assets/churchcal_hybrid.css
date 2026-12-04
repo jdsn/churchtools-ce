@@ -70,6 +70,99 @@
   color: var(--ct-primary);
 }
 
+.ct-cal .pull-right {
+  float: right;
+}
+
+.ct-cal .pull-left {
+  float: left;
+}
+
+.ct-cal .muted,
+.ct-cal .text-muted {
+  color: var(--ct-muted);
+}
+
+/* Bootstrap 2 glyph icons are unavailable without the Bootstrap 2 stylesheet.
+ * Provide small text fallbacks for the icon-only calendar controls. */
+.ct-cal .icon-cog::before {
+  content: "\2699";
+  font-style: normal;
+}
+
+.ct-cal .icon-list::before {
+  content: "\2630";
+  font-style: normal;
+}
+
+.ct-cal .label,
+.ct-cal .badge {
+  display: inline-block;
+  padding: .2rem .45rem;
+  border-radius: 999px;
+  background: #e7edf3;
+  color: #41505f;
+  font-size: .72rem;
+  font-weight: 600;
+  line-height: 1.2;
+  vertical-align: middle;
+}
+
+.ct-cal .badge-info,
+.ct-cal .label-info {
+  background: #d9edf7;
+  color: #1d5c67;
+}
+
+.ct-cal .badge-success,
+.ct-cal .label-success {
+  background: #dcefe3;
+  color: #1f6b3b;
+}
+
+.ct-cal .badge-warning,
+.ct-cal .label-warning {
+  background: #fff1cc;
+  color: #7a5200;
+}
+
+.ct-cal .badge-important,
+.ct-cal .label-important,
+.ct-cal .badge-danger {
+  background: #f8d7da;
+  color: #842029;
+}
+
+.ct-cal .label-default {
+  background: #e7edf3;
+  color: #41505f;
+}
+
+.ct-cal .search-query {
+  width: 14rem;
+  max-width: 100%;
+  padding: .4rem .65rem;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius-sm);
+  background: #ffffff;
+  color: var(--ct-text);
+  font-family: var(--ct-font-sans);
+  font-size: .875rem;
+}
+
+.ct-cal .search-query:focus {
+  border-color: var(--ct-focus);
+  outline: none;
+  box-shadow: 0 0 0 .2rem rgb(47 128 237 / .18);
+}
+
+.ct-cal .dropdown-menu .divider {
+  height: 1px;
+  margin: .25rem 0;
+  overflow: hidden;
+  background: var(--ct-border);
+}
+
 .ct-cal.ct-cal-embed .ct-cal-links {
   display: none;
 }
