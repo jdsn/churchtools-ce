@@ -544,6 +544,7 @@ function churchdb_api_groups() {
     'id', 'name', 'district_id', 'group_type_id', 'tags', 'auth',
     'bezeichnung', 'distrikt_id', 'gruppentyp_id', 'offen_yn',
     'oeffentlich_yn', 'versteckt_yn', 'max_teilnehmer', 'abschlussdatum',
+    'group_names', 'district_name', 'group_type_name', 'tag_names',
   ));
 
   $groups = churchdb_getAllowedGroups();

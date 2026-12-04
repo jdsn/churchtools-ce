@@ -195,6 +195,10 @@
    */
   function apiSort(view) {
     var map = view.name === 'GroupView' ? GROUP_SORT : PERSON_SORT;
+    if (view.name !== 'GroupView') {
+      if (view.sortVariable === 'name') return 'last_name,first_name';
+      if (view.sortVariable === 'vorname') return 'first_name,last_name';
+    }
     return map[view.sortVariable] || (view.name === 'GroupView' ? 'name' : 'last_name');
   }
 
@@ -494,9 +498,10 @@
     t.addTableContentCallbacks('#cdb_content');
 
     if (listObject != null) {
+      var onlyOne = serverFiltered ? (meta && meta.total == 1) : (t.counter == 1);
       each(listObject, function (key, item) {
         if (item != null && (serverFiltered || t.checkFilter(item))
-            && (item.open || (visibleIndex == 1 && t.openIfOnlyOneIsAvailable))) {
+            && (item.open || (onlyOne && t.openIfOnlyOneIsAvailable))) {
           t.renderEntryDetail(item.id);
         }
       });
