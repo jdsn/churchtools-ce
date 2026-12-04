@@ -83,6 +83,44 @@
   }
 
   /**
+   * Write one API resource.
+   *
+   * @param {string} resource Resource name.
+   * @param {Object} payload JSON payload.
+   * @param {Function} success Success callback receiving the envelope.
+   * @param {Function} failure Optional failure callback.
+   * @returns {void}
+   */
+  function writeRequest(resource, payload, success, failure) {
+    var headers = {
+      'Accept': 'application/json',
+      'Content-Type': 'application/json'
+    };
+    if (settings.csrfToken) headers['X-CSRF-Token'] = settings.csrfToken;
+
+    fetch(apiUrl(resource, {}), {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: headers,
+      body: JSON.stringify(payload || {})
+    }).then(function (response) {
+      return response.json().then(function (json) {
+        return {status: response.status, json: json};
+      });
+    }).then(function (result) {
+      if (result.status >= 400 || !result.json || result.json.errors) {
+        if (typeof failure === 'function') failure(result.json, result.status);
+        return;
+      }
+      if (typeof success === 'function') success(result.json);
+    }).catch(function (error) {
+      if (typeof failure === 'function') {
+        failure({errors: [{code: 'network_error', message: error.message || String(error)}]}, 0);
+      }
+    });
+  }
+
+  /**
    * Normalise array query parameters.
    *
    * @param {*} value Value.
@@ -152,9 +190,47 @@
     });
   }
 
+  var writeResources = {
+    saveSetting: 'settings',
+    saveCategory: 'category',
+    deleteCategory: 'category-delete',
+    saveShares: 'shares-save'
+  };
+
+  /**
+   * Legacy-compatible write helper.
+   *
+   * @param {Object} obj Legacy request object with a `func` key.
+   * @param {Function} callback Callback receiving `(ok, data)`.
+   * @returns {void}
+   */
+  function write(obj, callback) {
+    var resource = obj && writeResources[obj.func];
+    if (!resource) {
+      // Unknown/write-not-migrated request: keep the legacy path.
+      if (window.churchInterface && window.churchInterface.jsendWrite) {
+        window.churchInterface.jsendWrite(obj, callback);
+      }
+      return;
+    }
+
+    var payload = {};
+    Object.keys(obj).forEach(function (key) {
+      if (key !== 'func') payload[key] = obj[key];
+    });
+
+    writeRequest(resource, payload, function (json) {
+      if (typeof callback === 'function') callback(true, json.data);
+    }, function (json) {
+      if (typeof callback === 'function') callback(false, errorMessage(json));
+    });
+  }
+
   window.ChurchCalApi = {
     request: request,
+    writeRequest: writeRequest,
     read: read,
+    write: write,
     apiUrl: apiUrl,
     errorMessage: errorMessage
   };

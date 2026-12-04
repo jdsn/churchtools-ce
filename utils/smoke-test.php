@@ -355,6 +355,40 @@ try {
       && strpos($cal, 'churchcal_hybrid.css') !== false
       && strpos($cal, 'churchcal_api.js') !== false
   );
+
+  $calCsrf = '';
+  if (preg_match('/settings\.csrf_token = "([a-f0-9]+)"/', $cal, $calMatches) === 1) {
+    $calCsrf = $calMatches[1];
+  }
+  $calSetting = '1';
+  if (is_array($calApiJson) && isset($calApiJson['data']['settings']['showTooltip'])) {
+    $calSetting = (string) $calApiJson['data']['settings']['showTooltip'];
+  }
+  $calWriteUrl = $baseUrl . '/index.php?' . http_build_query(array(
+    'q' => 'churchcal/api',
+    'v' => '1',
+    'resource' => 'settings',
+  ), '', '&', PHP_QUERY_RFC3986);
+  $calWriteResponse = smoke_request($calWriteUrl, array(
+    'csrf_token' => $calCsrf,
+    'sub' => 'showTooltip',
+    'val' => $calSetting,
+  ), $cookieJar);
+  $calWriteJson = json_decode($calWriteResponse['body'], true);
+  smoke_check(
+    'churchcal settings write returns the typed envelope',
+    $calWriteResponse['status'] === 200
+      && is_array($calWriteJson)
+      && array_key_exists('data', $calWriteJson)
+  );
+  $calWriteNoCsrf = smoke_request($calWriteUrl, array(
+    'sub' => 'showTooltip',
+    'val' => $calSetting,
+  ), $cookieJar);
+  smoke_check(
+    'churchcal writes reject a missing CSRF token',
+    $calWriteNoCsrf['status'] === 403
+  );
   smoke_check(
     'churchcal does not load Bootstrap 2 CSS',
     strpos($cal, 'bootstrap-2.3.2/css/bootstrap.min.css') === false

@@ -21,6 +21,21 @@ function calRead(obj, callback) {
 }
 
 /**
+ * Write ChurchCal data through the typed API on hybrid pages.
+ *
+ * @param {Object} obj Request object with a `func` key.
+ * @param {Function} callback Callback receiving `(ok, data)`.
+ * @returns {void}
+ */
+function calWrite(obj, callback) {
+  if (window.ChurchCalApi && window.ChurchCalApi.write) {
+    window.ChurchCalApi.write(obj, callback);
+    return;
+  }
+  churchInterface.jsendWrite.apply(churchInterface, arguments);
+}
+
+/**
  * Load the calendar master data through the typed API or legacy AJAX.
  *
  * @param {Function} nextFunction Callback after the data is applied.
@@ -1049,7 +1064,7 @@ function _renderEditEventContent(elem) {
     $("#inputBezeichnung").focus();
 
     elem.find("#inputCategory").change(function() {
-      churchInterface.jsendWrite({func:"saveSetting", sub:"category_id", val:$(this).val()});
+      calWrite({func:"saveSetting", sub:"category_id", val:$(this).val()});
       masterData.settings.category_id=$(this).val();
       currentEvent.category_id=$(this).val();
       //_renderInternVisible(elem, currentEvent);  //240113-JT: Herausgenommen da nicht sinnvoll.
@@ -1617,7 +1632,7 @@ function renderEditEvent(myEvent, origEvent, isSeries, editSeries, currentDate, 
                               controlgroup: false, cssid:"inform_me"}));
   $("#inform_me").change(function() {
     masterData.settings.inform_me = ($(this).prop("checked") ? 1 : 0 );
-    churchInterface.jsendWrite({func:"saveSetting", sub:"inform_me", val:masterData.settings.inform_me});
+    calWrite({func:"saveSetting", sub:"inform_me", val:masterData.settings.inform_me});
   });
   _renderEditEventNavi(elem, currentEvent);
 }
@@ -1661,7 +1676,7 @@ function delEvent(event, func) {
           a.status_id = 99;
     });
   }
-  churchInterface.jsendWrite({func: "deleteEvent", event: event}, function(ok, data) {
+  calWrite({func: "deleteEvent", event: event}, function(ok, data) {
     if (!ok) {console.error("delEvent: Löschen fehlgeschlagen",data);
         $.alert(_("error.occured") + ": " + data,{title: _("error"),confirmButton:_("close")});
         if (func != null) {func(false);}
@@ -1748,13 +1763,13 @@ function _viewChanged(view) {
   saveSettingTimer=window.setTimeout(function() {
     if ((masterData.settings["viewName"]==null) || (masterData.settings["viewName"]!=view.name)) {
       masterData.settings["viewName"]=view.name;
-      churchInterface.jsendWrite({func:"saveSetting", sub:"viewName", val:view.name});
+      calWrite({func:"saveSetting", sub:"viewName", val:view.name});
     }
     var d = view.start.format(DATEFORMAT_EN).toDateEn();
     if (view.name=="month") d.addDays(8);
     if ((masterData.settings["startDate"]==null) || (masterData.settings["startDate"]!=d.toStringEn(false))) {
       masterData.settings["startDate"]=d.toStringEn(false);
-      churchInterface.jsendWrite({func:"saveSetting", sub:"startDate", val:d.toStringEn(true)});
+      calWrite({func:"saveSetting", sub:"startDate", val:d.toStringEn(true)});
     }
     saveSettingTimer=null;
   },700);
@@ -2116,7 +2131,7 @@ function initCalendarView() {
     if (showTooltip) $(this).removeClass("fc-state-active");
     else $(this).addClass("fc-state-active");
     showTooltip=!showTooltip;
-    churchInterface.jsendWrite({func:"saveSetting", sub:"showTooltip", val:(showTooltip?1:0)});
+    calWrite({func:"saveSetting", sub:"showTooltip", val:(showTooltip?1:0)});
 
     return false;
   });
@@ -2429,7 +2444,7 @@ function createMultiselect(name, data) {
   var t=this;
   filter[name]=new CC_MultiSelect(data, function(id, selected) {
     masterData.settings[name]=this.getSelectedAsArrayString();
-    churchInterface.jsendWrite({func:"saveSetting", sub:name, val:masterData.settings[name]});
+    calWrite({func:"saveSetting", sub:name, val:masterData.settings[name]});
     if (id=="allSelected") {
       if (filter[name]!=null) {
         each(filter[name].data, function(k,a) {
@@ -2564,7 +2579,7 @@ function editCategory(cat_id, privat_yn, oeffentlich_yn) {
       obj.func="saveCategory";
       obj.id=cat_id;
       elem.html("<legend>"+_("save.data")+"</legend>");
-      churchInterface.jsendWrite(obj, function(ok, data) {
+      calWrite(obj, function(ok, data) {
         if (!ok) 
           $.alert(_("error.occured2")+" "+data,{title: _('error'), confirmButton: _('close')});
         else {
@@ -2658,7 +2673,7 @@ function shareCategory(cat_id, privat_yn, oeffentlich_yn) {
           obj.cat_id=cat_id;
           elem.html("<legend>"+_("save.data")+"</legend>");
           obj.func="saveShares";
-          churchInterface.jsendWrite(obj, function(ok, data) {
+          calWrite(obj, function(ok, data) {
             if (!ok) 
               $.alert(_("error.occured2")+" "+data,{title: _('error'), confirmButton: _('close')});
             else {
@@ -2742,7 +2757,7 @@ function editCategories(privat_yn, oeffentlich_yn, reload) {
     $.confirm(txt,{
       title: _('request'),
       callEvent:function(){
-        churchInterface.jsendWrite({func:"deleteCategory", id:id}, function(ok, info) {
+        calWrite({func:"deleteCategory", id:id}, function(ok, info) {
           if (!ok) 
           $.alert(_("error.occured2")+" "+info,{title: _('error.occured'), confirmButton: _('close')});
           else {
@@ -3075,7 +3090,7 @@ function renderFilterCalender() {
           if (index >= 0) arr.splice(index, 1);
         }
         masterData.settings[name]="["+arr.join(",")+"]";
-        churchInterface.jsendWrite({func:"saveSetting", sub:name, val:masterData.settings[name]});
+        calWrite({func:"saveSetting", sub:name, val:masterData.settings[name]});
       }
     });
     if (isChecked) needData("", $(this).attr("data-id"));
