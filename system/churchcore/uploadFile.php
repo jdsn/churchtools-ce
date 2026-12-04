@@ -25,7 +25,7 @@ function churchcore__uploadfile() {
 
   if (!ct_csrf_validate()) {
     echo htmlspecialchars(json_encode(array('error' => 'Invalid CSRF token')), ENT_NOQUOTES);
-    return;
+    exit;
   }
 
   $result = null;
@@ -42,4 +42,5 @@ function churchcore__uploadfile() {
   }
   // to pass data through iframe you will need to encode all html tags
   echo htmlspecialchars(json_encode($result), ENT_NOQUOTES);
+  exit;
 }

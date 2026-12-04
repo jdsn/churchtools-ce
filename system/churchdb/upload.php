@@ -365,7 +365,7 @@ function churchdb__uploadImage() {
 
   if (!ct_csrf_validate()) {
     echo htmlspecialchars(json_encode(array('error' => 'Invalid CSRF token')), ENT_NOQUOTES);
-    return;
+    exit;
   }
 
   // list of valid image extensions
@@ -379,4 +379,5 @@ function churchdb__uploadImage() {
   $result = $uploader->handleUpload("$files_dir/tmp/");
   // to pass data through iframe you will need to encode all html tags
   echo htmlspecialchars(json_encode($result), ENT_NOQUOTES);
+  exit;
 }
