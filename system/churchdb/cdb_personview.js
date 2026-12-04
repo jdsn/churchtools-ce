@@ -4085,9 +4085,9 @@ PersonView.prototype.msg_filterChanged = function (id, oldVal) {
       t.renderTodos();
       t.renderListMenu();
     }
-    // Wenn es vorher eine intelligente Gruppe war, mu� ich nun Filter wieder l�schen
+    // Wenn es vorher eine intelligente Gruppe war, muß ich nun Filter wieder löschen
     else if ((typeof oldVal=="string") && (oldVal.indexOf("filter")==0)) {
-      t.filter=t.saveCurrentFilter;
+      if (t.saveCurrentFilter!=null) t.filter=t.saveCurrentFilter;
       delete t.filter["filterMeine Gruppen"];
 
       t.renderTodos();

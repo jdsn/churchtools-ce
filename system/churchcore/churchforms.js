@@ -2128,6 +2128,25 @@ CC_Navi.prototype.activate = function(id) {
 };
 
 /**
+ * Apply Bootstrap 5 button classes to jQuery UI dialog buttons.
+ *
+ * @returns {void}
+ */
+function churchcore_styleDialogButtons() {
+  $("div.ui-dialog-buttonpane button").each(function() {
+    var button = $(this);
+    var text = $.trim(button.text());
+    button.addClass("btn btn-sm");
+    if ((text == _("cancel")) || (text == _("close"))) {
+      button.addClass("btn-outline-secondary");
+    }
+    else {
+      button.addClass("btn-primary");
+    }
+  });
+}
+
+/**
  *
  * @param title
  * @param text
@@ -2159,7 +2178,7 @@ function form_showDialog (title, text, width, height, buttons) {
   // hack around the problem with editing link and image editor when a dialog already open
   elem.removeClass("ui-dialog-content");
   elem.addClass("ct-dialog-content");
-  $("div.ui-dialog-buttonpane button").addClass("btn");
+  churchcore_styleDialogButtons();
 
   return elem;
 };
@@ -2208,7 +2227,7 @@ jQuery.extend(jQuery.ui.dialog.prototype, {
       var buttons = this.element.dialog('option', 'buttons');
       buttons[buttonName] = func;
       this.element.dialog('option', 'buttons', buttons);
-      $("div.ui-dialog-buttonpane button").addClass("btn");
+      churchcore_styleDialogButtons();
   }
 });
 
@@ -2223,7 +2242,7 @@ jQuery.extend(jQuery.ui.dialog.prototype, {
         t.element.dialog("close");
       };
       t.element.dialog('option', 'buttons', buttons);
-      $("div.ui-dialog-buttonpane button").addClass("btn");
+      churchcore_styleDialogButtons();
   }
 });
 
@@ -2239,7 +2258,7 @@ jQuery.extend(jQuery.ui.dialog.prototype, {
         t.element.dialog("close");
       };
       t.element.dialog('option', 'buttons', buttons);
-      $("div.ui-dialog-buttonpane button").addClass("btn");
+      churchcore_styleDialogButtons();
   }
 });
 

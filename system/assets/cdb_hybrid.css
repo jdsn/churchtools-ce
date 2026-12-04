@@ -576,6 +576,36 @@
   to { background-position: 0 0; }
 }
 
+.ct-cdb .ct-stat-chart {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: .75rem 0;
+  padding: .35rem;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius);
+  background: #fff;
+}
+
+.ct-cdb .ct-stat-chart-card {
+  margin: 1rem 0;
+  padding: .75rem;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius);
+  background: var(--ct-surface);
+  box-shadow: var(--ct-shadow);
+}
+
+.ct-cdb #yearStats_choices {
+  margin: .5rem 0 1rem;
+  color: var(--ct-muted);
+  font-size: .8125rem;
+}
+
+.ct-cdb #yearStats_choices label {
+  margin-right: .75rem;
+}
+
 .ct-cdb .tag-list {
   display: flex;
   flex-wrap: wrap;
@@ -744,6 +774,90 @@
   bottom: -10px;
   border-right-width: 0;
   border-left-color: #fff;
+}
+
+/* -------------------------------------------------------------------------
+ * jQuery UI dialogs
+ *
+ * Dialogs are appended to <body>, so these rules are not scoped to .ct-cdb.
+ * cdb_hybrid.css is only loaded on the ChurchDB hybrid route.
+ * ---------------------------------------------------------------------- */
+
+.ui-widget-overlay {
+  background: #0f172a;
+  opacity: .45;
+}
+
+.ui-dialog {
+  padding: 0;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius);
+  background: var(--ct-surface);
+  box-shadow: 0 18px 48px rgb(15 23 42 / .24);
+  font-family: var(--ct-font-sans);
+}
+
+.ui-dialog .ui-dialog-titlebar {
+  padding: .75rem 1rem;
+  border: 0;
+  border-bottom: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius) var(--ct-radius) 0 0;
+  background: #f7fafc;
+}
+
+.ui-dialog .ui-dialog-title {
+  color: var(--ct-text);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.ui-dialog .ui-dialog-titlebar-close {
+  top: 50%;
+  right: .75rem;
+  margin: -.75rem 0 0;
+  border: 0;
+  border-radius: var(--ct-radius-sm);
+  background: transparent;
+}
+
+.ui-dialog .ui-dialog-content {
+  padding: 1rem;
+  color: var(--ct-text);
+  font-size: .875rem;
+}
+
+.ui-dialog .ui-dialog-buttonpane {
+  margin: 0;
+  padding: .75rem 1rem;
+  border: 0;
+  border-top: 1px solid var(--ct-border);
+  background: #f8fafb;
+}
+
+.ui-dialog .ui-dialog-buttonpane .ui-dialog-buttonset {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .5rem;
+  float: none;
+}
+
+.ui-dialog .ui-dialog-buttonpane button {
+  min-width: 5.5rem;
+  margin: 0;
+}
+
+.ui-dialog .ui-dialog-buttonpane button.btn-primary {
+  color: #fff;
+}
+
+.ui-dialog .form-label {
+  font-size: .8125rem;
+  font-weight: 500;
+}
+
+.ui-dialog .form-control {
+  min-height: 2.5rem;
 }
 
 /* -------------------------------------------------------------------------

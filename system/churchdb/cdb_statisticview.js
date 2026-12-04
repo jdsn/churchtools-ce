@@ -149,7 +149,7 @@ StatisticView.prototype.renderMasterDataStatistic = function(divid, masterDatafi
   //  rows.push('<div style="width:250px;height:250px;" id="'+divid+'_graph"/><div align="center" id="'+divid+'_hover"/>');
   //}
   if (this.filter["showCharts"] == 1) {
-    rows.push('<canvas id="'+divid+'_graph" width="250" height="250"></canvas>');
+    rows.push('<canvas id="'+divid+'_graph" width="250" height="250" class="ct-stat-chart ct-stat-pie" aria-label="'+name+'"></canvas>');
   }
   $("#"+divid).html(rows.join(""));
 
@@ -459,20 +459,22 @@ StatisticView.prototype.renderList = function() {
 
 
   rows.push("</table>");
-  rows.push('<div id="yearStats" style="width:800px;height:500px;"/><div id="yearStats_hover"/><div id="yearStats_choices"/>');
+  rows.push('<div class="ct-stat-chart-card"><canvas id="yearStats" width="800" height="500" class="ct-stat-chart ct-stat-line"></canvas></div><div id="yearStats_choices"/>');
 
 
   $("#cdb_content").html(rows.join(""));
 
   $("#cdb_content div").each(function(k,a) {
-    if ($(this).attr("id").indexOf("statsfilter")==0) {
-      t.renderMasterDataStatistic($(this).attr("id"), $(this).attr("arr"), $(this).attr("name"));
+    var id = $(this).attr("id");
+    if (id && id.indexOf("statsfilter")==0) {
+      t.renderMasterDataStatistic(id, $(this).attr("arr"), $(this).attr("name"));
     }
   });
 
   // Callback f�r renderYearStatistics
   $("#cdb_content a").click(function (a) {
-    if ($(this).attr("id").indexOf("datefilter")==0) {
+    var anchorId = $(this).attr("id");
+    if (anchorId && anchorId.indexOf("datefilter")==0) {
       churchInterface.setCurrentView(personView);
       personView.clearFilter();
       personView.filter["filterDates"]=$(this).attr("id").substr(10,99);
@@ -536,15 +538,11 @@ StatisticView.prototype.renderList = function() {
       });
 
       if (data.length > 0)
-        renderLineChartES5("yearStats", datasets);
+        renderLineChartES5("yearStats", data);
     }
 
 
     choiceContainer.find("input").click(plotAccordingToChoices);
-    $("#yearStats").on("plothover", function(event, pos, obj) {
-      if (!obj) return;
-      $("#yearStats_hover").html('<span style="font-weight: bold; color: '+obj.series.color+'">'+obj.series.label+'</span>');
-    });
 
     plotAccordingToChoices();
   }

@@ -19,6 +19,23 @@
         }
       ]
     },
+    "chartjs": {
+      "version": "4.4.0",
+      "license": "MIT",
+      "homepage": "https://www.chartjs.org/",
+      "files": [
+        {
+          "path": "chart.js-4.4.0/chart.umd.min.js",
+          "url": "https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js",
+          "sha256": "0e2326c6868072bec1592760c6729043caeea2960a2b46cee6a2192aac6abff0"
+        },
+        {
+          "path": "chart.js-4.4.0/LICENSE.md",
+          "url": "https://cdn.jsdelivr.net/npm/chart.js@4.4.0/LICENSE.md",
+          "sha256": "5a0877ad6d818529be4f33009d0942cdf7e2ed7656156f4aba7308459a546030"
+        }
+      ]
+    },
     "bootstrap5": {
       "version": "5.3.9",
       "license": "MIT",

@@ -33,7 +33,9 @@ jQuery(document).ready(function() {
   // Lade alle Kennzeichentabellen
   churchInterface.loadMasterData(function() {
     // Initialisiere Browser-History, ruft damit schon RenderView() auf, falles Parameter uebergeben worden sind
-    churchInterface.activateHistory((masterData.settings.churchdbInitView!=null?masterData.settings.churchdbInitView:"PersonView"));
+    // Always start on the person list when ChurchDB is opened from the main
+    // menu. An explicit hash or ?view= parameter still overrides this.
+    churchInterface.activateHistory("PersonView");
     churchInterface.setLastLogId(masterData.last_log_id);
 
     cdb_loadPersonData(function() {

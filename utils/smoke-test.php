@@ -170,6 +170,10 @@ try {
       && strpos($churchdb, 'cdb_hybrid.css') !== false
   );
   smoke_check(
+    'churchdb loads the pinned Chart.js asset',
+    strpos($churchdb, 'chart.js-4.4.0/chart.umd.min.js') !== false
+  );
+  smoke_check(
     'churchdb loads the filter bar assets',
     strpos($churchdb, 'cdb_filterbar.js') !== false
       && strpos($churchdb, 'cdb_filterbar.css') !== false

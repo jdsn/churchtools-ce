@@ -54,6 +54,23 @@
   }
 
   /**
+   * Build a selectable option list.
+   *
+   * The "Meine Gruppen" selector contains empty entries and separators such as
+   * "-- Leiter --". They must not become filter values.
+   *
+   * @param {Object|Array} data Master-data collection.
+   * @returns {Array<{id: string, label: string}>}
+   */
+  function selectableOptions(data) {
+    return optionList(data).filter(function (option) {
+      return option.id !== ''
+        && option.id !== '-1'
+        && option.label.substring(0, 2) !== '--';
+    });
+  }
+
+  /**
    * Find an option label by id.
    *
    * @param {Array<{id: string, label: string}>} options Options.
@@ -106,7 +123,7 @@
         key: 'filterMeine Gruppen',
         label: _('my.groups'),
         type: 'select',
-        options: optionList(myGroups)
+        options: selectableOptions(myGroups)
       });
     }
 
@@ -250,6 +267,18 @@
     else {
       view.filter[def.key] = value;
     }
+    if (def.key === 'filterMeine Gruppen') {
+      // Keep the saved selection in sync before the view re-renders. Without
+      // this, getMyGroupsSelector() can immediately overwrite the new value.
+      masterData.settings.selectedMyGroup = value;
+      if (typeof churchInterface !== 'undefined' && churchInterface.jsendWrite) {
+        churchInterface.jsendWrite({
+          func: 'saveSetting',
+          sub: 'selectedMyGroup',
+          val: (value == null || value === '') ? 'null' : value
+        });
+      }
+    }
     if (typeof churchInterface !== 'undefined' && churchInterface.sendMessageToAllViews) {
       churchInterface.sendMessageToAllViews('filterChanged', [def.key, oldValue]);
     }
@@ -267,37 +296,54 @@
   function bindLegacyActions(view) {
     $('#cdb_filter_save').off('click.cdbfilter').on('click.cdbfilter', function () {
       var rows = [];
-      rows.push('Bitte einen Namen f&uuml;r die intelligente Gruppe eingeben<br/>');
-      rows.push('Name: <input type="text" id="inputName" class="cdb-textfield"><br/><br/>');
-      rows.push('<small><i>Die aktuelle Filtereinstellung kann als "intelligente Gruppe" abgespeichert werden. '
-        + 'Diese Gruppe enth&auml;lt dann keine festen Verbindung zu Personen, sondern beim Aufruf werden alle '
-        + 'Personen gefiltert, die zu dieser Gruppe passen. Der Aufruf ist dann &uuml;ber "Meine Gruppen" m&ouml;glich.</i></small><br/><br/>');
-      var elem = view.showDialog('Filter speichern', rows.join(''), 400, 400);
-      elem.dialog('addsaveandcancelbutton', function () {
+      rows.push('<p class="mb-2">Bitte einen Namen f&uuml;r die intelligente Gruppe eingeben.</p>');
+      rows.push('<label class="form-label" for="inputName">Name</label>');
+      rows.push('<input type="text" id="inputName" class="form-control" autocomplete="off">');
+      rows.push('<div class="form-text mt-3"><i>Die aktuelle Filtereinstellung kann als "intelligente Gruppe" '
+        + 'abgespeichert werden. Diese Gruppe enth&auml;lt dann keine feste Verbindung zu Personen, sondern beim '
+        + 'Aufruf werden alle Personen gefiltert, die zu dieser Gruppe passen. Der Aufruf ist dann &uuml;ber '
+        + '"Meine Gruppen" m&ouml;glich.</i></div>');
+      var dialog = view.showDialog('Filter speichern', rows.join(''), 400, 400);
+      dialog.dialog('addsaveandcancelbutton', function () {
         var name = ($('#inputName').val() || '').trim();
         if (!name) return;
-        if (view.filter.filterStatus && view.filter.filterStatus.getSelectedAsArrayString) {
-          view.filter.filterStatus = view.filter.filterStatus.getSelectedAsArrayString();
+
+        // Build a plain snapshot: never save the current intelligent-group
+        // reference itself, and store multi filters as array strings.
+        var snapshot = $.extend({}, view.filter);
+        delete snapshot['filterMeine Gruppen'];
+        if (snapshot.filterStatus && snapshot.filterStatus.getSelectedAsArrayString) {
+          snapshot.filterStatus = snapshot.filterStatus.getSelectedAsArrayString();
         }
-        if (view.filter.filterStation && view.filter.filterStation.getSelectedAsArrayString) {
-          view.filter.filterStation = view.filter.filterStation.getSelectedAsArrayString();
+        if (snapshot.filterStation && snapshot.filterStation.getSelectedAsArrayString) {
+          snapshot.filterStation = snapshot.filterStation.getSelectedAsArrayString();
         }
-        if (view.filter.filterBereich && view.filter.filterBereich.getSelectedAsArrayString) {
-          view.filter.filterBereich = view.filter.filterBereich.getSelectedAsArrayString();
+        if (snapshot.filterBereich && snapshot.filterBereich.getSelectedAsArrayString) {
+          snapshot.filterBereich = snapshot.filterBereich.getSelectedAsArrayString();
         }
-        churchInterface.saveSetting('myFilter[' + name + ']', view.filter);
-        view.makeMasterDataMultiselectFilter('Status', masterData.settings.filterStatus);
-        view.makeMasterDataMultiselectFilter('Station', masterData.settings.filterStation);
-        view.makeMasterDataMultiselectFilter('Bereich', masterData.settings.filterBereich, masterData.auth.dep);
-        view.filter['filterMeine Gruppen'] = 'filter' + name;
-        view.furtherFilterVisible = false;
-        churchInterface.loadMasterData(function () {
-          view.renderFilter();
-          view.renderFurtherFilter();
-          view.listOffset = 0;
-          view.renderList();
+
+        churchInterface.saveSetting('myFilter[' + name + ']', snapshot, function (ok) {
+          if (!ok) return;
+
+          if (!masterData.settings.myFilter) masterData.settings.myFilter = {};
+          masterData.settings.myFilter[name] = snapshot;
+          view.saveCurrentFilter = $.extend({}, view.filter);
+          view.filter['filterMeine Gruppen'] = 'filter' + name;
+          masterData.settings.selectedMyGroup = 'filter' + name;
+          churchInterface.jsendWrite({
+            func: 'saveSetting',
+            sub: 'selectedMyGroup',
+            val: 'filter' + name
+          });
+          view.furtherFilterVisible = false;
+          churchInterface.loadMasterData(function () {
+            view.renderFilter();
+            view.renderFurtherFilter();
+            view.listOffset = 0;
+            view.renderList();
+          });
+          dialog.dialog('close');
         });
-        $(this).dialog('close');
       });
     });
 
@@ -531,7 +577,12 @@
       var oldValue = view.filter[key];
       delete view.filter[key];
       delete masterData.settings[key];
-      if (key === 'filterMeine Gruppen') masterData.settings.selectedMyGroup = null;
+      if (key === 'filterMeine Gruppen') {
+        masterData.settings.selectedMyGroup = null;
+        if (typeof churchInterface !== 'undefined' && churchInterface.deleteSetting) {
+          churchInterface.deleteSetting('selectedMyGroup');
+        }
+      }
       if (typeof churchInterface !== 'undefined') {
         if (churchInterface.sendMessageToAllViews) {
           churchInterface.sendMessageToAllViews('filterChanged', [key, oldValue]);

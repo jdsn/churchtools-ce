@@ -22,6 +22,8 @@
   <script src="<?= ASSETS ?>/alert-plugin/jquery.alert.js"></script>
   <script src="<?= ASSETS ?>/bootstrap-<?= BOOTSTRAP_VERSION ?>/js/bootstrap.js"></script>
 
+  <?= ct_frontend_js('chart.js-4.4.0/chart.umd.min.js', 'defer', ct_frontend_asset_version('chartjs')) ?>
+
   <script>
   window.ASSET_SETTINGS = <?php echo json_encode(array(
     'jquery'               => JQUERY_VERSION,
