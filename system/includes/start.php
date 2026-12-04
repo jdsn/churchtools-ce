@@ -439,11 +439,19 @@ function churchtools_processRequest($_q) {
       }
     }
     // does the main work?
-    $content .= call_user_func($_q . "_" . $param);
-    if ($content === null) {
-      // AJAX handlers may have already sent their JSON response.
-      if (strpos((string) $q, "ajax") !== false) die();
-      $content = "";
+    $result = call_user_func($_q . "_" . $param);
+    if ($result === null) {
+      // Raw handlers (uploads, downloads, exports, JSON endpoints) write
+      // directly. Never append the normal page header/HTML after them.
+      if (strpos((string) $q, "ajax") !== false
+          || headers_sent()
+          || (function_exists('ob_get_length') && ob_get_length() > 0)) {
+        die();
+      }
+      // A normal page handler returned no content; render the page shell.
+    }
+    else {
+      $content .= $result;
     }
   }
   else
