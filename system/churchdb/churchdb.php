@@ -132,7 +132,9 @@ function churchdb_main() {
   drupal_add_js(CHURCHDB . '/cdb_loadandmap.js');
   drupal_add_js(CHURCHDB . '/cdb_personview.js');
   drupal_add_js(CHURCHDB . '/cdb_groupview.js');
+  drupal_add_js(CHURCHDB . '/cdb_filterbar.js');
   drupal_add_js(CHURCHDB . '/cdb_main.js');
+  drupal_add_css(ASSETS . '/cdb_filterbar.css');
 
   // API v3
  // $content = '<script type="text/javascript" src="https://maps.google.com/maps/api/js?sensor=true"></script>';//231231-JT: Rausnehmen, damit das nicht noch weiter geladen wird.
@@ -146,11 +148,11 @@ function churchdb_main() {
   <div class="span3">
     <div id="cdb_menu"></div>
     <div id="cdb_todos"></div>
-    <div id="cdb_filter"></div>
   </div>
   <div class="span9">
     <div id="cdb_info"></div>
     <div id="cdb_search"></div>
+    <div id="cdb_filter"></div>
     <div id="cdb_precontent"></div>
     <div id="cdb_group"></div>
     <div id="cdb_content"></div>

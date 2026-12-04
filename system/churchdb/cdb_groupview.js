@@ -454,70 +454,9 @@ GroupView.prototype.renderAddEntry = function() {
 
 
 GroupView.prototype.renderFilter = function() {
-  var form = new CC_Form();
-
-  form.setLabel(_("filter.functions"));
-  var ret=personView.getMyGroupsSelector();
-  if (ret!=false) {
-    form.addSelect({
-//      freeoption:true,
-      label:_('my.groups'),
-      selected:groupView.filter['filterMeine Gruppen'],
-      cssid:"filterMeine Gruppen",
-      data:ret,
-      type:"medium",
-      sort:false
-    });
-  }
-  form.addSelect({
-    freeoption:true,
-    label:f("distrikt_id"),
-    selected:personView.filter['filterDistrikt'],
-    cssid:"filterDistrikt",
-    data:churchcore_sortData(masterData.districts,"bezeichnung"),
-    func:function(district) {
-      if (masterData.auth.admingroups) return true;
-      if ((allPersons[masterData.user_pid]!=null) && (allPersons[masterData.user_pid].districts!=null)
-            && (allPersons[masterData.user_pid].districts[district.id]!=null))
-        return true;
-      var drin=false;
-      each(ret, function(k,a) {
-        if ((masterData.groups[a.id]!=null) && (masterData.groups[a.id].distrikt_id==district.id))
-          drin=true;
-      });
-      return drin;
-    },
-    type:"medium"
-  });
-  form.addSelect({
-    freeoption:true,
-    label:f('gruppentyp_id'),
-    selected:personView.filter['filterGruppentyp'],
-    cssid:"filterGruppentyp",
-    data:churchcore_sortData(masterData.groupTypes,"bezeichnung"),
-    type:"medium",
-    func:function(gt) {
-      if (masterData.auth.viewalldetails) return true;
-      return gt.anzeigen_in_meinegruppen_teilnehmer_yn==1;
-    }
-  });
-  form.addCheckbox({cssid:"searchChecked",label:_("selected")});
-  //rows.push(form.render(true));
-
-
-  this.implantStandardFilterCallbacks(this, "cdb_search");
-
-  $("#cdb_filter").html(form.render(true));
-
-
-  // Setze die Werte auf die aktuellen Filter
-  each(this.filter, function(k,a) {
-    $("#"+k).val(a);
-  });
-
-  // Callbacks
-  this.implantStandardFilterCallbacks(this, "cdb_filter");
+  cdbRenderFilterBar(this);
 };
+
 
 GroupView.prototype.checkFilter = function(a) {
   // Ausblenden von versteckten Gruppen
