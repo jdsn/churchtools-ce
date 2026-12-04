@@ -800,3 +800,172 @@ function churchservice_cron() {
   churchservice_remindme();
   churchservice_inform_leader();
 }
+
+/**
+ * Return pending service requests for the current user.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function churchservice_homeOpenRequests() {
+  global $user;
+  if (!isset($user->id) || !user_access("view", "churchservice")) return array();
+
+  $rows = db_query("SELECT cal.bezeichnung AS event, e.id AS event_id, es.id AS eventservice_id,
+                      s.allowtonotebyconfirmation_yn, DATE_FORMAT(e.startdate, '%d.%m.%Y %H:%i') AS datum,
+                      s.bezeichnung AS service, s.id AS service_id, sg.bezeichnung AS servicegroup,
+                      CONCAT(p.vorname, ' ', p.name) AS modifieduser, p.id AS modified_pid
+                    FROM {cs_eventservice} es, {cs_event} e, {cs_servicegroup} sg, {cs_service} s,
+                         {cdb_person} p, {cc_cal} cal
+                    WHERE e.valid_yn=1 AND cal.id=e.cc_cal_id AND cdb_person_id=:user_id
+                      AND e.startdate >= CURRENT_DATE() AND es.modified_pid=p.id
+                      AND zugesagt_yn=0 AND es.valid_yn=1 AND es.event_id=e.id
+                      AND es.service_id=s.id AND sg.id=s.servicegroup_id
+                    ORDER BY e.startdate",
+                    array(':user_id' => (int) $user->id));
+  $result = array();
+  foreach ($rows as $row) {
+    $result[] = array(
+      'id' => (int) $row->eventservice_id,
+      'event_id' => (int) $row->event_id,
+      'event' => (string) $row->event,
+      'date' => (string) $row->datum,
+      'service' => (string) $row->service,
+      'servicegroup' => (string) $row->servicegroup,
+      'from' => (string) $row->modifieduser,
+      'from_pid' => (int) $row->modified_pid,
+      'comment_confirm' => (int) $row->allowtonotebyconfirmation_yn === 1,
+    );
+  }
+  return $result;
+}
+
+/**
+ * Return the user's next confirmed services.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function churchservice_homeNextServices() {
+  global $user;
+  if (!isset($user->id) || !user_access("view", "churchservice")) return array();
+
+  $rows = db_query("SELECT e.id AS event_id, cal.bezeichnung AS event,
+                      DATE_FORMAT(e.startdate, '%d.%m.%Y %H:%i') AS datum,
+                      s.bezeichnung AS service, sg.bezeichnung AS servicegroup,
+                      DATE_FORMAT(es.modified_date, '%d.%m.%Y %H:%i') AS modified_date
+                    FROM {cs_eventservice} es, {cs_event} e, {cc_cal} cal,
+                         {cs_servicegroup} sg, {cs_service} s
+                    WHERE cal.id=e.cc_cal_id AND e.valid_yn=1 AND cdb_person_id=:user_id
+                      AND e.startdate >= CURRENT_DATE() AND zugesagt_yn=1
+                      AND es.valid_yn=1 AND es.event_id=e.id AND es.service_id=s.id
+                      AND sg.id=s.servicegroup_id
+                    ORDER BY e.startdate",
+                    array(':user_id' => (int) $user->id));
+  $result = array();
+  foreach ($rows as $row) {
+    $result[] = array(
+      'event_id' => (int) $row->event_id,
+      'event' => (string) $row->event,
+      'date' => (string) $row->datum,
+      'service' => (string) $row->service,
+      'servicegroup' => (string) $row->servicegroup,
+      'confirmed_on' => (string) $row->modified_date,
+    );
+  }
+  return $result;
+}
+
+/**
+ * Return current events and their staffing for groups the user leads.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function churchservice_homeCurrentStaff() {
+  global $user;
+  if (!isset($user->id) || !user_access("view", "churchservice")) return array();
+
+  include_once (CHURCHDB . '/churchdb_db.php');
+  $myGroups = churchdb_getMyGroups($user->id, true, true);
+  if (!$myGroups) return array();
+
+  $events = db_query("SELECT e.id, DATE_FORMAT(e.startdate, '%d.%m.%Y %H:%i') AS datum, cal.bezeichnung
+                      FROM {cs_event} e, {cc_cal} cal
+                      WHERE e.valid_yn=1 AND cal.id=e.cc_cal_id
+                        AND DATE_ADD(e.startdate, INTERVAL 3 HOUR) > NOW()
+                        AND DATEDIFF(e.startdate, NOW()) < 3
+                      ORDER BY e.startdate");
+  $result = array();
+  foreach ($events as $event) {
+    $services = array();
+    $rows = db_query("SELECT es.name, s.cdb_gruppen_ids, s.bezeichnung, es.zugesagt_yn
+                      FROM {cs_eventservice} es, {cs_service} s, {cs_servicegroup} sg
+                      WHERE es.valid_yn=1 AND es.service_id=s.id AND s.servicegroup_id=sg.id
+                        AND es.event_id=:event_id
+                      ORDER BY sg.sortkey, s.sortkey",
+                      array(':event_id' => (int) $event->id));
+    foreach ($rows as $service) {
+      $serviceGroups = !empty($service->cdb_gruppen_ids)
+        ? explode(',', (string) $service->cdb_gruppen_ids) : array();
+      $isMine = false;
+      foreach ($serviceGroups as $serviceGroup) {
+        if (in_array($serviceGroup, $myGroups)) {
+          $isMine = true;
+          break;
+        }
+      }
+      if (!$isMine) continue;
+      $services[] = array(
+        'service' => (string) $service->bezeichnung,
+        'name' => (string) $service->name,
+        'accepted' => (int) $service->zugesagt_yn === 1,
+      );
+    }
+    if (count($services) === 0) continue;
+    $result[] = array(
+      'id' => (int) $event->id,
+      'event' => (string) $event->bezeichnung,
+      'date' => (string) $event->datum,
+      'services' => $services,
+    );
+  }
+  return $result;
+}
+
+/**
+ * Return upcoming absences in the user's groups.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function churchservice_homeAbsences() {
+  global $user;
+  if (!isset($user->id) || !user_access("view", "churchdb")) return array();
+
+  include_once (CHURCHDB . '/churchdb_db.php');
+  $groups = churchdb_getMyGroups($user->id, true);
+  $personIds = churchdb_getAllPeopleIdsFromGroups($groups);
+  if (count($groups) === 0 || count($personIds) === 0) return array();
+
+  $rows = db_query("SELECT p.id, p.name, p.vorname,
+                      DATE_FORMAT(a.startdate, '%d.%m.') AS startdate_short,
+                      DATE_FORMAT(a.startdate, '%d.%m.%Y') AS startdate,
+                      DATE_FORMAT(a.enddate, '%d.%m.%Y') AS enddate,
+                      a.bezeichnung, ar.bezeichnung AS reason
+                    FROM {cdb_person} p, {cs_absent} a, {cs_absent_reason} ar
+                    WHERE a.absent_reason_id=ar.id AND p.id=a.person_id
+                      AND p.id IN (" . db_implode($personIds) . ")
+                      AND DATEDIFF(a.enddate, NOW()) >= 0
+                      AND DATEDIFF(a.startdate, NOW()) <= 31
+                    ORDER BY a.startdate");
+  $result = array();
+  foreach ($rows as $row) {
+    $result[] = array(
+      'person_id' => (int) $row->id,
+      'name' => trim((string) $row->vorname . ' ' . (string) $row->name),
+      'start' => (string) $row->startdate,
+      'start_short' => (string) $row->startdate_short,
+      'end' => (string) $row->enddate,
+      'reason' => (string) $row->reason,
+      'note' => (string) $row->bezeichnung,
+    );
+  }
+  return $result;
+}

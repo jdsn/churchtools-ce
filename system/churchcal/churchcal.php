@@ -1085,3 +1085,136 @@ function churchcal__ical() {
 
   echo surroundWithVCALENDER($txt);
 }
+
+/**
+ * Return open meeting requests for the home dashboard.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function churchcal_homeOpenRequests() {
+  if (!user_access("view", "churchcal")) return array();
+
+  include_once (CHURCHCAL . '/churchcal_db.php');
+  $requests = churchcal_getMyMeetingRequest();
+  $result = array();
+  foreach ($requests as $request) {
+    if ($request->response_date !== null) continue;
+    $result[] = array(
+      'id' => (int) $request->id,
+      'cal_id' => (int) $request->cal_id,
+      'title' => (string) $request->bezeichnung,
+      'event_date' => (string) $request->event_date,
+      'mailsend_date' => (string) $request->mailsend_date,
+      'person_id' => (int) $request->person_id,
+      'from' => (string) $request->modified_name,
+      'from_pid' => (int) $request->modified_pid,
+    );
+  }
+  return $result;
+}
+
+/**
+ * Return answered meeting requests that the user has confirmed or marked as
+ * "perhaps" and that are still in the future.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function churchcal_homeNextMeetings() {
+  if (!user_access("view", "churchcal")) return array();
+
+  include_once (CHURCHCAL . '/churchcal_db.php');
+  $requests = churchcal_getMyMeetingRequest();
+  $result = array();
+  foreach ($requests as $request) {
+    if ($request->response_date === null) continue;
+    if ($request->zugesagt_yn !== null && (int) $request->zugesagt_yn === 0) continue;
+    $result[] = array(
+      'id' => (int) $request->id,
+      'cal_id' => (int) $request->cal_id,
+      'title' => (string) $request->bezeichnung,
+      'event_date' => (string) $request->event_date,
+      'startdate' => (string) $request->startdate,
+    );
+  }
+  return $result;
+}
+
+/**
+ * Return events created by the current user with their meeting response
+ * counts.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function churchcal_homeMyRequests() {
+  global $user;
+  if (!isset($user->id) || !user_access("view", "churchcal")) return array();
+
+  $rows = db_query("SELECT COUNT(*) count, c.id, c.category_id, c.startdate, c.bezeichnung,
+                      SUM(IF(mr.zugesagt_yn=1,1,0)) AS accepted,
+                      SUM(IF(mr.zugesagt_yn IS NULL AND mr.response_date IS NOT NULL,1,0)) AS maybe,
+                      SUM(IF(mr.response_date IS NOT NULL,1,0)) AS answered
+                    FROM {cc_cal} c, {cc_meetingrequest} mr
+                    WHERE c.id=mr.cal_id AND c.modified_pid=:user_id
+                      AND DATEDIFF(c.startdate, NOW()) >= 0
+                    GROUP BY c.id, c.category_id, c.startdate, c.bezeichnung
+                    ORDER BY c.startdate",
+                    array(':user_id' => (int) $user->id));
+  $result = array();
+  foreach ($rows as $row) {
+    $result[] = array(
+      'id' => (int) $row->id,
+      'category_id' => (int) $row->category_id,
+      'title' => (string) $row->bezeichnung,
+      'startdate' => (string) $row->startdate,
+      'open' => (int) $row->count - (int) $row->answered,
+      'accepted' => (int) $row->accepted,
+      'maybe' => (int) $row->maybe,
+      'declined' => (int) $row->answered - (int) $row->maybe - (int) $row->accepted,
+    );
+  }
+  return $result;
+}
+
+/**
+ * Return upcoming dates of the user's group calendars.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function churchcal_homeGroupDates() {
+  if (!user_access("view", "churchcal")) return array();
+
+  include_once (CHURCHCAL . '/churchcal_db.php');
+  $categories = churchcal_getAllowedCategories(true);
+  $ids = array();
+  foreach ($categories as $category) {
+    if ((int) $category->oeffentlich_yn === 0) $ids[] = (int) $category->id;
+  }
+  if (count($ids) === 0) return array();
+
+  $now = new DateTime();
+  $end = new DateTime('+99 days');
+  $calendars = churchcal_getCalPerCategory(array('category_ids' => $ids), true);
+  $result = array();
+  foreach ($calendars as $categoryId => $sources) {
+    $entries = array();
+    foreach ($sources as $source) {
+      $dates = getAllDatesWithRepeats($source, 0, 99);
+      if (!$dates) continue;
+      foreach ($dates as $date) {
+        if ($date < $now || $date > $end) continue;
+        $entries[$date->format('Y.m.d H:i')] = array(
+          'date' => $date->format('d.m.Y H:i'),
+          'title' => (string) $source->bezeichnung,
+        );
+      }
+    }
+    if (count($entries) === 0) continue;
+    ksort($entries);
+    $result[] = array(
+      'name' => (string) $categories[$categoryId]->bezeichnung,
+      'entries' => array_slice(array_values($entries), 0, 3),
+      'more' => max(0, count($entries) - 3),
+    );
+  }
+  return $result;
+}

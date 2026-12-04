@@ -1350,3 +1350,176 @@ function listBatchUnsubscribe($api, $list_id, $batch, $send_goodbye = false, $se
        $api->errorMessage, 2);
   else cdb_log("CRON - MailChimp-Liste $list_id: Remove " . count($batch) . " Persons.", 2);
 }
+
+/**
+ * Return birthday data for the home dashboard.
+ *
+ * The result is grouped into yesterday, today and tomorrow. Each entry is a
+ * plain array so the home renderer does not depend on the old HTML block.
+ *
+ * @return array{yesterday: array<int, array<string, mixed>>, today: array<int, array<string, mixed>>, tomorrow: array<int, array<string, mixed>>}
+ */
+function churchdb_homeBirthdays() {
+  $result = array('yesterday' => array(), 'today' => array(), 'tomorrow' => array());
+  if (!user_access("view birthdaylist", "churchdb")) return $result;
+
+  include_once (CHURCHDB . '/churchdb_db.php');
+  $days = array(-1 => 'yesterday', 0 => 'today', 1 => 'tomorrow');
+  foreach ($days as $diff => $key) {
+    foreach (getBirthdayList($diff, $diff) as $person) {
+      $result[$key][] = array(
+        'person_id' => (int) $person->person_id,
+        'name' => trim((string) $person->vorname . ' ' . (string) $person->name),
+        'age' => (string) $person->age,
+        'date' => (string) $person->geburtsdatum_compact,
+      );
+    }
+  }
+  return $result;
+}
+
+/**
+ * Return users with an active session in the last five minutes.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function churchdb_homeWhoIsOnline() {
+  if (!user_access("view whoisonline", "churchcore")) return array();
+
+  $result = array();
+  $now = new DateTime();
+  $rows = db_query("SELECT p.id, p.vorname, p.name, s.datum
+                    FROM {cdb_person} p, {cc_session} s
+                    WHERE s.person_id=p.id
+                    ORDER BY p.name, p.vorname");
+  foreach ($rows as $person) {
+    $lastSeen = new DateTime($person->datum);
+    if (($now->format('U') - $lastSeen->format('U')) >= 300) continue;
+    $result[] = array(
+      'id' => (int) $person->id,
+      'name' => trim((string) $person->vorname . ' ' . (string) $person->name),
+    );
+  }
+  return $result;
+}
+
+/**
+ * Return the current user's group memberships and open groups.
+ *
+ * Open groups include the remaining capacity when a maximum is configured.
+ *
+ * @return array{mine: array<int, array<string, mixed>>, open: array<int, array<string, mixed>>}
+ */
+function churchdb_homeMemberships() {
+  global $user;
+  $result = array('mine' => array(), 'open' => array());
+  if (!isset($user->id) || !user_access("view", "churchdb")) return $result;
+
+  include_once (CHURCHDB . '/churchdb_db.php');
+  $mine = array();
+  $rows = db_query("SELECT g.id, g.bezeichnung, gpg.status_no
+                    FROM {cdb_gemeindeperson_gruppe} gpg, {cdb_gemeindeperson} gp, {cdb_gruppe} g
+                    WHERE gpg.gemeindeperson_id=gp.id AND gp.person_id=:person_id
+                      AND gpg.gruppe_id=g.id
+                    ORDER BY g.bezeichnung",
+                    array(':person_id' => (int) $user->id));
+  foreach ($rows as $group) {
+    $mine[(int) $group->id] = true;
+    $result['mine'][] = array(
+      'id' => (int) $group->id,
+      'name' => (string) $group->bezeichnung,
+      'status_no' => (int) $group->status_no,
+    );
+  }
+
+  $rows = db_query("SELECT g.id, g.bezeichnung, g.max_teilnehmer
+                    FROM {cdb_gruppe} g
+                    WHERE g.offen_yn=1
+                      AND (g.abschlussdatum IS NULL OR DATE_ADD(g.abschlussdatum, INTERVAL 1 DAY) > NOW())
+                    ORDER BY g.bezeichnung");
+  foreach ($rows as $group) {
+    if (isset($mine[(int) $group->id])) continue;
+    $capacity = null;
+    if ($group->max_teilnehmer !== null && (int) $group->max_teilnehmer > 0) {
+      $capacity = (int) $group->max_teilnehmer
+        - (int) churchdb_countMembersInGroup($group->id)
+        - (int) churchdb_countApplicantsInGroup($group->id);
+      if ($capacity < 1) continue;
+    }
+    $result['open'][] = array(
+      'id' => (int) $group->id,
+      'name' => (string) $group->bezeichnung,
+      'capacity' => $capacity,
+    );
+  }
+
+  return $result;
+}
+
+/**
+ * Return group membership requests that a group leader has to handle.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function churchdb_homeTodos() {
+  global $user;
+  if (!isset($user->id) || !user_access("view", "churchdb")) return array();
+
+  include_once (CHURCHDB . '/churchdb_db.php');
+  $myGroupsAsLeader = churchdb_getMyGroups($user->id, true, true, false);
+  $mySuperGroups = churchdb_getMyGroups($user->id, true, true, true);
+  if (!$myGroupsAsLeader) return array();
+  if (!$mySuperGroups) $mySuperGroups = array(-1);
+
+  $rows = db_query("SELECT p.id, p.vorname, p.name, g.bezeichnung, gpg.status_no, s.bezeichnung AS status
+                    FROM {cdb_person} p, {cdb_gruppe} g, {cdb_gemeindeperson} gp,
+                         {cdb_gemeindeperson_gruppe} gpg, {cdb_gruppenteilnehmerstatus} s
+                    WHERE s.intern_code=gpg.status_no AND gpg.gemeindeperson_id=gp.id
+                      AND gp.person_id=p.id AND gpg.gruppe_id=g.id
+                      AND ((gpg.gruppe_id IN (" . db_implode($myGroupsAsLeader) . ") AND gpg.status_no < 0)
+                        OR (gpg.gruppe_id IN (" . db_implode($mySuperGroups) . ") AND gpg.status_no = -1))
+                    ORDER BY s.bezeichnung, p.name, p.vorname");
+  $result = array();
+  foreach ($rows as $row) {
+    $key = (int) $row->status_no;
+    if (!isset($result[$key])) {
+      $result[$key] = array('status' => (string) $row->status, 'entries' => array());
+    }
+    $result[$key]['entries'][] = array(
+      'person_id' => (int) $row->id,
+      'name' => trim((string) $row->vorname . ' ' . (string) $row->name),
+      'group' => (string) $row->bezeichnung,
+    );
+  }
+  return array_values($result);
+}
+
+/**
+ * Return groups the current user may send a ChurchMailer message to.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function churchdb_homeForumGroups() {
+  global $user;
+  if (!isset($user->id) || !user_access("view", "churchdb")) return array();
+
+  include_once (CHURCHDB . '/churchdb_db.php');
+  $groups = churchdb_getMyGroups($user->id, false, false);
+  $result = array();
+  if (!is_array($groups)) return $result;
+  foreach ($groups as $group) {
+    if (!is_object($group)) continue;
+    if (isset($group->status_no)
+        && $group->status_no != 1
+        && $group->status_no != 2
+        && isset($group->members_allowedmail_eachother_yn)
+        && (int) $group->members_allowedmail_eachother_yn === 0) {
+      continue;
+    }
+    $result[] = array(
+      'id' => (int) $group->id,
+      'name' => (string) $group->bezeichnung,
+    );
+  }
+  return $result;
+}

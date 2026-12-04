@@ -397,3 +397,71 @@ function churchwiki__printview() {
 
   return $content;
 }
+
+/**
+ * Return wiki pages marked for the start page.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function churchwiki_homeImportantPages() {
+  if (!user_access("view", "churchwiki")) return array();
+  $ids = user_access("view category", "churchwiki");
+  if (!is_array($ids)) $ids = $ids ? array($ids) : array();
+  if (count($ids) === 0) return array();
+
+  $rows = db_query("SELECT w.wikicategory_id, w.doc_id, w.version_no, wc.bezeichnung,
+                      DATE_FORMAT(w.modified_date, '%d.%m.%Y %H:%i') AS date,
+                      CONCAT(p.vorname, ' ', p.name) AS user
+                    FROM {cc_wiki} w, {cc_wikicategory} wc, {cdb_person} p
+                    WHERE w.wikicategory_id IN (" . db_implode($ids) . ")
+                      AND w.wikicategory_id=wc.id AND w.modified_pid=p.id
+                      AND w.auf_startseite_yn=1
+                    ORDER BY w.wikicategory_id, w.modified_date ASC");
+  $result = array();
+  foreach ($rows as $row) {
+    $latest = churchwiki_getCurrentNo($row->doc_id, $row->wikicategory_id);
+    if ((int) $row->version_no !== (int) $latest) continue;
+    $result[] = array(
+      'category_id' => (int) $row->wikicategory_id,
+      'category' => (string) $row->bezeichnung,
+      'doc_id' => (string) $row->doc_id,
+      'title' => $row->doc_id === 'main' ? t('main.page') : (string) $row->doc_id,
+      'date' => (string) $row->date,
+      'user' => (string) $row->user,
+    );
+  }
+  return $result;
+}
+
+/**
+ * Return wiki pages changed in the last two days.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function churchwiki_homeNews() {
+  if (!user_access("view", "churchwiki")) return array();
+  $ids = user_access("view category", "churchwiki");
+  if (!is_array($ids)) $ids = $ids ? array($ids) : array();
+  if (count($ids) === 0) return array();
+
+  $rows = db_query("SELECT w.wikicategory_id, w.doc_id, wc.bezeichnung,
+                      DATE_FORMAT(w.modified_date, '%d.%m.%Y %H:%i') AS date,
+                      CONCAT(p.vorname, ' ', p.name) AS user
+                    FROM {cc_wiki} w, {cc_wikicategory} wc, {cdb_person} p
+                    WHERE w.wikicategory_id IN (" . db_implode($ids) . ")
+                      AND w.wikicategory_id=wc.id AND w.modified_pid=p.id
+                      AND DATEDIFF(NOW(), w.modified_date) < 2
+                    ORDER BY w.modified_date DESC");
+  $result = array();
+  foreach ($rows as $row) {
+    $result[] = array(
+      'category_id' => (int) $row->wikicategory_id,
+      'category' => (string) $row->bezeichnung,
+      'doc_id' => (string) $row->doc_id,
+      'title' => $row->doc_id === 'main' ? t('main.page') : (string) $row->doc_id,
+      'date' => (string) $row->date,
+      'user' => (string) $row->user,
+    );
+  }
+  return $result;
+}

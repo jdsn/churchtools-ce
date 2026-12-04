@@ -299,3 +299,71 @@ function churchresource_getAuthForAjax() {
   }
   return $res;
 }
+
+/**
+ * Return pending resource bookings for the home dashboard.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function churchresource_homeOpenBookings() {
+  if (!user_access("administer bookings", "churchresource")) return array();
+
+  include_once (CHURCHRESOURCE . '/churchresource_db.php');
+  $bookings = getBookings(0, 999, CR_PENDING);
+  if ($bookings === null) return array();
+  $resources = churchcore_getTableData("cr_resource");
+  $now = new DateTime();
+  $result = array();
+  foreach ($bookings as $booking) {
+    $start = new DateTime($booking->startdate);
+    $end = new DateTime($booking->enddate);
+    $dates = getAllDatesWithRepeats($booking, 0, 999);
+    if (!$dates || $start < $now) continue;
+    $result[] = array(
+      'id' => (int) $booking->id,
+      'text' => (string) $booking->text,
+      'resource' => isset($resources[$booking->resource_id]) ? (string) $resources[$booking->resource_id]->bezeichnung : '',
+      'start' => $start->format('d.m.Y H:i'),
+      'person' => (string) $booking->person_name,
+    );
+  }
+  return $result;
+}
+
+/**
+ * Return current and next-day resource bookings.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function churchresource_homeCurrentBookings() {
+  if (!user_access("view", "churchresource")) return array();
+
+  include_once (CHURCHRESOURCE . '/churchresource_db.php');
+  $bookings = getBookings(0, 2, "2");
+  if ($bookings === null) return array();
+  $resources = churchcore_getTableData("cr_resource");
+  $items = array();
+  foreach ($bookings as $booking) {
+    $start = new DateTime($booking->startdate);
+    $end = new DateTime($booking->enddate);
+    $dates = getAllDatesWithRepeats($booking, 0, 1, null, 'in', false);
+    if (!$dates) continue;
+    foreach ($dates as $date) {
+      $items[] = array(
+        'id' => (int) $booking->id,
+        'text' => (string) $booking->text,
+        'resource' => isset($resources[$booking->resource_id]) ? (string) $resources[$booking->resource_id]->bezeichnung : '',
+        'start' => (new DateTime($date->format('Y-m-d H:i:s')))->format('d.m.Y H:i'),
+        'end' => $end->format('H:i'),
+        'person' => (string) $booking->person_name,
+        'repeating' => (int) $booking->repeat_id > 0,
+      );
+    }
+  }
+  usort($items, function ($a, $b) {
+    $left = strtotime($a['start']);
+    $right = strtotime($b['start']);
+    return $left <=> $right;
+  });
+  return $items;
+}
