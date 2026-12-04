@@ -87,15 +87,18 @@ function churchcal_main() {
   }
   else
     {$txt .= '
-      <div class="row-fluid">
-    <div class="span3"><div id="cdb_filter"></div></div>
-    <div class="span9"><div id="header" class="pull-right"></div><div id="cdb_content"><div id="calendar"></div></div></div>
-        <p align=right><small>
-          <a target="_blank" href="' . $base_url .'?q=churchcal&embedded=true"> ' . t("embed", t('category')) . '</a>';
+      <div class="ct-cal-layout row-fluid">
+        <div class="span3 ct-cal-sidebar"><div id="cdb_filter"></div></div>
+        <div class="span9 ct-cal-main">
+          <div id="header" class="pull-right ct-cal-header"></div>
+          <div id="cdb_content"><div id="calendar"></div></div>
+          <div class="ct-cal-links"><small>
+            <a target="_blank" href="' . $base_url .'?q=churchcal&embedded=true"> ' . t("embed", t('category')) . '</a>';
           $txt .= '&nbsp;&nbsp;/';
         //$txt .= '<a target="_clean" href="http://intern.churchtools.de/?q=churchwiki#WikiView/filterWikicategory_id:0/doc:ChurchCal%C2%A0einbetten/"><i class="icon-question-sign"></i></a>';
         //$txt .= '&nbsp; <a id="abo" href="' . $base_url . '?q=churchcal/ical">' . $config["churchcal_name"] . ' ' . t("subscribe.to.ical") . '</a>' . '</small>';
-        $txt .= '&nbsp; <a id="abo" href="' . $base_url . '?q=churchcal/ical">' . t('subscribe.to.public.calendar') . '</a>' . '</small>';
+        $txt .= '&nbsp; <a id="abo" href="' . $base_url . '?q=churchcal/ical">' . t('subscribe.to.public.calendar') . '</a></small></div>';
+    $txt .= '</div></div>';
     }
 
   if ($d = getVar("date"))     $txt .= '<input type="hidden" name="viewdate" id="viewdate" value="' . $d . '"/>';

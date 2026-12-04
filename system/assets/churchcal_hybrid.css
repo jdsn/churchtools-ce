@@ -1,0 +1,361 @@
+/*
+ * ChurchCal hybrid layout.
+ *
+ * ChurchCal keeps the legacy FullCalendar 3 / jQuery code for now, but the
+ * page chrome runs inside the Bootstrap 5 shell. This file translates the
+ * remaining Bootstrap 2 grid markup and restyles the calendar toolbar,
+ * filter drawer and grid to the Calm Civic theme.
+ *
+ * Loaded only for ?q=churchcal, never for pure Bootstrap 5 pages.
+ */
+
+/* -------------------------------------------------------------------------
+ * Page layout
+ * ---------------------------------------------------------------------- */
+
+.ct-cal .ct-cal-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+  margin: 0;
+}
+
+/* Disable Bootstrap 2 clearfix pseudo elements on the flex row. */
+.ct-cal .ct-cal-layout::before,
+.ct-cal .ct-cal-layout::after {
+  display: none;
+}
+
+.ct-cal .ct-cal-layout > .ct-cal-sidebar {
+  flex: 0 0 23%;
+  max-width: 23%;
+  min-width: 0;
+}
+
+.ct-cal .ct-cal-layout > .ct-cal-main {
+  flex: 1 1 0;
+  max-width: 77%;
+  min-width: 0;
+}
+
+@media (max-width: 991.98px) {
+  .ct-cal .ct-cal-layout > .ct-cal-sidebar,
+  .ct-cal .ct-cal-layout > .ct-cal-main {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+}
+
+.ct-cal .ct-cal-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .35rem;
+  min-height: 2.25rem;
+  margin-bottom: .75rem;
+}
+
+.ct-cal .ct-cal-header:empty {
+  display: none;
+}
+
+.ct-cal .ct-cal-links {
+  margin-top: .5rem;
+  text-align: right;
+}
+
+.ct-cal .ct-cal-links a {
+  color: var(--ct-primary);
+}
+
+.ct-cal.ct-cal-embed .ct-cal-links {
+  display: none;
+}
+
+/* The legacy calendar container was positioned with viewport units to make
+ * room for the slide-in filter drawer. The hybrid shell has its own padding,
+ * so keep the calendar inside the content column and let the drawer overlay. */
+.ct-cal .fc-view-container,
+.ct-cal .fc-view-container.is-active {
+  left: 0;
+  width: 100%;
+  padding-left: 0;
+}
+
+/* -------------------------------------------------------------------------
+ * Cards / filter drawer
+ * ---------------------------------------------------------------------- */
+
+.ct-cal .well {
+  margin: 0 0 1rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius);
+  background: var(--ct-surface);
+  box-shadow: var(--ct-shadow);
+}
+
+.ct-cal .well.filterCalender {
+  position: fixed;
+  top: 72px;
+  left: -22rem;
+  width: 20rem;
+  max-width: calc(100vw - 2rem);
+  height: auto !important;
+  max-height: calc(100vh - 6rem);
+  margin: 0;
+  padding: .85rem 1rem;
+  overflow-y: auto;
+  z-index: 1040;
+  box-shadow: 0 12px 40px rgb(7 26 44 / .22);
+  transition: left .25s ease-in-out;
+}
+
+.ct-cal .well.filterCalender.is-active {
+  left: 0;
+}
+
+.ct-cal .filterCalender h4 {
+  margin: .25rem 0 .5rem;
+  color: var(--ct-muted);
+  font-size: .72rem;
+  font-weight: 650;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.ct-cal .filterCalender ul.ct-ul-list {
+  margin: 0 0 .75rem;
+  padding: 0;
+}
+
+.ct-cal .filterCalender li.hoveractor {
+  padding: .35rem .4rem;
+  border-radius: var(--ct-radius-sm);
+  line-height: 1.35;
+}
+
+.ct-cal .filterCalender li.hoveractor:hover {
+  background: #eef4f8;
+}
+
+.ct-cal .filterCalender .colorcheckbox {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  min-width: 0;
+  color: var(--ct-text);
+  font-size: .8125rem;
+}
+
+.ct-cal .filterCalender .hoverreactor {
+  border-color: var(--ct-border);
+  border-radius: var(--ct-radius-sm);
+  background: var(--ct-surface);
+  box-shadow: var(--ct-shadow);
+}
+
+.ct-cal .filterCalender .dropdown-toggle {
+  color: var(--ct-muted);
+}
+
+.ct-cal .filterCalender .dropdown-menu {
+  min-width: 11rem;
+  border-color: var(--ct-border);
+  border-radius: var(--ct-radius-sm);
+  box-shadow: var(--ct-shadow);
+}
+
+.ct-cal .filterCalender .dropdown-menu > li > a {
+  padding: .35rem .75rem;
+  color: var(--ct-text);
+  font-size: .8125rem;
+}
+
+.ct-cal .filterCalender .dropdown-menu > li > a:hover,
+.ct-cal .filterCalender .dropdown-menu > li > a:focus {
+  background: #eef4f8;
+  color: var(--ct-primary);
+}
+
+/* -------------------------------------------------------------------------
+ * FullCalendar 3 toolbar
+ * ---------------------------------------------------------------------- */
+
+.ct-cal .fc-toolbar.fc-header-toolbar {
+  margin-bottom: .85rem;
+}
+
+.ct-cal .fc-toolbar h2 {
+  color: var(--ct-text);
+  font-family: var(--ct-font-sans);
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -.01em;
+}
+
+.ct-cal .fc button,
+.ct-cal .fc-state-default {
+  height: auto;
+  padding: .3rem .55rem;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius-sm);
+  background: var(--ct-surface);
+  background-image: none;
+  color: var(--ct-text);
+  font-family: var(--ct-font-sans);
+  font-size: .8125rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-shadow: none;
+  box-shadow: none;
+}
+
+.ct-cal .fc-state-default.fc-corner-left {
+  border-top-left-radius: var(--ct-radius-sm);
+  border-bottom-left-radius: var(--ct-radius-sm);
+}
+
+.ct-cal .fc-state-default.fc-corner-right {
+  border-top-right-radius: var(--ct-radius-sm);
+  border-bottom-right-radius: var(--ct-radius-sm);
+}
+
+.ct-cal .fc-state-hover,
+.ct-cal .fc-state-down,
+.ct-cal .fc-state-active,
+.ct-cal .fc-state-disabled {
+  background-color: #eef4f8;
+  background-image: none;
+  color: var(--ct-primary);
+  text-shadow: none;
+  box-shadow: none;
+}
+
+.ct-cal .fc-state-down,
+.ct-cal .fc-state-active {
+  border-color: var(--ct-primary);
+  background-color: var(--ct-primary);
+  color: #ffffff;
+}
+
+.ct-cal .fc-state-disabled {
+  opacity: .55;
+}
+
+.ct-cal .fc-toolbar .fc-icon {
+  color: inherit;
+}
+
+.ct-cal .hamburger {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: .25rem;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius-sm);
+  background: var(--ct-surface);
+}
+
+.ct-cal .hamburger .bar,
+.ct-cal .hamburger:after,
+.ct-cal .hamburger:before {
+  height: 2px;
+  margin: 2px 0;
+  background-color: var(--ct-primary);
+}
+
+.ct-cal .hamburger.is-active .bar {
+  opacity: 0;
+}
+
+.ct-cal .printview,
+.ct-cal .open-cal {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+
+/* -------------------------------------------------------------------------
+ * FullCalendar 3 grid
+ * ---------------------------------------------------------------------- */
+
+.ct-cal .fc-unthemed th,
+.ct-cal .fc-unthemed td,
+.ct-cal .fc-unthemed thead,
+.ct-cal .fc-unthemed tbody,
+.ct-cal .fc-unthemed .fc-divider,
+.ct-cal .fc-unthemed .fc-row,
+.ct-cal .fc-unthemed .fc-content,
+.ct-cal .fc-unthemed .fc-popover {
+  border-color: var(--ct-border);
+}
+
+.ct-cal .fc-unthemed .fc-divider,
+.ct-cal .fc-unthemed .fc-popover .fc-header,
+.ct-cal .fc-unthemed .fc-list-heading td {
+  background: #f7fafc;
+}
+
+.ct-cal .fc-unthemed td.fc-today {
+  background: #eef6fb;
+}
+
+.ct-cal .fc-widget-header {
+  background: #f7fafc;
+  color: var(--ct-muted);
+  font-weight: 650;
+}
+
+.ct-cal .fc-widget-content {
+  background: var(--ct-surface);
+}
+
+.ct-cal .fc-day-header {
+  padding: .4rem .25rem;
+  font-size: .75rem;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+.ct-cal .fc-day-number {
+  padding: .2rem .35rem;
+  color: var(--ct-muted);
+  font-size: .8125rem;
+}
+
+.ct-cal .fc-event {
+  border-radius: .3rem;
+  font-size: .8125rem;
+}
+
+.ct-cal .fc-event .fc-content {
+  padding: .1rem .25rem;
+}
+
+.ct-cal .fc-time-grid .fc-slats td {
+  border-color: var(--ct-border);
+}
+
+.ct-cal .fc-axis {
+  color: var(--ct-muted);
+  font-size: .75rem;
+}
+
+.ct-cal .fc-more-popover {
+  border-color: var(--ct-border);
+  border-radius: var(--ct-radius);
+  box-shadow: var(--ct-shadow);
+}
+
+.ct-cal .fc-more-popover .fc-header {
+  padding: .4rem .6rem;
+}
+
+.ct-cal .fc-toolbar .fc-button-group {
+  vertical-align: middle;
+}

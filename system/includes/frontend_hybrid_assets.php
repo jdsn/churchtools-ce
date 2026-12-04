@@ -71,3 +71,6 @@
   <script src="<?= ASSETS ?>/churchreport_api.js?<?= JS_VERSION ?>"></script>
   <?= ct_frontend_css('churchreport.css') ?>
   <?php endif; ?>
+  <?php if ($q === 'churchcal'): ?>
+  <?= ct_frontend_css('churchcal_hybrid.css') ?>
+  <?php endif; ?>

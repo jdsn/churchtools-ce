@@ -75,6 +75,10 @@ ct_check(
   ct_frontend_layout_for('churchreport') === 'hybrid'
 );
 ct_check(
+  'churchcal uses the hybrid layout',
+  ct_frontend_layout_for('churchcal') === 'hybrid'
+);
+ct_check(
   'unknown routes keep the legacy layout',
   ct_frontend_layout_for('does/not/exist') === 'legacy'
 );
@@ -114,6 +118,16 @@ ct_check(
 ct_check(
   'ChurchReport hybrid stylesheet exists',
   is_file($root . '/system/assets/churchreport.css')
+);
+$churchcalPage = (string) file_get_contents($root . '/system/churchcal/churchcal.php');
+ct_check(
+  'ChurchCal hybrid stylesheet exists',
+  is_file($root . '/system/assets/churchcal_hybrid.css')
+);
+ct_check(
+  'ChurchCal renders the hybrid layout wrapper',
+  strpos($churchcalPage, 'ct-cal-layout') !== false
+    && strpos($churchcalPage, 'ct-cal-main') !== false
 );
 
 $headerNew = (string) file_get_contents($root . '/system/includes/header_frontend.php');

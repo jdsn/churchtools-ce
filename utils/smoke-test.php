@@ -292,6 +292,24 @@ try {
       && strpos($report, 'churchreport_api.js') !== false
   );
 
+  $cal = $responses['churchcal']['body'];
+  smoke_check(
+    'churchcal uses the Bootstrap 5 shell',
+    strpos($cal, 'bootstrap-5.3.9') !== false
+      && strpos($cal, 'ct-cal') !== false
+      && strpos($cal, 'ct-cal-layout') !== false
+      && strpos($cal, 'churchcal_hybrid.css') !== false
+  );
+  smoke_check(
+    'churchcal does not load Bootstrap 2 CSS',
+    strpos($cal, 'bootstrap-2.3.2/css/bootstrap.min.css') === false
+  );
+  smoke_check(
+    'churchcal loads FullCalendar and the legacy hybrid scripts',
+    strpos($cal, 'fullcalendar-3.10.5') !== false
+      && strpos($cal, 'jquery-3.7.1') !== false
+  );
+
   $admin = $responses['admin']['body'];
   smoke_check(
     'admin uses the new Bootstrap 5 shell',

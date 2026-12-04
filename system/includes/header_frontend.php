@@ -68,7 +68,7 @@ $frontend_config = array(
   <?php if ($q === 'admin'): ?><?= ct_frontend_js('admin.js', 'defer') ?><?php endif; ?>
   <?php if (!empty($ct_frontend_hybrid)): ?><?php include __DIR__ . '/frontend_hybrid_assets.php'; ?><?php endif; ?>
 </head>
-<body class="ct-frontend<?= !empty($ct_frontend_hybrid) ? ' ct-hybrid' . ($q === 'churchdb' ? ' ct-cdb' : '') : '' ?>">
+<body class="ct-frontend<?= !empty($ct_frontend_hybrid) ? ' ct-hybrid' . ($q === 'churchdb' ? ' ct-cdb' : '') . ($q === 'churchcal' ? ' ct-cal' : '') : '' ?>">
   <a class="visually-hidden-focusable" href="#ct-main"><?= t('to.the.content') ?></a>
 
 <?php if (!$embedded): ?>
