@@ -1,0 +1,121 @@
+/*
+ * Calm Civic theme tokens and typography.
+ *
+ * This file is shared by the legacy layout and the new Bootstrap 5 layout.
+ * It must not depend on either Bootstrap version. Component styling belongs
+ * in legacy-bridge.css or frontend.css.
+ */
+
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/inter/InterVariable.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --ct-font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+
+  --ct-navy-900: #071a2c;
+  --ct-navy-800: #0d3352;
+  --ct-navy-700: #174e7a;
+
+  --ct-primary: #1d5c8a;
+  --ct-primary-hover: #144a70;
+  --ct-accent: #2a7f8f;
+  --ct-attention: #d9a441;
+
+  --ct-page-bg: #f4f6f9;
+  --ct-surface: #ffffff;
+  --ct-border: #d8e0e8;
+  --ct-text: #17212b;
+  --ct-muted: #5b6b7a;
+  --ct-focus: #2f80ed;
+
+  --ct-radius-sm: .375rem;
+  --ct-radius: .625rem;
+  --ct-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 8px 24px rgb(0 0 0 / .04);
+
+  /* Bootstrap 5 mappings. Bootstrap 2 ignores these. */
+  --bs-body-font-family: var(--ct-font-sans);
+  --bs-body-font-size: .9375rem;
+  --bs-body-line-height: 1.45;
+  --bs-body-color: var(--ct-text);
+  --bs-body-bg: var(--ct-page-bg);
+  --bs-border-color: var(--ct-border);
+  --bs-primary: var(--ct-primary);
+  --bs-primary-rgb: 29, 92, 138;
+  --bs-link-color: var(--ct-primary);
+  --bs-link-hover-color: var(--ct-primary-hover);
+  --bs-border-radius: var(--ct-radius-sm);
+  --bs-border-radius-lg: var(--ct-radius);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--ct-font-sans);
+  font-size: .9375rem;
+  line-height: 1.45;
+  color: var(--ct-text);
+  background-color: var(--ct-page-bg);
+  font-optical-sizing: auto;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--ct-font-sans);
+  font-weight: 650;
+  letter-spacing: -.015em;
+  color: var(--ct-text);
+}
+
+a {
+  color: var(--ct-primary);
+}
+
+a:hover,
+a:focus {
+  color: var(--ct-primary-hover);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ct-focus);
+  outline-offset: 2px;
+}
+
+table {
+  font-variant-numeric: tabular-nums;
+}
+
+.btn {
+  --bs-btn-border-radius: var(--ct-radius-sm);
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--ct-primary);
+  --bs-btn-border-color: var(--ct-primary);
+  --bs-btn-hover-bg: var(--ct-primary-hover);
+  --bs-btn-hover-border-color: var(--ct-primary-hover);
+  --bs-btn-active-bg: var(--ct-primary-hover);
+  --bs-btn-active-border-color: var(--ct-primary-hover);
+}
+
+.form-control,
+.form-select {
+  border-color: var(--ct-border);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--ct-focus);
+  box-shadow: 0 0 0 .2rem rgb(47 128 237 / .18);
+}

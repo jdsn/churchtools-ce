@@ -46,7 +46,9 @@ $frontend_config = array(
   <meta name="csrf-token" content="<?= ct_html(ct_csrf_token()) ?>">
   <title><?= ct_html($sitename) ?> - <?= ct_html($frontend_title) ?></title>
 
+  <link rel="preload" href="<?= ct_html(ct_frontend_asset_url('fonts/inter/InterVariable.woff2')) ?>" as="font" type="font/woff2" crossorigin>
   <?= ct_frontend_css('bootstrap-5.3.9/css/bootstrap.min.css', ct_frontend_asset_version('bootstrap5')) ?>
+  <?= ct_frontend_css('theme.css') ?>
 
   <link href="<?= ct_html(rtrim((string) $base_url, '/') . '/' . ASSETS . '/frontend.css?v=' . rawurlencode((string) JS_VERSION)) ?>" rel="stylesheet">
 
@@ -88,7 +90,7 @@ $frontend_config = array(
 
         <?php if (userLoggedIn()): ?>
           <div class="dropdown">
-            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
+            <button class="btn ct-user-button dropdown-toggle" type="button" data-bs-toggle="dropdown"
                     aria-expanded="false"><?= ct_html($frontend_user_name) ?></button>
             <ul class="dropdown-menu dropdown-menu-end">
               <?php if (user_access("view", "churchdb") && !empty($user->id)): ?>

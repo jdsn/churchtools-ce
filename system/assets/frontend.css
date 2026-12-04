@@ -1,43 +1,80 @@
 /*
- * New frontend shell styles.
+ * New frontend shell styles for the Calm Civic theme.
  *
- * Keep this file small. Use Bootstrap 5 utilities and components first; add a
- * rule here only when the application needs a shared design token or a layout
- * that is not covered by Bootstrap.
+ * Tokens and typography live in theme.css. This file contains the Bootstrap 5
+ * shell and shared components used by migrated pages.
  */
-
-:root {
-  --ct-brand: #14532d;
-  --ct-brand-contrast: #ffffff;
-  --ct-page-bg: #f5f7f6;
-  --ct-surface: #ffffff;
-  --ct-border: #dfe5e1;
-  --ct-muted: #5f6b64;
-  --ct-radius: .75rem;
-  --ct-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 8px 24px rgb(0 0 0 / .04);
-}
 
 body.ct-frontend {
   min-height: 100vh;
   background: var(--ct-page-bg);
-  color: #1f2933;
+  color: var(--ct-text);
 }
 
 .ct-navbar {
-  background: var(--ct-surface);
-  border-bottom: 1px solid var(--ct-border);
-  box-shadow: 0 1px 0 rgb(0 0 0 / .02);
+  min-height: 60px;
+  background-color: var(--ct-navy-900);
+  background-image: linear-gradient(
+    100deg,
+    var(--ct-navy-900) 0%,
+    var(--ct-navy-800) 48%,
+    var(--ct-navy-700) 100%
+  );
+  border-bottom: 1px solid rgb(255 255 255 / .12);
+  box-shadow: 0 1px 0 rgb(0 0 0 / .08);
 }
 
 .ct-navbar .navbar-brand {
-  font-weight: 600;
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 650;
   letter-spacing: -.01em;
-  color: var(--ct-brand);
+}
+
+.ct-navbar .navbar-brand:hover,
+.ct-navbar .navbar-brand:focus {
+  color: #ffffff;
+}
+
+.ct-navbar .nav-link {
+  color: rgb(255 255 255 / .78);
+  font-size: .875rem;
+  font-weight: 500;
+  border-radius: var(--ct-radius-sm);
+  padding: .45rem .7rem;
+}
+
+.ct-navbar .nav-link:hover,
+.ct-navbar .nav-link:focus {
+  color: #ffffff;
+  background-color: rgb(255 255 255 / .08);
 }
 
 .ct-navbar .nav-link.active {
-  color: var(--ct-brand);
-  font-weight: 600;
+  color: #ffffff;
+  background-color: rgb(255 255 255 / .1);
+  box-shadow: inset 0 -2px 0 #7cc4e8;
+}
+
+.ct-navbar .navbar-toggler {
+  border-color: rgb(255 255 255 / .28);
+}
+
+.ct-navbar .navbar-toggler-icon {
+  filter: invert(1) grayscale(1) brightness(2);
+}
+
+.ct-navbar .ct-user-button {
+  color: #ffffff;
+  border-color: rgb(255 255 255 / .28);
+  background: transparent;
+}
+
+.ct-navbar .ct-user-button:hover,
+.ct-navbar .ct-user-button:focus {
+  color: #ffffff;
+  border-color: rgb(255 255 255 / .55);
+  background: rgb(255 255 255 / .08);
 }
 
 .ct-main {
@@ -66,6 +103,13 @@ body.ct-frontend {
   letter-spacing: -.02em;
 }
 
+.ct-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
 .ct-card {
   border: 1px solid var(--ct-border);
   border-radius: var(--ct-radius);
@@ -79,6 +123,90 @@ body.ct-frontend {
   font-weight: 600;
 }
 
+.ct-view-tabs {
+  --bs-nav-underline-gap: .25rem;
+  --bs-nav-underline-border-width: 2px;
+  --bs-nav-underline-link-active-color: var(--ct-primary);
+  margin-bottom: 1rem;
+}
+
+.ct-view-tabs .nav-link {
+  color: var(--ct-muted);
+  font-size: .875rem;
+  font-weight: 500;
+}
+
+.ct-view-tabs .nav-link:hover,
+.ct-view-tabs .nav-link:focus {
+  color: var(--ct-primary);
+}
+
+.ct-action-menu .dropdown-menu {
+  border-color: var(--ct-border);
+  box-shadow: var(--ct-shadow);
+}
+
+.ct-filter-bar {
+  margin-bottom: 1rem;
+  padding: .9rem 1rem;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius);
+  background: var(--ct-surface);
+}
+
+.ct-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+.ct-filter-row .ct-filter-search {
+  flex: 1 1 16rem;
+  max-width: 22rem;
+}
+
+.ct-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-top: .6rem;
+}
+
+.ct-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .18rem .55rem;
+  border: 1px solid #b9d9e2;
+  border-radius: 999px;
+  background: #eef7f9;
+  color: #1d5c67;
+  font-size: .8125rem;
+}
+
+.ct-filter-chip button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  line-height: 1;
+}
+
+.ct-table-card {
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius);
+  background: var(--ct-surface);
+  box-shadow: var(--ct-shadow);
+  overflow: hidden;
+}
+
+.ct-empty-state {
+  padding: 1.25rem;
+  color: var(--ct-muted);
+  text-align: center;
+}
+
 .ct-chip {
   display: inline-flex;
   align-items: center;
@@ -86,16 +214,16 @@ body.ct-frontend {
   padding: .2rem .55rem;
   border: 1px solid var(--ct-border);
   border-radius: 999px;
-  background: #f8faf9;
+  background: #f8fafb;
   color: var(--ct-muted);
   font-size: .8125rem;
   white-space: nowrap;
 }
 
 .ct-chip-current {
-  border-color: #b7dfc4;
-  background: #eef8f1;
-  color: #14532d;
+  border-color: #b9d9e2;
+  background: #eef7f9;
+  color: #1d5c67;
 }
 
 .ct-chip-legacy {
@@ -135,7 +263,7 @@ body.ct-frontend {
   padding: .15rem .35rem;
   border: 1px solid var(--ct-border);
   border-radius: .35rem;
-  background: #f3f5f4;
+  background: #f3f5f7;
   font-size: .875em;
 }
 
@@ -153,5 +281,9 @@ body.ct-frontend {
 @media (max-width: 575.98px) {
   .ct-main {
     padding-block: 1rem 1.5rem;
+  }
+
+  .ct-filter-row .ct-filter-search {
+    max-width: none;
   }
 }

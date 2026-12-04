@@ -19,9 +19,12 @@ $header_family = isset($_SESSION["family"]) && is_array($_SESSION["family"]) ? $
   <meta name="description" content="ChurchTools">
   <meta name="author" content="">
 
+  <link rel="preload" href="<?= ASSETS ?>/fonts/inter/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
   <link href="<?= ASSETS ?>/jquery-ui-<?= UI_CUSTOM_VERSION ?>/custom-theme/jquery-ui.custom.css" rel="stylesheet">  
   <link href="<?= ASSETS ?>/bootstrap-<?= BOOTSTRAP_VERSION ?>/css/bootstrap.min.css" rel="stylesheet">
   <link href="<?= INCLUDES ?>/churchtools.css?<?= JS_VERSION ?>" rel="stylesheet">
+  <link href="<?= ASSETS ?>/theme.css?<?= JS_VERSION ?>" rel="stylesheet">
+  <link href="<?= ASSETS ?>/legacy-bridge.css?<?= JS_VERSION ?>" rel="stylesheet">
 
 <?php if (!$embedded): ?>
   <style> body {padding-top: 60px; padding-bottom: 5px; } </style>
