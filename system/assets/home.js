@@ -178,14 +178,22 @@
           if (json.status !== 'success') {
             setStatus(status, failureMessage(json), true);
             button.disabled = false;
-            return;
+            return false;
           }
           var newId = json.data && json.data.eventservice ? json.data.eventservice.id : null;
           if (reason !== '' && newId) {
-            return ct.jsend('home', 'addReasonToEventService', {id: newId, reason: reason});
+            return ct.jsend('home', 'addReasonToEventService', {id: newId, reason: reason}).then(function (reasonJson) {
+              if (reasonJson.status !== 'success') {
+                setStatus(status, failureMessage(reasonJson), true);
+                button.disabled = false;
+                return false;
+              }
+              return true;
+            });
           }
-        }).then(function () {
-          reloadSoon();
+          return true;
+        }).then(function (ok) {
+          if (ok) reloadSoon();
         }).catch(function (error) {
           setStatus(status, error.message || 'Request failed', true);
           button.disabled = false;
