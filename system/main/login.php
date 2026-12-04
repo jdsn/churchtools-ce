@@ -55,9 +55,10 @@ function login_main() {
     // check for login with one time login key in url
     // e.g. http://localhost:8888/bootstrap/?q=profile&loginstr=123&id=8
     else if (($loginstr = getVarString("loginstr")) !== "" && ($id = getVarInt('id')) > 0) {
-      // delete one-time login keys older than two days
+      // delete one-time login/registration keys after the documented validity
+      // window (registration mails may be opened several days later)
       db_query("DELETE FROM {cc_loginstr}
-                WHERE DATEDIFF( current_date, create_date ) > 1");
+                WHERE DATEDIFF( current_date, create_date ) > 13");
 
       $res = db_query("SELECT * FROM {cc_loginstr}
                        WHERE loginstr=:loginstr AND person_id=:id",
