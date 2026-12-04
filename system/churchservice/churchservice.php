@@ -672,7 +672,8 @@ function churchservice_remindme() {
 
         //get all eventservices to be reminded to in the next 12 hours
         $nextServices = db_query($sql,
-                                 array (":person_id" => $u->person_id,
+                                 array (":person_id_es" => $u->person_id,
+                                        ":person_id_p" => $u->person_id,
                                         ":hours" => getConf('churchservice_reminderhours') + 12,
                                  ));
         foreach ($nextServices as $s2) {
