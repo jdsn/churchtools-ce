@@ -159,10 +159,9 @@ function churchwiki__ajax() {
  */
 function churchwiki_getWikiOnStartpage() {
   if (!user_access("view", "churchwiki")) return "";
-  $ids[] = user_access("view category", "churchwiki");
-  unset($ids[0]);
-  if (!$ids) return "";
-  if (!is_array($ids)) { $ids = array($ids); }  
+  $ids = user_access("view category", "churchwiki");
+  if (!is_array($ids)) $ids = $ids ? array($ids) : array();
+  if (!count($ids)) return "";
   $res = db_query("SELECT w.wikicategory_id, w.doc_id, wc.bezeichnung, version_no,
                      DATE_FORMAT(w.modified_date , '%d.%m.%Y %H:%i') date, CONCAT(p.vorname, ' ', p.name) user
                    FROM {cc_wiki} w, {cc_wikicategory} wc, {cdb_person} p
@@ -198,10 +197,9 @@ function churchwiki_getWikiOnStartpage() {
  */
 function churchwiki_getWikiInfos() {
   if (!user_access("view", "churchwiki")) return "";
-  $ids[] = user_access("view category", "churchwiki");
-  unset($ids[0]);
-  if (!$ids) return "";
-  if (!is_array($ids)) { $ids = array($ids); }
+  $ids = user_access("view category", "churchwiki");
+  if (!is_array($ids)) $ids = $ids ? array($ids) : array();
+  if (!count($ids)) return "";
   $res = db_query("SELECT w.wikicategory_id, w.doc_id, wc.bezeichnung, DATE_FORMAT(w.modified_date , '%d.%m.%Y %H:%i') date,
                      CONCAT(p.vorname, ' ', p.name) user
                    FROM {cc_wiki} w, {cc_wikicategory} wc, {cdb_person} p
