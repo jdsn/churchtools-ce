@@ -58,6 +58,7 @@ $frontend_config = array(
   </script>
   <?= ct_frontend_js('bootstrap-5.3.9/js/bootstrap.bundle.min.js', 'defer', ct_frontend_asset_version('bootstrap5')) ?>
   <script defer src="<?= ct_html(rtrim((string) $base_url, '/') . '/' . ASSETS . '/frontend.js?v=' . rawurlencode((string) JS_VERSION)) ?>"></script>
+  <?php if ($q === 'home'): ?><?= ct_frontend_js('home.js', 'defer') ?><?php endif; ?>
 </head>
 <body class="ct-frontend">
   <a class="visually-hidden-focusable" href="#ct-main"><?= t('to.the.content') ?></a>

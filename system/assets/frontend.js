@@ -36,6 +36,39 @@
   }
 
   /**
+   * Call a module's JSend AJAX endpoint.
+   *
+   * @param {string} module Module name, for example "home".
+   * @param {string} func Function name expected by CTAjaxHandler.
+   * @param {Object|URLSearchParams} data Request fields.
+   * @returns {Promise<Object>} Parsed JSend response.
+   */
+  function jsend(module, func, data) {
+    var body = data instanceof URLSearchParams ? data : new URLSearchParams(data || {});
+    body.set('func', func);
+    var base = (settings.baseUrl || '').replace(/\/+$/, '');
+    return fetch(base + '/index.php?q=' + encodeURIComponent(module) + '/ajax', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+        'X-CSRF-Token': settings.csrfToken || ''
+      },
+      body: body.toString()
+    }).then(function (response) {
+      if (!response.ok) {
+        throw new Error('Request failed with HTTP ' + response.status);
+      }
+      return response.json();
+    }).then(function (json) {
+      if (!json || typeof json.status !== 'string') {
+        throw new Error('Invalid JSend response');
+      }
+      return json;
+    });
+  }
+
+  /**
    * Open a native dialog by id.
    *
    * @param {string} id Dialog element id.
@@ -90,6 +123,7 @@
 
   window.CTFrontend = {
     post: post,
+    jsend: jsend,
     openDialog: openDialog,
     closeDialog: closeDialog,
     settings: settings
