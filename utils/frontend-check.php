@@ -1,0 +1,114 @@
+<?php
+/**
+ * Static checks for the frontend renewal foundation.
+ *
+ * This script does not need a database or a running web server. It verifies
+ * the layout boundary, the asset manifest and the stability of the legacy
+ * island rules.
+ *
+ * Usage: php utils/frontend-check.php
+ */
+
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+  fwrite(STDERR, "This check may only be run from the command line.\n");
+  exit(2);
+}
+
+$root = dirname(__DIR__);
+$failures = 0;
+
+/**
+ * Report one check result.
+ *
+ * @param string $label Human readable check name.
+ * @param bool $ok Whether the check passed.
+ * @return void
+ */
+function ct_check(string $label, bool $ok): void {
+  global $failures;
+  if ($ok) {
+    fwrite(STDOUT, "[ok]   " . $label . "\n");
+    return;
+  }
+  fwrite(STDERR, "[fail] " . $label . "\n");
+  $failures++;
+}
+
+require $root . '/system/includes/frontend.php';
+
+ct_check(
+  'admin/frontend uses the new layout',
+  ct_frontend_layout_for('admin/frontend') === 'frontend'
+);
+ct_check(
+  'churchwiki keeps the legacy layout',
+  ct_frontend_layout_for('churchwiki') === 'legacy'
+);
+ct_check(
+  'home keeps the legacy layout',
+  ct_frontend_layout_for('home') === 'legacy'
+);
+ct_check(
+  'unknown routes keep the legacy layout',
+  ct_frontend_layout_for('does/not/exist') === 'legacy'
+);
+
+$headerNew = (string) file_get_contents($root . '/system/includes/header_frontend.php');
+$headerOld = (string) file_get_contents($root . '/system/includes/header.php');
+ct_check('new header loads Bootstrap 5', strpos($headerNew, 'bootstrap-5.3.9') !== false);
+ct_check('new header does not load jQuery', strpos($headerNew, 'jquery') === false);
+ct_check('new header does not load Bootstrap 2', strpos($headerNew, 'bootstrap-2.3.2') === false);
+ct_check('new header does not load old core JS', strpos($headerNew, 'churchcore.js') === false);
+ct_check(
+  'legacy header loads the versioned Bootstrap 2 asset',
+  strpos($headerOld, 'bootstrap-<?= BOOTSTRAP_VERSION') !== false
+);
+ct_check('legacy header does not load Bootstrap 5', strpos($headerOld, 'bootstrap-5.3.9') === false);
+
+$mapping = (string) file_get_contents($root . '/system/churchtools.mapping');
+ct_check(
+  'admin/frontend route is mapped',
+  strpos($mapping, 'admin/frontend = main/frontendPreview.php') !== false
+);
+ct_check(
+  'preview page exists',
+  is_file($root . '/system/main/frontendPreview.php')
+);
+ct_check(
+  'new footer exists',
+  is_file($root . '/system/includes/footer_frontend.php')
+);
+
+$manifestFile = $root . '/system/assets/frontend-manifest.json';
+$manifestRaw = is_file($manifestFile) ? file_get_contents($manifestFile) : false;
+$manifest = is_string($manifestRaw) ? json_decode($manifestRaw, true) : null;
+ct_check('frontend manifest is valid JSON', is_array($manifest));
+
+if (is_array($manifest) && isset($manifest['assets']) && is_array($manifest['assets'])) {
+  foreach ($manifest['assets'] as $key => $group) {
+    ct_check('asset group ' . $key . ' has a version', isset($group['version']) && is_string($group['version']));
+    ct_check('asset group ' . $key . ' has a license', isset($group['license']) && is_string($group['license']));
+    $files = isset($group['files']) && is_array($group['files']) ? $group['files'] : array();
+    ct_check('asset group ' . $key . ' has files', count($files) > 0);
+    foreach ($files as $file) {
+      if (!is_array($file)
+          || !isset($file['path'], $file['sha256'])
+          || !is_string($file['path'])
+          || !is_string($file['sha256'])) {
+        ct_check('asset entry in ' . $key . ' is valid', false);
+        continue;
+      }
+      $path = $root . '/system/assets/' . $file['path'];
+      $ok = is_file($path) && hash_equals(strtolower($file['sha256']), (string) hash_file('sha256', $path));
+      ct_check('asset ' . $file['path'] . ' exists and matches its checksum', $ok);
+    }
+  }
+}
+
+if ($failures > 0) {
+  fwrite(STDERR, $failures . " frontend check(s) failed.\n");
+  exit(1);
+}
+fwrite(STDOUT, "All frontend checks passed.\n");
