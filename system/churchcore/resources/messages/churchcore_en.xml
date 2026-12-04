@@ -128,6 +128,7 @@
   <entry key="password">Password</entry>
   <entry key="remember.me">Remember me</entry>
   <entry key="login">Login</entry>
+  <entry key="profile">My profile</entry>
   <entry key="email.or.username.unknown">Email or Username unknown.</entry>
   <entry key="forgot.password">Forgot password?</entry>
   <entry key="want.to.receive.new.password">Do you really want to get a new password?</entry>

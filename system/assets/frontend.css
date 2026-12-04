@@ -110,6 +110,55 @@ body.ct-frontend {
   gap: .5rem;
 }
 
+/* Login, password reset and similar single-form pages. */
+.ct-auth-wrap {
+  width: min(28rem, 100%);
+  margin: clamp(1rem, 6vh, 3.5rem) auto;
+}
+
+.ct-auth-card .form-text {
+  margin-top: .35rem;
+}
+
+.ct-form .form-label {
+  font-size: .8125rem;
+  font-weight: 500;
+  color: var(--ct-text);
+}
+
+.ct-form .form-control {
+  min-height: 2.5rem;
+}
+
+.ct-form .invalid-feedback a,
+.ct-form .form-text a {
+  font-weight: 500;
+}
+
+.ct-admin-card .card-header-tabs {
+  margin-bottom: -.5rem;
+}
+
+.ct-admin-card .nav-tabs .nav-link {
+  color: var(--ct-muted);
+  font-size: .875rem;
+  font-weight: 500;
+}
+
+.ct-admin-card .nav-tabs .nav-link.active {
+  color: var(--ct-primary);
+  font-weight: 600;
+}
+
+.ct-file-preview-image {
+  max-width: 8rem;
+  max-height: 5rem;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius-sm);
+  background: #fff;
+  padding: .25rem;
+}
+
 .ct-card {
   border: 1px solid var(--ct-border);
   border-radius: var(--ct-radius);

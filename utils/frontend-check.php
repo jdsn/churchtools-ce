@@ -43,12 +43,28 @@ ct_check(
   ct_frontend_layout_for('admin/frontend') === 'frontend'
 );
 ct_check(
+  'admin uses the new layout',
+  ct_frontend_layout_for('admin') === 'frontend'
+);
+ct_check(
   'churchwiki keeps the legacy layout',
   ct_frontend_layout_for('churchwiki') === 'legacy'
 );
 ct_check(
   'home uses the new layout',
   ct_frontend_layout_for('home') === 'frontend'
+);
+ct_check(
+  'login uses the new layout',
+  ct_frontend_layout_for('login') === 'frontend'
+);
+ct_check(
+  'password reset uses the new layout',
+  ct_frontend_layout_for('login/newpwd') === 'frontend'
+);
+ct_check(
+  'profile uses the new layout',
+  ct_frontend_layout_for('profile') === 'frontend'
 );
 ct_check(
   'unknown routes keep the legacy layout',
@@ -73,12 +89,26 @@ ct_check(
   strpos($mapping, 'admin/frontend = main/frontendPreview.php') !== false
 );
 ct_check(
+  'admin logo upload route is mapped',
+  strpos($mapping, 'admin/uploadLogo = main/admin.php') !== false
+);
+ct_check(
+  'admin script exists',
+  is_file($root . '/system/assets/admin.js')
+);
+ct_check(
   'preview page exists',
   is_file($root . '/system/main/frontendPreview.php')
 );
 ct_check(
   'new footer exists',
   is_file($root . '/system/includes/footer_frontend.php')
+);
+
+$kiosk = (string) file_get_contents($root . '/system/main/kiosk.php');
+ct_check(
+  'kiosk stays a standalone full-screen view',
+  strpos($kiosk, 'jquery') === false && strpos($kiosk, 'bootstrap-') === false
 );
 ct_check(
   'home stylesheet exists',

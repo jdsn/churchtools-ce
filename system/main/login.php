@@ -20,7 +20,8 @@ function login_main() {
     $form->addField("email", "", "INPUT_REQUIRED", t("email.or.username"), true);
     if (($email_prefill = getVarString("email")) !== "") $form->fields["email"]->setValue(ct_html($email_prefill));
     $form->addField("password", "", "PASSWORD", t("password"));
-	$form->fields["password"]->setError('<a href="#" id="newpwd">' . t('forgot.password') . '</a>'); //230220JT: Zusätzlich PW-Vergessen anzeigen, da nicht erst bei Fehleingabe
+    // Show the reset link as helper text, not as a validation error.
+    $form->fields["password"]->setHelp('<a href="#" id="newpwd">' . t('forgot.password') . '</a>');
     // TODO: when is this false?
     if (getConf("show_remember_me", 1 ) == 1) $form->addField("rememberMe", "", "CHECKBOX", t("remember.me"));
     $form->addButton(t("login"), "ok");
@@ -81,12 +82,21 @@ function login_main() {
       }
     }
 
-    $txt .= $form->render();
-    $txt .= '<script>jQuery("#newpwd").click(function(k,a) {
-         if (confirm("' . t('want.to.receive.new.password') . '")) {
-           window.location.href="?q=login/newpwd";
-            }
-          });</script>';
+    $txt .= '<div class="ct-auth-wrap"><div class="ct-card ct-auth-card"><div class="card-body p-4 p-md-5">';
+    $txt .= $form->renderBootstrap5();
+    $txt .= '</div></div></div>';
+    $txt .= '<script>
+      document.addEventListener("DOMContentLoaded", function () {
+        var link = document.getElementById("newpwd");
+        if (!link) return;
+        link.addEventListener("click", function (event) {
+          event.preventDefault();
+          if (window.confirm(' . json_encode(t('want.to.receive.new.password'), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ')) {
+            window.location.href = "?q=login/newpwd";
+          }
+        });
+      });
+    </script>';
   }
   // someone is already logged in
   else {
@@ -169,8 +179,7 @@ function validateLogin($form) {
     return false;
   }
   else {
-    $form->fields["password"]->setError(t('wrong.password') . ' <a href="#" id="newpwd">' . t('forgot.password') .
-         '</a>');
+    $form->fields["password"]->setError(t('wrong.password'));
     ct_log("Login failed: " . $form->fields["email"]->getValue() . " wrong password", 2, "-1", "login");
     return false;
   }
@@ -277,21 +286,31 @@ function login__newpwd() {
   $reset_id = getVarInt("id");
   if ($reset_token !== '' && $reset_id > 0) {
     $row = _login_get_reset_row($reset_token, $reset_id);
-    if (!$row) return '<div class="alert alert-error">' . t('login.string.too.old') . '</div>';
+    if (!$row) {
+      return '<div class="ct-auth-wrap"><div class="alert alert-warning">'
+           . t('login.string.too.old')
+           . '</div><p><a href="?q=login">' . t('back.to.login') . '</a></p></div>';
+    }
 
     $form = new CTForm("ResetPasswordForm", "validatePasswordReset");
     $form->setHeader(t('set.password'), t('to.change.password.complete.following.fields'));
     $form->addField("password", "", "PASSWORD", t('please.take.new.password'), true);
     $form->addField("password2", "", "PASSWORD", t('repeat.new.password'));
     $form->addButton(t('save'), "ok");
-    return $form->render();
+    return '<div class="ct-auth-wrap"><div class="ct-card ct-auth-card"><div class="card-body p-4 p-md-5">'
+         . $form->renderBootstrap5()
+         . '<p class="mt-3 mb-0"><a href="?q=login">' . t('back.to.login') . '</a></p>'
+         . '</div></div></div>';
   }
 
   $form = new CTForm("PasswordRequestForm", "validatePasswordResetRequest");
   $form->setHeader(t('forgot.password'), t('please.enter.valid.email'));
   $form->addField("email", "", "EMAIL", t('email'), true);
   $form->addButton(t('new.password'), "ok");
-  return $form->render();
+  return '<div class="ct-auth-wrap"><div class="ct-card ct-auth-card"><div class="card-body p-4 p-md-5">'
+       . $form->renderBootstrap5()
+       . '<p class="mt-3 mb-0"><a href="?q=login">' . t('back.to.login') . '</a></p>'
+       . '</div></div></div>';
 }
 
 /**

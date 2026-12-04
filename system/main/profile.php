@@ -55,6 +55,9 @@ function profile_main() {
   }
   $form->addField("newpassword1", "", "PASSWORD", t("new.password"));
   $form->addField("newpassword2", "", "PASSWORD", t("repeat.new.password"));
-  
-  return $form->render();
+
+  return '<div class="ct-page-header"><div><h1>' . ct_html(t('profile')) . '</h1></div></div>'
+       . '<div class="ct-card"><div class="card-body p-4 p-md-5">'
+       . $form->renderBootstrap5()
+       . '</div></div>';
 }

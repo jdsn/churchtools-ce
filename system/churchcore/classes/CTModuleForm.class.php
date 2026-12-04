@@ -23,10 +23,10 @@ class CTModuleForm extends CTForm {
     }
   }
 
-  public function render($withHtmlEncoding = true) {
+  public function render($withHtmlEncoding = true, $renderer = 'legacy') {
     $this->addButton(t('save'), "ok");
-    
-    return parent::render($withHtmlEncoding);
+
+    return parent::render($withHtmlEncoding, $renderer);
   }
 
 }

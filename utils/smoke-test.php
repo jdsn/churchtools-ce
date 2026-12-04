@@ -108,6 +108,12 @@ try {
   $loginPage = smoke_request($baseUrl . '/?q=login', null, $cookieJar);
   smoke_check('login page responds with HTTP 200', $loginPage['status'] === 200);
   smoke_check('login page has no PHP error output', !smoke_has_php_error($loginPage['body']));
+  smoke_check(
+    'login uses the new Bootstrap 5 shell',
+    strpos($loginPage['body'], 'bootstrap-5.3.9') !== false
+      && strpos($loginPage['body'], 'ct-auth-card') !== false
+      && strpos($loginPage['body'], 'jquery-') === false
+  );
 
   $token = '';
   if (preg_match('/name="csrf_token" value="([a-f0-9]+)"/', $loginPage['body'], $matches) === 1) {
@@ -131,6 +137,8 @@ try {
 
   $routes = array(
     'home' => '/?q=home',
+    'profile' => '/?q=profile',
+    'admin' => '/?q=admin',
     'churchdb' => '/?q=churchdb',
     'churchcal' => '/?q=churchcal',
     'churchservice' => '/?q=churchservice',
@@ -181,6 +189,24 @@ try {
   smoke_check(
     'home renders the dashboard shell',
     strpos($home, 'ct-home') !== false
+  );
+
+  $profile = $responses['profile']['body'];
+  smoke_check(
+    'profile uses the new Bootstrap 5 shell',
+    strpos($profile, 'bootstrap-5.3.9') !== false
+      && strpos($profile, 'ct-form-body') !== false
+      && strpos($profile, 'jquery-') === false
+  );
+
+  $admin = $responses['admin']['body'];
+  smoke_check(
+    'admin uses the new Bootstrap 5 shell',
+    strpos($admin, 'bootstrap-5.3.9') !== false
+      && strpos($admin, 'ct-admin-card') !== false
+      && strpos($admin, 'admin.js') !== false
+      && strpos($admin, 'data-ct-upload-url') !== false
+      && strpos($admin, 'jquery-') === false
   );
 
   $wiki = $responses['churchwiki']['body'];

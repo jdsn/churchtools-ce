@@ -110,7 +110,7 @@ class CTForm {
    *
    * @return string html content of form
    */
-  public function render($withHtmlEncoding = true) {
+  public function render($withHtmlEncoding = true, $renderer = 'legacy') {
     global $q_orig;
 
     // check if dada was sent
@@ -141,6 +141,10 @@ class CTForm {
         // if ($ret!=true)
         // return $ret;
       }
+    }
+
+    if ($renderer === 'bootstrap5') {
+      return $this->renderBootstrap5Markup();
     }
 
     // TODO: maybe use template?
@@ -174,6 +178,58 @@ class CTForm {
     $txt .= '</form>';
     if ($requiredFields) $txt .= '<p class="note">' . t("fields.with.asterisk.has.to.be.filled") . '</p>'.NL;
     $txt .= '</div>'.NL;
+
+    return $txt;
+  }
+
+  /**
+   * Render the form with Bootstrap 5 markup.
+   *
+   * New pages use this renderer so they can stay on the Bootstrap 5 shell
+   * without loading the legacy form styles. Existing pages keep using
+   * render() and its Bootstrap 2 markup.
+   *
+   * @param bool $withHtmlEncoding Whether submitted values should be escaped.
+   * @return string HTML form.
+   */
+  public function renderBootstrap5($withHtmlEncoding = true) {
+    return $this->render($withHtmlEncoding, 'bootstrap5');
+  }
+
+  /**
+   * Build the Bootstrap 5 form markup after submission processing.
+   *
+   * @return string HTML form.
+   */
+  private function renderBootstrap5Markup() {
+    $action = isset($_SERVER["REQUEST_URI"]) ? (string) $_SERVER["REQUEST_URI"] : '';
+    $requiredFields = false;
+
+    $txt = '<div class="ct-form">' . NL;
+    if ($this->header) $txt .= '<h1 class="h3 mb-2">' . $this->header . '</h1>';
+    if ($this->subheader) $txt .= '<p class="text-body-secondary mb-4">' . $this->subheader . '</p>';
+
+    $txt .= '<form class="ct-form-body" action="'
+          . htmlspecialchars($action, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+          . '" method="post">' . NL;
+    $txt .= ct_csrf_field() . NL;
+
+    foreach ($this->fields as $field) {
+      $txt .= $field->renderBootstrap5();
+      if ($field->isRequired()) $requiredFields = true;
+    }
+
+    $txt .= '<div class="d-flex flex-wrap align-items-center gap-2 mt-4">';
+    foreach ($this->buttons as $button) {
+      $txt .= $button->renderBootstrap5();
+    }
+    $txt .= '</div>';
+    $txt .= '</form>';
+
+    if ($requiredFields) {
+      $txt .= '<p class="form-text mt-3 mb-0">' . t("fields.with.asterisk.has.to.be.filled") . '</p>' . NL;
+    }
+    $txt .= '</div>' . NL;
 
     return $txt;
   }
@@ -240,6 +296,7 @@ class CC_Field extends CC_HTMLElement {
   private $label;
   private $form;
   private $error = null;
+  private $help = null;
   public bool $autofocus = false;
 
 /**
@@ -315,6 +372,133 @@ class CC_Field extends CC_HTMLElement {
   }
 
   /**
+   * Set optional helper text shown below the field.
+   *
+   * @param string $txt Pre-translated helper HTML/text.
+   * @return void
+   */
+  public function setHelp($txt) {
+    $this->help = $txt;
+  }
+
+  public function getHelp() {
+    return $this->help;
+  }
+
+  /**
+   * Render a field with Bootstrap 5 markup.
+   *
+   * @return string HTML field.
+   */
+  public function renderBootstrap5() {
+    global $files_dir;
+
+    $id = $this->form->getName() . '_' . $this->getName();
+    $name = $this->form->getName() . '[' . $this->getName() . ']';
+    $required = $this->isRequired();
+    $txt = '';
+
+    if (in_array($this->fieldType, array("INPUT_OPTIONAL", "INPUT_REQUIRED", "EMAIL", "PASSWORD", "TEXTAREA"))) {
+      $txt .= '<div class="mb-3">';
+      $txt .= '<label class="form-label" for="' . htmlspecialchars($id, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">'
+            . $this->getLabel();
+      if ($required) $txt .= ' <span class="text-danger" aria-hidden="true">*</span>';
+      $txt .= '</label>';
+
+      $inputClasses = 'form-control' . ($this->error ? ' is-invalid' : '');
+      // Never echo submitted passwords back into the HTML.
+      $valueAttr = (isset($this->value) && $this->fieldType != "PASSWORD")
+        ? ' value="' . $this->value . '"' : '';
+      $requiredAttr = $required ? ' required' : '';
+      $autofocusAttr = $this->autofocus ? ' autofocus' : '';
+
+      if ($this->fieldType == "TEXTAREA") {
+        $txt .= '<textarea rows="6" class="' . $inputClasses . '" name="'
+              . htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" id="'
+              . htmlspecialchars($id, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"'
+              . $requiredAttr . $autofocusAttr . '>'
+              . ($this->value ? $this->value : '') . '</textarea>';
+      }
+      else {
+        $type = 'text';
+        if ($this->fieldType == "PASSWORD") $type = 'password';
+        elseif ($this->fieldType == "EMAIL") $type = 'email';
+        $txt .= '<input class="' . $inputClasses . '" type="' . $type . '" name="'
+              . htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" id="'
+              . htmlspecialchars($id, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"'
+              . $valueAttr . $requiredAttr . $autofocusAttr . '>';
+      }
+
+      if ($this->error) {
+        $txt .= '<div class="invalid-feedback">' . $this->error . '</div>';
+      }
+      if ($this->help) {
+        $txt .= '<div class="form-text">' . $this->help . '</div>';
+      }
+      $txt .= '</div>';
+    }
+    else if ($this->fieldType == "CHECKBOX") {
+      $txt .= '<div class="form-check mb-3">';
+      $txt .= '<input class="form-check-input" type="checkbox" name="'
+            . htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" id="'
+            . htmlspecialchars($id, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"'
+            . ($this->value ? ' checked' : '') . '>';
+      $txt .= '<label class="form-check-label" for="'
+            . htmlspecialchars($id, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">'
+            . $this->label . '</label>';
+      if ($this->error) {
+        $txt .= '<div class="invalid-feedback d-block">' . $this->error . '</div>';
+      }
+      if ($this->help) {
+        $txt .= '<div class="form-text">' . $this->help . '</div>';
+      }
+      $txt .= '</div>';
+    }
+    else if ($this->fieldType == "FILEUPLOAD") {
+      global $base_url;
+
+      $hiddenId = $id . '_value';
+      $previewId = $id . '_preview';
+      $value = (string) $this->value;
+      $filesUrl = rtrim((string) $base_url, '/') . '/' . ltrim((string) $files_dir, '/');
+      $previewUrl = $value !== ''
+        ? $filesUrl . '/files/logo/' . rawurlencode($value)
+        : '';
+
+      $txt .= '<div class="mb-3">';
+      $txt .= '<label class="form-label" for="'
+            . htmlspecialchars($id, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">'
+            . $this->getLabel() . '</label>';
+      $txt .= '<div class="ct-file-upload" data-ct-upload-url="?q=admin/uploadLogo"'
+            . ' data-ct-upload-target="' . htmlspecialchars($hiddenId, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"'
+            . ' data-ct-upload-preview="' . htmlspecialchars($previewId, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">';
+      $txt .= '<input type="hidden" name="' . htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+            . '" id="' . htmlspecialchars($hiddenId, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+            . '" value="' . htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">';
+      $txt .= '<input class="form-control" type="file" id="'
+            . htmlspecialchars($id, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" accept="image/png,image/jpeg,image/gif,image/webp">';
+      $txt .= '<div class="form-text" data-ct-upload-status></div>';
+      $txt .= '<div class="mt-2 ct-file-preview' . ($previewUrl === '' ? ' d-none' : '') . '">';
+      $txt .= '<img id="' . htmlspecialchars($previewId, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"'
+            . ' alt="" class="ct-file-preview-image"'
+            . ($previewUrl !== '' ? ' src="' . htmlspecialchars($previewUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"' : '')
+            . '>';
+      $txt .= ' <button type="button" class="btn btn-sm btn-outline-danger" data-ct-upload-remove>'
+            . t('delete') . '</button>';
+      $txt .= '</div>';
+      $txt .= '</div>';
+      $txt .= '</div>';
+    }
+    else {
+      $txt .= '<div class="alert alert-warning py-2">Field type '
+            . htmlspecialchars((string) $this->fieldType, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+            . ' is not implemented.</div>';
+    }
+
+    return $txt;
+  }
+
+  /**
    * TODO: is it important to use getVar() with empty functions rather then $this->var which can be used inside " "?
    * @return string
    */
@@ -337,9 +521,11 @@ class CC_Field extends CC_HTMLElement {
         $txt .= '<input class="span3" name="'.$this->form->getName().'['.$this->getName().']" id="'.
                   $this->form->getName(). '_'. $this->getName(). '" ';
         $txt .= ($this->fieldType == "PASSWORD" ? 'type="password" ' : 'type="text" ').
-                  (isset($this->value) ? ' value="'. $this->value. '" ' : ''). ($this->autofocus ? ' autofocus="autofocus"/>' : '/>').NL;
+                  ((isset($this->value) && $this->fieldType != "PASSWORD") ? ' value="'. $this->value. '" ' : '').
+                  ($this->autofocus ? ' autofocus="autofocus"/>' : '/>').NL;
       }
       if ($this->error) $txt .= '<span class="help-inline error">' . $this->error . '</span>';
+      if ($this->help) $txt .= '<span class="help-block">' . $this->help . '</span>';
       $txt .= '</div>'.NL;
     }
     else if ($this->fieldType == "CHECKBOX") {
@@ -423,6 +609,17 @@ class CC_Button extends CC_HTMLElement {
   public function render() {
     return '<button class="'. $this->getClass(). '" type="submit" name="'. $this->getName(). '">'. '
             <i class="icon-'.$this->icon.'"></i> '. $this->label. '</button>'.NL;
+  }
+
+  /**
+   * Render the button with Bootstrap 5 markup.
+   *
+   * @return string HTML button.
+   */
+  public function renderBootstrap5() {
+    return '<button class="btn btn-primary" type="submit" name="'
+         . htmlspecialchars($this->getName(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">'
+         . $this->label . '</button>' . NL;
   }
 
 }

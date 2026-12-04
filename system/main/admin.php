@@ -8,9 +8,6 @@
 function admin_main() {
   global $config;
 
-  drupal_add_css(ASSETS . '/fileuploader/fileuploader.css');
-  drupal_add_js(ASSETS . '/fileuploader/fileuploader.js');
-
   $form = new CTForm('AdminForm', 'admin_saveSettings');
 
   $form->addField('site_name', '', 'INPUT_REQUIRED', t('site.name'))
@@ -86,7 +83,7 @@ function admin_main() {
 
   $form->addButton(t('save'), 'ok');
 
-  $txtCommonForm =  $form->render(false);
+  $txtCommonForm = $form->renderBootstrap5(false);
 
   // iterate through modules getting the admin forms
   $m = array ();
@@ -94,31 +91,43 @@ function admin_main() {
     include_once (constant(strtoupper($module)) . "/$module.php");
     if (function_exists($module . "_getAdminForm")) {
       $form = call_user_func($module . "_getAdminForm");
-      if ($form) $m[$module] = $form->render();
+      if ($form) $m[$module] = $form->renderBootstrap5();
     }
   }
 
-  $txt = '<h1>' . t("settings.for", getConf("site_name")) . '</h1>
-      <p>' . t('admin.settings.info.text') . '</p>
-      <div class="tabbable">
-        <ul class="nav nav-tabs">
-          <li class="active"><a href="#tab1" data-toggle="tab">' . t("general") . '</a></li>';
+  $txt = '<div class="ct-page-header"><div>';
+  $txt .= '<h1>' . t("settings.for", getConf("site_name")) . '</h1>';
+  $txt .= '<p class="ct-muted mb-0">' . t('admin.settings.info.text') . '</p>';
+  $txt .= '</div></div>';
+
+  $txt .= '<div class="ct-card ct-admin-card">';
+  $txt .= '<div class="card-header p-0"><ul class="nav nav-tabs card-header-tabs px-2 pt-1" role="tablist">';
+  $txt .= '<li class="nav-item" role="presentation">'
+        . '<button class="nav-link active" id="tab-general-link" data-bs-toggle="tab"'
+        . ' data-bs-target="#tab-general" type="button" role="tab"'
+        . ' aria-controls="tab-general" aria-selected="true">' . t("general") . '</button></li>';
   foreach ($modules as $module) {
     if (isset($m[$module]) && getConf($module . "_name")) {
-      $txt .= '
-          <li><a href="#tab' . $module . '" data-toggle="tab">' . getConf($module . "_name") . '</a></li>';
+      $tabId = 'tab-' . preg_replace('/[^A-Za-z0-9_-]/', '', (string) $module);
+      $txt .= '<li class="nav-item" role="presentation">'
+            . '<button class="nav-link" id="' . ct_html($tabId) . '-link" data-bs-toggle="tab"'
+            . ' data-bs-target="#' . ct_html($tabId) . '" type="button" role="tab"'
+            . ' aria-controls="' . ct_html($tabId) . '" aria-selected="false">'
+            . ct_html(getConf($module . "_name")) . '</button></li>';
     }
   }
-  $txt .= '
-        </ul>
-        <div class="tab-content">
-        <div class="tab-pane active" id="tab1">' . $txtCommonForm . '</div>';
+  $txt .= '</ul></div>';
+  $txt .= '<div class="card-body p-4 p-md-5"><div class="tab-content">';
+  $txt .= '<div class="tab-pane fade show active" id="tab-general" role="tabpanel"'
+        . ' aria-labelledby="tab-general-link">' . $txtCommonForm . '</div>';
 
   foreach ($modules as $module) if (isset($m[$module])) {
-    $txt .= '<div class="tab-pane" id="tab' . $module . '">' . $m[$module] . '</div>';
+    $tabId = 'tab-' . preg_replace('/[^A-Za-z0-9_-]/', '', (string) $module);
+    $txt .= '<div class="tab-pane fade" id="' . ct_html($tabId) . '" role="tabpanel">'
+          . $m[$module] . '</div>';
   }
 
-  $txt .= '</div></div>';
+  $txt .= '</div></div></div>';
 
   return $txt;
 }
@@ -175,6 +184,78 @@ function admin__uploadfile() {
 
   include_once (CHURCHCORE . "/uploadFile.php");
   churchcore__uploadFile();
+}
+
+/**
+ * Upload a site logo for the new admin form.
+ *
+ * This replaces the jQuery uploader for the Bootstrap 5 page. The file is
+ * stored below sites/<site>/files/logo and its filename is written to the
+ * hidden form field. The configuration value is only changed when the form is
+ * saved.
+ *
+ * @return void
+ */
+function admin__uploadlogo() {
+  global $files_dir;
+
+  if (!user_access("administer settings", "churchcore")) {
+    drupal_json_output(jsend()->error(t('no.permission.for', t('admin.settings'))), 403);
+  }
+  if (!ct_csrf_validate()) {
+    drupal_json_output(jsend()->error(t('error.occured')), 403);
+  }
+  if (!isset($_FILES['logo']) || !is_array($_FILES['logo'])) {
+    drupal_json_output(jsend()->fail(t('no.uploaded.files')));
+  }
+
+  $file = $_FILES['logo'];
+  if (!isset($file['error']) || $file['error'] !== UPLOAD_ERR_OK) {
+    drupal_json_output(jsend()->fail(t('could.not.save.file.upload.canceled.or.server.error')));
+  }
+  if (!isset($file['tmp_name']) || !is_uploaded_file($file['tmp_name'])) {
+    drupal_json_output(jsend()->fail(t('no.uploaded.files')));
+  }
+
+  $sizeLimit = ($s = (int) getConf('max_uploadfile_size_kb')) > 0 ? $s * 1024 : 10 * 1024 * 1024;
+  if ((int) $file['size'] > $sizeLimit) {
+    drupal_json_output(jsend()->fail(t('file.is.to.large')));
+  }
+
+  $extension = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
+  $allowed = array(
+    'png'  => 'image/png',
+    'jpg'  => 'image/jpeg',
+    'jpeg' => 'image/jpeg',
+    'gif'  => 'image/gif',
+    'webp' => 'image/webp',
+  );
+  if (!isset($allowed[$extension])) {
+    drupal_json_output(jsend()->fail(t('invalid.fileextension.should.be.one.of.this', 'png, jpg, jpeg, gif, webp')));
+  }
+
+  $image = @getimagesize($file['tmp_name']);
+  if (!$image || !isset($image['mime']) || $image['mime'] !== $allowed[$extension]
+      || (int) $image[0] <= 0 || (int) $image[1] <= 0) {
+    drupal_json_output(jsend()->fail(t('invalid.fileextension.should.be.one.of.this', 'png, jpg, jpeg, gif, webp')));
+  }
+
+  $dir = rtrim((string) $files_dir, '/\\') . '/files/logo';
+  if (!is_dir($dir) && !@mkdir($dir, 0750, true)) {
+    drupal_json_output(jsend()->error(t('error.occured')));
+  }
+  if (!is_writable($dir)) {
+    drupal_json_output(jsend()->error(t('permission.denied.write.dir', $dir)));
+  }
+
+  $filename = 'logo_' . bin2hex(random_bytes(8)) . '.' . $extension;
+  $target = $dir . '/' . $filename;
+  if (!move_uploaded_file($file['tmp_name'], $target)) {
+    drupal_json_output(jsend()->error(t('could.not.save.file.upload.canceled.or.server.error')));
+  }
+  @chmod($target, 0640);
+
+  drupal_json_output(jsend()->success(array('filename' => $filename)));
 }
 
 function admin__ajax() {

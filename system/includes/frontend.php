@@ -14,8 +14,12 @@
  */
 function ct_frontend_new_routes() {
   return array(
+    'admin',
     'admin/frontend',
     'home',
+    'login',
+    'login/newpwd',
+    'profile',
   );
 }
 

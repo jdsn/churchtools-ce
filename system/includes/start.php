@@ -757,7 +757,9 @@ function churchtools_app() {
   if (getConf("test")) $sitename .= " TEST ";
   $logo = ($logo = getConf("site_logo")) ? "$files_dir/files/logo/$logo" : '';
 
-  $frontend_layout = ct_frontend_layout_for((string) $q_orig);
+  // Use the effective route: an unauthorized request is redirected to the
+  // login handler, and that page should render in the new login shell too.
+  $frontend_layout = ct_frontend_layout_for((string) $q);
   if ($frontend_layout === 'frontend') {
     include (INCLUDES . "/header_frontend.php");
     echo $content;

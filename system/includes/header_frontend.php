@@ -19,7 +19,10 @@ if ($frontend_module !== '' && ($configured = getConf($frontend_module . "_name"
 }
 if ($frontend_title === '') {
   if ($q === 'home') $frontend_title = t('home');
+  elseif ($q === 'admin') $frontend_title = t('admin.settings');
   elseif ($q === 'admin/frontend') $frontend_title = t('frontend.preview');
+  elseif ($q === 'login' || $q === 'login/newpwd') $frontend_title = t('login');
+  elseif ($q === 'profile') $frontend_title = t('profile');
   else $frontend_title = (string) $q;
 }
 
@@ -33,6 +36,7 @@ if (isset($user) && is_object($user)) {
 
 $frontend_config = array(
   'baseUrl' => (string) $base_url,
+  'filesUrl' => rtrim((string) $base_url, '/') . '/' . ltrim((string) $files_dir, '/'),
   'route' => (string) $q,
   'csrfToken' => ct_csrf_token(),
   'assets' => array(
@@ -53,7 +57,7 @@ $frontend_config = array(
   <?= ct_frontend_css('theme.css') ?>
 
   <link href="<?= ct_html(rtrim((string) $base_url, '/') . '/' . ASSETS . '/frontend.css?v=' . rawurlencode((string) JS_VERSION)) ?>" rel="stylesheet">
-  <?= ct_frontend_css('home.css') ?>
+  <?php if ($q === 'home'): ?><?= ct_frontend_css('home.css') ?><?php endif; ?>
 
   <script>
   window.CT = <?= json_encode($frontend_config, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
@@ -61,6 +65,7 @@ $frontend_config = array(
   <?= ct_frontend_js('bootstrap-5.3.9/js/bootstrap.bundle.min.js', 'defer', ct_frontend_asset_version('bootstrap5')) ?>
   <script defer src="<?= ct_html(rtrim((string) $base_url, '/') . '/' . ASSETS . '/frontend.js?v=' . rawurlencode((string) JS_VERSION)) ?>"></script>
   <?php if ($q === 'home'): ?><?= ct_frontend_js('home.js', 'defer') ?><?php endif; ?>
+  <?php if ($q === 'admin'): ?><?= ct_frontend_js('admin.js', 'defer') ?><?php endif; ?>
 </head>
 <body class="ct-frontend">
   <a class="visually-hidden-focusable" href="#ct-main"><?= t('to.the.content') ?></a>
@@ -109,7 +114,7 @@ $frontend_config = array(
               <li><a class="dropdown-item" href="?q=logout&amp;csrf_token=<?= ct_html(ct_csrf_token()) ?>"><?= t('logout') ?></a></li>
             </ul>
           </div>
-        <?php else: ?>
+        <?php elseif ($q !== 'login' && $q !== 'login/newpwd'): ?>
           <a class="btn btn-primary" href="?q=login"><?= t('login') ?></a>
         <?php endif; ?>
       </div>
