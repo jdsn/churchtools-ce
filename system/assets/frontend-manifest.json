@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "updated": "2026-12-04",
+  "assets": {
+    "bootstrap5": {
+      "version": "5.3.9",
+      "license": "MIT",
+      "homepage": "https://getbootstrap.com/",
+      "files": [
+        {
+          "path": "bootstrap-5.3.9/css/bootstrap.min.css",
+          "url": "https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css",
+          "sha256": "9caac977a0af0c2229abd397eee3345899c4020da2a1a0b711c1cc543fe3719d"
+        },
+        {
+          "path": "bootstrap-5.3.9/js/bootstrap.bundle.min.js",
+          "url": "https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js",
+          "sha256": "4ad2ad30a7df1fa0a615c4cfeb1aeffbe92019a8dff0262c99464acbd56dca5c"
+        },
+        {
+          "path": "bootstrap-5.3.9/LICENSE",
+          "url": "https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/LICENSE",
+          "sha256": "bc0cd18d94c028f1c0b62ec9fdaddcb9921c1e07c29cf52dc7df8cca9daf2488"
+        }
+      ]
+    }
+  },
+  "legacy": {
+    "bootstrap2": {
+      "version": "2.3.2",
+      "path": "bootstrap-2.3.2",
+      "status": "legacy-island"
+    },
+    "jquery": {
+      "version": "3.7.1",
+      "path": "jquery-3.7.1",
+      "status": "legacy-island"
+    },
+    "jquery-migrate": {
+      "version": "3.4.1",
+      "path": "jquery-3.7.1",
+      "status": "legacy-island"
+    },
+    "jquery-ui": {
+      "version": "1.10.3",
+      "path": "jquery-ui-1.10.3",
+      "status": "legacy-island"
+    },
+    "jquery-ui-duplicate": {
+      "version": "1.13.3",
+      "path": "jquery-ui-1.13.3",
+      "status": "unused-candidate"
+    },
+    "bootstrap3": {
+      "version": "3.4.1",
+      "path": "bootstrap-3.4.1",
+      "status": "unused-candidate"
+    },
+    "fullcalendar": {
+      "version": "3.10.5",
+      "path": "fullcalendar-3.10.5",
+      "status": "legacy-island"
+    },
+    "ckeditor": {
+      "version": "4.4.5",
+      "path": "ckeditor",
+      "status": "replace-urgently"
+    },
+    "tablesorter": {
+      "version": "1.1",
+      "path": "tablesorter",
+      "status": "legacy-island"
+    },
+    "fileuploader": {
+      "version": "unknown",
+      "path": "fileuploader",
+      "status": "legacy-island"
+    },
+    "mediaelements": {
+      "version": "unknown",
+      "path": "mediaelements",
+      "status": "legacy-island"
+    },
+    "dynatree": {
+      "version": "1.2.4",
+      "path": "dynatree",
+      "status": "legacy-island"
+    },
+    "pivottable": {
+      "version": "unknown",
+      "path": "pivottable",
+      "status": "legacy-island"
+    },
+    "flot": {
+      "version": "0.7",
+      "path": "flot",
+      "status": "unused-candidate"
+    }
+  }
+}
