@@ -9,6 +9,11 @@
  *   index.php?q=churchcal/api&v=1&resource=my-services
  *   index.php?q=churchcal/api&v=1&resource=absents[&cal_ids=1,2|&person_id=3]
  *   index.php?q=churchcal/api&v=1&resource=resource&resource_id=1,2
+ *   index.php?q=churchcal/api&v=1&resource=shares&cat_id=1
+ *   index.php?q=churchcal/api&v=1&resource=allowed-people&category_id=1
+ *   index.php?q=churchcal/api&v=1&resource=event-templates
+ *   index.php?q=churchcal/api&v=1&resource=allowed-groups
+ *   index.php?q=churchcal/api&v=1&resource=allowed-persons
  *
  * The endpoints delegate to the existing ChurchCal database functions so the
  * calendar keeps its current permission rules and date formats. The response
@@ -159,6 +164,47 @@ try {
       $personId = getVarInt('person_id', 0);
       if ($personId > 0) $params['person_id'] = $personId;
       churchcal_api_success(churchcal_getAbsents($params));
+      break;
+
+    case 'shares':
+      churchcal_api_require_login();
+      churchcal_api_require('view', 'churchcal');
+      $catId = getVarInt('cat_id', 0);
+      if ($catId <= 0) {
+        churchcal_api_error('missing_category', 'The cat_id parameter is required.', 422);
+      }
+      churchcal_api_success(churchcal_getShares(array('cat_id' => $catId)));
+      break;
+
+    case 'allowed-people':
+      churchcal_api_require_login();
+      churchcal_api_require('view', 'churchcal');
+      $categoryId = getVarInt('category_id', 0);
+      if ($categoryId <= 0) {
+        churchcal_api_error('missing_category', 'The category_id parameter is required.', 422);
+      }
+      $allowed = churchcal_getAllowedCategories(true, true);
+      if (!isset($allowed[$categoryId])) {
+        churchcal_api_error('forbidden', 'No permission to read this calendar category.', 403);
+      }
+      $module = new CTChurchCalModule('churchcal');
+      churchcal_api_success($module->getAllowedPeopleForCalender(array('category_id' => $categoryId)));
+      break;
+
+    case 'event-templates':
+      churchcal_api_require_login();
+      churchcal_api_require('view', 'churchcal');
+      churchcal_api_success(churchcore_getTableData('cs_eventtemplate', 'sortkey'));
+      break;
+
+    case 'allowed-groups':
+      churchcal_api_require('view', 'churchdb');
+      churchcal_api_success(churchcal_getAllowedGroups());
+      break;
+
+    case 'allowed-persons':
+      churchcal_api_require('view', 'churchdb');
+      churchcal_api_success(churchcal_getAllowedPersons());
       break;
 
     case 'resource':

@@ -17,7 +17,7 @@ function calRead(obj, callback) {
     window.ChurchCalApi.read(obj, callback);
     return;
   }
-  churchInterface.jsendRead(obj, callback);
+  churchInterface.jsendRead.apply(churchInterface, arguments);
 }
 
 /**
@@ -1071,7 +1071,7 @@ function _renderViewInvite(elem) {
   var rows = new Array();
   rows.push('<div id="meeting-request">'+form_renderImage({src:"loading.gif"})+'</div>');
   elem.find("#cal_content").html(rows.join(""));
-  churchInterface.jsendRead({func:"getAllowedPeopleForCalender", category_id:currentEvent.category_id}, function(ok, data) {
+  calRead({func:"getAllowedPeopleForCalender", category_id:currentEvent.category_id}, function(ok, data) {
     var form = new CC_Form();
     var invitable=false;
     if (data.length==0)
@@ -1187,7 +1187,7 @@ function _renderViewInvite(elem) {
  */
 function _renderViewChurchService(elem) {
   if (masterData.eventTemplate==null) {
-    churchInterface.jsendRead({func:"getEventTemplates"}, function(ok, data) {
+    calRead({func:"getEventTemplates"}, function(ok, data) {
       if (!ok) 
       $.alert(_("template.load.error")+" "+data,{title: _('error'), confirmButton: _('close')});
       else {
@@ -2480,7 +2480,7 @@ function filterMultiselect(name, label) {
 
 function _loadAllowedGroups(func) {
   var elem=form_showCancelDialog(_("load.data"),"");
-  churchInterface.jsendRead({func:"getAllowedGroups"}, function(ok, data) {
+  calRead({func:"getAllowedGroups"}, function(ok, data) {
     elem.dialog("close");
     if (!ok) {
       $.alert(_("error.while.loading")+" "+_("group")+": "+data,{title: _('error'), confirmButton: _('close')});
@@ -2496,7 +2496,7 @@ function _loadAllowedGroups(func) {
 
 function _loadAllowedPersons(func) {
   var elem=form_showCancelDialog(_("load.data"),"");
-  churchInterface.jsendRead({func:"getAllowedPersons"}, function(ok, data) {
+  calRead({func:"getAllowedPersons"}, function(ok, data) {
     elem.dialog("close");
     if (!ok) {
       $.alert(_("error.while.loading")+" "+_("person")+": "+data,{title: _('error'), confirmButton: _('close')});
@@ -2607,7 +2607,7 @@ function shareCategory(cat_id, privat_yn, oeffentlich_yn) {
     return false;
   }
   var dlg=form_showCancelDialog(_("load.data"),"");
-  churchInterface.jsendRead({func:"getShares", cat_id:cat_id}, function(ok, data) {
+  calRead({func:"getShares", cat_id:cat_id}, function(ok, data) {
     dlg.dialog("close");
     if (!ok) 
       $.alert(_("error.occured2")+" "+data,{title: _('error'), confirmButton: _('close')});

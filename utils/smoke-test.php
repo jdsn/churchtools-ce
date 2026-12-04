@@ -326,6 +326,26 @@ try {
       && array_key_exists('data', $calEventsJson)
   );
 
+  $calReadUrls = array(
+    'shares' => array('resource' => 'shares', 'cat_id' => (string) $calCategoryId),
+    'event templates' => array('resource' => 'event-templates'),
+    'allowed groups' => array('resource' => 'allowed-groups'),
+  );
+  foreach ($calReadUrls as $calLabel => $calParams) {
+    $calReadUrl = $baseUrl . '/index.php?' . http_build_query(array_merge(array(
+      'q' => 'churchcal/api',
+      'v' => '1',
+    ), $calParams), '', '&', PHP_QUERY_RFC3986);
+    $calReadResponse = smoke_request($calReadUrl, null, $cookieJar);
+    $calReadJson = json_decode($calReadResponse['body'], true);
+    smoke_check(
+      'churchcal ' . $calLabel . ' API returns typed data',
+      $calReadResponse['status'] === 200
+        && is_array($calReadJson)
+        && array_key_exists('data', $calReadJson)
+    );
+  }
+
   $cal = $responses['churchcal']['body'];
   smoke_check(
     'churchcal uses the Bootstrap 5 shell',

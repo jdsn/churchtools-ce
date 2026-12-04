@@ -99,7 +99,12 @@
     getBirthdays: 'birthdays',
     getMyServices: 'my-services',
     getAbsents: 'absents',
-    getResource: 'resource'
+    getResource: 'resource',
+    getShares: 'shares',
+    getAllowedPeopleForCalender: 'allowed-people',
+    getEventTemplates: 'event-templates',
+    getAllowedGroups: 'allowed-groups',
+    getAllowedPersons: 'allowed-persons'
   };
 
   /**
@@ -132,6 +137,12 @@
     }
     else if (resource === 'resource') {
       params.resource_id = joined(obj.resource_id);
+    }
+    else if (resource === 'shares') {
+      params.cat_id = obj.cat_id;
+    }
+    else if (resource === 'allowed-people') {
+      params.category_id = obj.category_id;
     }
 
     request(resource, params, function (json) {
