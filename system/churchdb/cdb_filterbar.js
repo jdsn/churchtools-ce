@@ -319,19 +319,28 @@
    */
   function openOverlay(view, defs) {
     var overlay = $('#cdb_filter_overlay');
-    var property = $('#cdb_filter_property');
+    var propertyStep = $('#cdb_filter_property_step');
+    var valueStep = $('#cdb_filter_value_step');
     var valueWrap = $('#cdb_filter_value');
     var apply = $('#cdb_filter_apply');
-    overlay.show();
-    property.focus();
+    var selectedLabel = $('#cdb_filter_selected_property');
+    var selectedDef = null;
 
-    function renderValue() {
-      var def = defs[parseInt(property.val(), 10)];
+    function reset() {
+      selectedDef = null;
+      overlay.show();
+      propertyStep.show();
+      valueStep.hide();
+      valueWrap.empty();
+      apply.prop('disabled', true);
+      propertyStep.find('.cdb-filter-property').first().trigger('focus');
+    }
+
+    function renderValue(def) {
       valueWrap.html('');
-      apply.prop('disabled', !def);
-      if (!def) return;
       if (def.type === 'checkbox') {
         valueWrap.html('<span class="cdb-filter-hint">' + _('cdb.filter.active') + '</span>');
+        apply.prop('disabled', false);
         return;
       }
       if (def.options) {
@@ -342,32 +351,53 @@
         }
         html += '</select>';
         valueWrap.html(html);
+        $('#cdb_filter_value_select').trigger('focus');
       }
       else {
         valueWrap.html('<input id="cdb_filter_value_text" class="cdb-filter-input" type="text">');
+        $('#cdb_filter_value_text').trigger('focus');
       }
+      apply.prop('disabled', false);
     }
 
-    property.off('change.cdbfilter').on('change.cdbfilter', renderValue);
-    renderValue();
+    function selectProperty(index) {
+      selectedDef = defs[index];
+      if (!selectedDef) return;
+      selectedLabel.text(selectedDef.label);
+      propertyStep.hide();
+      valueStep.show();
+      renderValue(selectedDef);
+    }
+
+    propertyStep.find('.cdb-filter-property').off('click.cdbfilter').on('click.cdbfilter', function () {
+      selectProperty(parseInt($(this).attr('data-index'), 10));
+    });
+
+    $('#cdb_filter_change_property').off('click.cdbfilter').on('click.cdbfilter', function () {
+      propertyStep.show();
+      valueStep.hide();
+      apply.prop('disabled', true);
+      propertyStep.find('.cdb-filter-property').first().trigger('focus');
+    });
 
     apply.off('click.cdbfilter').on('click.cdbfilter', function () {
-      var def = defs[parseInt(property.val(), 10)];
-      if (!def) return;
+      if (!selectedDef) return;
       var value = '';
-      if (def.type !== 'checkbox') {
+      if (selectedDef.type !== 'checkbox') {
         value = $('#cdb_filter_value_select').length
           ? $('#cdb_filter_value_select').val()
           : $('#cdb_filter_value_text').val();
         if (value == null || String(value).trim() === '') return;
         value = String(value).trim();
       }
-      applyFilter(view, def, value);
+      applyFilter(view, selectedDef, value);
     });
 
     $('#cdb_filter_cancel').off('click.cdbfilter').on('click.cdbfilter', function () {
       overlay.hide();
     });
+
+    reset();
   }
 
   /**
@@ -409,14 +439,22 @@
     }
     html += '</div>';
     html += '<div class="cdb-filter-overlay" id="cdb_filter_overlay" style="display:none">';
-    html += '<label for="cdb_filter_property">' + _('cdb.filter.property') + '</label>';
-    html += '<select id="cdb_filter_property" class="cdb-filter-input"><option value="">'
-      + _('cdb.filter.select') + '</option>';
+    html += '<div id="cdb_filter_property_step">';
+    html += '<label>' + _('cdb.filter.property') + '</label>';
+    html += '<div class="cdb-filter-properties">';
     for (var i = 0; i < defs.length; i++) {
-      html += '<option value="' + i + '">' + $('<div>').text(defs[i].label).html() + '</option>';
+      html += '<button type="button" class="cdb-filter-property" data-index="' + i + '">'
+        + $('<div>').text(defs[i].label).html() + '</button>';
     }
-    html += '</select>';
-    html += '<label for="cdb_filter_value">' + _('cdb.filter.value') + '</label>';
+    html += '</div>';
+    html += '<div class="cdb-filter-overlay-actions">';
+    html += '<button type="button" class="btn btn-small" id="cdb_filter_cancel">' + _('cancel') + '</button>';
+    html += '</div></div>';
+    html += '<div id="cdb_filter_value_step" style="display:none">';
+    html += '<div class="cdb-filter-selected-property"><span id="cdb_filter_selected_property"></span>';
+    html += '<button type="button" class="cdb-filter-change" id="cdb_filter_change_property">'
+      + _('cdb.filter.change') + '</button></div>';
+    html += '<label>' + _('cdb.filter.value') + '</label>';
     html += '<div id="cdb_filter_value"></div>';
     html += '<div class="cdb-filter-overlay-actions">';
     html += '<button type="button" class="btn btn-small" id="cdb_filter_cancel">' + _('cancel') + '</button>';

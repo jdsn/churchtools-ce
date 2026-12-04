@@ -109,6 +109,65 @@
   box-shadow: 0 12px 32px rgb(0 0 0 / .16);
 }
 
+.cdb-filter-properties {
+  display: flex;
+  flex-direction: column;
+  max-height: 240px;
+  margin-bottom: 10px;
+  overflow-y: auto;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius-sm);
+  background: #fff;
+}
+
+.cdb-filter-property {
+  padding: 7px 9px;
+  border: 0;
+  border-bottom: 1px solid #edf1f4;
+  background: transparent;
+  color: var(--ct-text);
+  font-family: var(--ct-font-sans);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cdb-filter-property:last-child {
+  border-bottom: 0;
+}
+
+.cdb-filter-property:hover,
+.cdb-filter-property:focus {
+  background: #eef7f9;
+  color: #1d5c67;
+  outline: none;
+}
+
+.cdb-filter-selected-property {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-bottom: 10px;
+  padding: 6px 8px;
+  border: 1px solid #b9d9e2;
+  border-radius: var(--ct-radius-sm);
+  background: #eef7f9;
+  color: #1d5c67;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cdb-filter-change {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ct-primary);
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .cdb-filter-overlay label {
   display: block;
   margin-bottom: 4px;
