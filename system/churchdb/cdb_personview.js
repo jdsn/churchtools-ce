@@ -2999,7 +2999,7 @@ PersonView.prototype.renderDetailsBootstrap5Markup = function (id, a, changeowna
   html += _ctDetailFollowups(id, a);
 
   html += '<div class="row g-4 ct-person-detail-grid">';
-  html += '<div class="col-xl-5 col-lg-6">';
+  html += '<div class="col-xl-5 col-lg-6 ct-detail-column">';
   html += '<section class="ct-detail-card"><div class="ct-detail-card-header"><h4>Kontakt &amp; Stammdaten</h4></div>';
   html += '<div class="ct-detail-fields">';
   html += t.renderFieldsBootstrap5(masterData.fields.f_address, a, changeownaddress || masterData.auth.write || personLeader, autharr);
@@ -3051,7 +3051,7 @@ PersonView.prototype.renderDetailsBootstrap5Markup = function (id, a, changeowna
   }
   html += '</div>';
 
-  html += '<div class="col-xl-4 col-lg-6">';
+  html += '<div class="col-xl-4 col-lg-6 ct-detail-column">';
   html += '<section class="ct-detail-card"><div class="ct-detail-card-header"><h4>Gruppen</h4></div><div class="ct-detail-group-types">';
   each(churchcore_sortMasterData(masterData.groupTypes), function (k, gt) {
     if (!((masterData.auth.viewalldetails)
@@ -3084,9 +3084,9 @@ PersonView.prototype.renderDetailsBootstrap5Markup = function (id, a, changeowna
   html += '</div></section>';
   html += '</div>';
 
-  html += '<div class="col-xl-3 col-lg-12">';
+  html += '<div class="col-xl-3 col-lg-12 ct-detail-column">';
   if (masterData.auth.viewtags || personLeader) {
-    html += '<section class="ct-detail-card"><div class="ct-detail-card-header"><h4>Tags</h4></div><div class="ct-detail-tags">'
+    html += '<section class="ct-detail-card ct-detail-tags-card"><div class="ct-detail-card-header"><h4>Tags</h4></div><div class="ct-detail-tags">'
       + t.renderTags(a.tags, masterData.auth.write || personLeader, id) + '</div></section>';
   }
   html += _ctDetailComments(id, a, t);

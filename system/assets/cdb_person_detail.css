@@ -106,18 +106,22 @@
   padding: 1.25rem;
   --bs-gutter-x: 1rem;
   --bs-gutter-y: 1rem;
+  align-items: start;
+}
+
+.ct-detail-column {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
 }
 
 .ct-detail-card {
-  height: 100%;
+  flex: 0 0 auto;
+  height: auto;
   border: 1px solid var(--ct-border);
   border-radius: var(--ct-radius);
   background: var(--ct-surface);
   overflow: hidden;
-}
-
-.ct-detail-card + .ct-detail-card {
-  margin-top: 1rem;
 }
 
 .ct-detail-card-header {
@@ -285,13 +289,19 @@
 }
 
 .ct-detail-tags {
-  padding: .9rem;
+  max-height: 12rem;
+  padding: .65rem .75rem;
+  overflow-y: auto;
+}
+
+.ct-detail-tags-card .ct-detail-card-header {
+  padding: .55rem .75rem;
 }
 
 .ct-detail-tags .tag-list {
   display: flex;
   flex-wrap: wrap;
-  gap: .35rem;
+  gap: .3rem;
 }
 
 .ct-detail-comment-list {
