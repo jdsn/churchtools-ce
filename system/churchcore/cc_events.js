@@ -301,6 +301,23 @@ CCEvent.prototype.addBookingsException = function(booking, date) {
     return booking;
 }
 
+/**
+ * Write event data through the typed ChurchCal API when available.
+ *
+ * ChurchResource and other modules keep using the legacy writer.
+ *
+ * @param {Object} obj Request payload.
+ * @param {Function} callback Callback receiving `(ok, data)`.
+ * @returns {void}
+ */
+function ctEventWrite(obj, callback) {
+  if (window.ChurchCalApi && window.ChurchCalApi.write) {
+    window.ChurchCalApi.write(obj, callback);
+    return;
+  }
+  churchInterface.jsendWrite(obj, callback);
+}
+
 CCEvent.prototype.save = function (originEvent, func) {
   var newEvent = this;
   if (typeof newEvent.clean !== "function") {
@@ -328,7 +345,7 @@ CCEvent.prototype.save = function (originEvent, func) {
     if (func != null) {func(false);}
     return;
   }
-  churchInterface.jsendWrite(requestData, function (ok, data) {
+  ctEventWrite(requestData, function (ok, data) {
       if (!ok) {
         $.alert(_("error.occured") + ": " + data,{title:_("title.alert"),confirmButton:_("close")});
         if (func != null) func(false);
@@ -378,7 +395,7 @@ CCEvent.prototype.saveSplitted = function (newEvent, pastEvent, splitDate, until
       untilEnd_yn : ( untilEnd ? 1 : 0 )
     };
     if (t.type != null) o.type = t.type;
-    churchInterface.jsendWrite(o, function(ok, data) {
+    ctEventWrite(o, function(ok, data) {
       if (!ok) {
         $.alert(_("error.occured") +": "+  data,{title: _('title.alert'), confirmButton: _('close')});
         if (func!=null) func(false);
@@ -678,7 +695,7 @@ CCEvent.prototype.prooveEventChangeImpact = function (newEvent, pastEvent, split
   o.untilEnd_yn = (untilEnd ? 1 : 0);
   //console.log("getEventChangeImpact", o); 
   
-  churchInterface.jsendWrite(o, function(ok, data) {
+  ctEventWrite(o, function(ok, data) {
     if (!ok) {
       $.alert(_("error.occured") +": "+ data,{title: _('title.alert'), confirmButton: _('close')});
       if (func!=null) func(false);

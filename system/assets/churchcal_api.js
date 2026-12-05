@@ -194,7 +194,12 @@
     saveSetting: 'settings',
     saveCategory: 'category',
     deleteCategory: 'category-delete',
-    saveShares: 'shares-save'
+    saveShares: 'shares-save',
+    createEvent: 'event-create',
+    updateEvent: 'event-update',
+    deleteEvent: 'event-delete',
+    saveSplittedEvent: 'event-splitt',
+    getEventChangeImpact: 'event-change-impact'
   };
 
   /**
@@ -218,6 +223,12 @@
     Object.keys(obj).forEach(function (key) {
       if (key !== 'func') payload[key] = obj[key];
     });
+    // The legacy writer converted Date/moment values to the ChurchTools date
+    // string format before posting. Keep the same wire format for the typed
+    // event endpoints.
+    if (typeof window.transformAllDatesToString === 'function') {
+      payload = window.transformAllDatesToString(payload);
+    }
 
     writeRequest(resource, payload, function (json) {
       if (typeof callback === 'function') callback(true, json.data);

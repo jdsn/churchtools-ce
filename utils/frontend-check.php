@@ -142,6 +142,17 @@ ct_check(
   'ChurchCal API client exists',
   is_file($root . '/system/assets/churchcal_api.js')
 );
+$churchcalApiPhp = (string) file_get_contents($root . '/system/churchcal/api.php');
+$churchcalApiJs = (string) file_get_contents($root . '/system/assets/churchcal_api.js');
+ct_check(
+  'ChurchCal typed event writes are wired',
+  strpos($churchcalApiPhp, "case 'event-create'") !== false
+    && strpos($churchcalApiPhp, "case 'event-update'") !== false
+    && strpos($churchcalApiPhp, "case 'event-delete'") !== false
+    && strpos($churchcalApiJs, "createEvent: 'event-create'") !== false
+    && strpos($churchcalApiJs, "updateEvent: 'event-update'") !== false
+    && strpos($churchcalApiJs, "deleteEvent: 'event-delete'") !== false
+);
 
 $headerNew = (string) file_get_contents($root . '/system/includes/header_frontend.php');
 $headerOld = (string) file_get_contents($root . '/system/includes/header.php');

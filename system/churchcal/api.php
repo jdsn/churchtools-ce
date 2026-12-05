@@ -20,6 +20,11 @@
  *   resource=category        {id?, bezeichnung, sortkey, ...}
  *   resource=category-delete {id}
  *   resource=shares-save     {cat_id, person, gruppe}
+ *   resource=event-create    {bezeichnung, category_id, startdate, ...}
+ *   resource=event-update    {id, bezeichnung, category_id, startdate, ...}
+ *   resource=event-delete    {event: {id, category_id, ...}}
+ *   resource=event-splitt    {newEvent, pastEvent, splitDate, untilEnd_yn}
+ *   resource=event-change-impact {newEvent, originEvent, pastEvent, ...}
  *
  * The endpoints delegate to the existing ChurchCal functions so the calendar
  * keeps its current permission rules, repeat expansion and date formats. The
@@ -135,6 +140,10 @@ function churchcal_api_request_params() {
         churchcal_api_error('invalid_json', 'The request body is not valid JSON.', 400);
       }
       $params = array_merge($params, $json);
+      // Legacy event functions read a few options via getVar(), which uses
+      // $_POST. Mirror the decoded body there so informMe/informCreator keep
+      // working through the typed endpoint.
+      $_POST = array_merge($_POST, $json);
     }
   }
   return $params;
@@ -321,6 +330,48 @@ function churchcal__api() {
         }
         $params['cat_id'] = $catId;
         churchcal_api_success(churchcal_saveShares($params));
+        break;
+
+      case 'event-create':
+        if ($method !== 'POST') {
+          churchcal_api_error('method_not_allowed', 'Use POST to create an event.', 405);
+        }
+        churchcal_api_require_login();
+        churchcal_api_success(churchcal_createEvent($params));
+        break;
+
+      case 'event-update':
+        if ($method !== 'POST') {
+          churchcal_api_error('method_not_allowed', 'Use POST to update an event.', 405);
+        }
+        churchcal_api_require_login();
+        churchcal_api_success(churchcal_updateEvent($params));
+        break;
+
+      case 'event-delete':
+        if ($method !== 'POST') {
+          churchcal_api_error('method_not_allowed', 'Use POST to delete an event.', 405);
+        }
+        churchcal_api_require_login();
+        churchcal_deleteEvent($params);
+        churchcal_api_success(null);
+        break;
+
+      case 'event-splitt':
+        if ($method !== 'POST') {
+          churchcal_api_error('method_not_allowed', 'Use POST to split an event.', 405);
+        }
+        churchcal_api_require_login();
+        churchcal_api_success(churchcal_saveSplittedEvent($params));
+        break;
+
+      case 'event-change-impact':
+        if ($method !== 'POST') {
+          churchcal_api_error('method_not_allowed', 'Use POST to check event changes.', 405);
+        }
+        churchcal_api_require_login();
+        churchcal_api_require('view', 'churchcal');
+        churchcal_api_success(churchcal_getEventChangeImpact($params));
         break;
 
       default:
