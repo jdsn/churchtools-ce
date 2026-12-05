@@ -61,6 +61,7 @@
 
   <?php if ($q === 'churchcal'): ?>
   <script src="<?= ASSETS ?>/churchcal_api.js?<?= JS_VERSION ?>"></script>
+  <script src="<?= ASSETS ?>/churchcal_widgets.js?<?= JS_VERSION ?>"></script>
   <?php endif; ?>
   <?= $add_header; ?>
   <script src="<?= ASSETS ?>/cdb_native_dialog.js?<?= JS_VERSION ?>"></script>

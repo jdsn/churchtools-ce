@@ -153,6 +153,16 @@ ct_check(
     && strpos($churchcalApiJs, "updateEvent: 'event-update'") !== false
     && strpos($churchcalApiJs, "deleteEvent: 'event-delete'") !== false
 );
+ct_check(
+  'ChurchCal vanilla widgets exist',
+  is_file($root . '/system/assets/churchcal_widgets.js')
+);
+$churchcalWidgets = (string) file_get_contents($root . '/system/assets/churchcal_widgets.js');
+ct_check(
+  'ChurchCal replaces the jQuery UI widgets',
+  strpos($churchcalWidgets, '$.fn.datepicker') !== false
+    && strpos($churchcalWidgets, 'form_autocompletePersonSelect') !== false
+);
 
 $headerNew = (string) file_get_contents($root . '/system/includes/header_frontend.php');
 $headerOld = (string) file_get_contents($root . '/system/includes/header.php');
