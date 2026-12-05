@@ -1,6 +1,3 @@
-var vmAppointment = {}
-  , calendars = [];
-
 /**
  * Read ChurchCal data through the typed API on hybrid pages.
  *
@@ -64,6 +61,95 @@ function calLoadMasterData(nextFunction) {
   });
 }
 
+/**
+ * Calendar adapter.
+ *
+ * ChurchCal currently runs FullCalendar 3. This small facade isolates the
+ * imperative FullCalendar API used by the legacy views so a future
+ * FullCalendar 7 implementation can be swapped in without touching every call
+ * site. FullCalendar 7 is ESM-based and uses a different instance/event-source
+ * API, so it needs its own adapter implementation.
+ */
+var ChurchCalCalendar = {
+  /**
+   * Initialise FullCalendar on an element.
+   *
+   * @param {jQuery} element Calendar container.
+   * @param {Object} options FullCalendar options.
+   * @returns {void}
+   */
+  init: function(element, options) {
+    element.fullCalendar(options);
+  },
+
+  /**
+   * Call a FullCalendar command.
+   *
+   * @param {string} action Command name.
+   * @param {*} data Optional command data.
+   * @returns {void}
+   */
+  call: function(action, data) {
+    if (!calendar || calendar.length === 0) return;
+    if (data === undefined) calendar.fullCalendar(action);
+    else calendar.fullCalendar(action, data);
+  },
+
+  /**
+   * Set or read a FullCalendar option.
+   *
+   * @param {string} name Option name.
+   * @param {*} value Optional value.
+   * @returns {void}
+   */
+  option: function(name, value) {
+    if (!calendar || calendar.length === 0) return;
+    if (value === undefined) calendar.fullCalendar('option', name);
+    else calendar.fullCalendar('option', name, value);
+  },
+
+  /**
+   * Navigate to a date.
+   *
+   * @param {*} date Date or moment.
+   * @returns {void}
+   */
+  gotoDate: function(date) {
+    this.call('gotoDate', date);
+  },
+
+  /**
+   * Re-render the calendar.
+   *
+   * @returns {void}
+   */
+  render: function() {
+    this.call('render');
+  },
+
+  /**
+   * Add an event source.
+   *
+   * @param {Object} source Event source.
+   * @returns {void}
+   */
+  addEventSource: function(source) {
+    this.call('addEventSource', source);
+  },
+
+  /**
+   * Remove an event source.
+   *
+   * @param {Object} source Event source.
+   * @returns {void}
+   */
+  removeEventSource: function(source) {
+    this.call('removeEventSource', source);
+  }
+};
+
+if (typeof window !== 'undefined') window.ChurchCalCalendar = ChurchCalCalendar;
+
 function CalView() {
     StandardTableView.call(this);
     this.name = "CalView";
@@ -81,50 +167,6 @@ CalView.prototype.getNeededJSFiles = function() {
       + ASSET_SETTINGS["fullcalendar"] 
       + "/fullcalendar.min.js"
   ];
-}
-;
-CalView.prototype.renderViewX = function() {  //die wird noch nicht genutzt!
-    var a = this;
-    0 != $("#printview").length && (a.printview = !0, $("#cdb_filter").hide());
-    showTooltip = null == masterData.settings.showTooltip || 1 == masterData.settings.showTooltip;
-    onlyShowRelevantEvents = 1 == masterData.settings.onlyShowRelevantEvents;
-    0 == a.dependenciesLoaded ? a.loadDependencies(function() {
-        a.dependenciesLoaded = !0;
-        a.renderView()
-    }) : (null != $("#viewname").val() && (viewName = $("#viewname").val()),
-    0 != $("#isembedded").length && (embedded = !0),
-    0 != $("#isminical").length && (minical = !0),
-    0 != $("#entries").length && (max_entries = $("#entries").val()),
-    a.initCalendarView(),
-    a.renderFilterCalender(),
-    a.addPrintViewButtonPane("agendaDay" == masterData.settings.viewName ? "portrait" : "landscape"),
-    embedded && ($("#searchEntry").keyup(function() {
-        filterName = $(this).val();
-        send2Calendar("render")
-    }),
-    $("#searchEntry").keydown(function(a) {
-        if (13 == a.keyCode)
-            return false
-    })),
-    $("#showminical").click(function() {
-        $("#minicalendar").toggle();
-        return false
-    }),
-    $("#abo").click(function() {
-        dialogAboICal("churchcal/ical", {
-            bezeichnung: _("public.calendar")
-        });
-        return false
-    }),
-    $("#cal-wizard").click(function() {
-        $("#ct-modal-container").html('<div id="cal-wizard-config"></div>');
-        var a = Vue.createApp(vComps.CalWizard);
-        a.use(vComps.store);
-        a.use(vComps.ctPlugin);
-        a.mount("#cal-wizard-config");
-        return false
-    }),
-    $("#cdb_content").append('<div id="popupmenu" style="width:1px"></div>'))
 }
 ;
 CalView.prototype.messageReceiver = function(a, b) {
@@ -541,7 +583,7 @@ function _select(start, end, jsEvent, view) {
   if (debug) console.log("_select_myEvent", myEvent);
   //editEvent(myEvent, view.name=="month");
   editEvent(myEvent, "month", myEvent.startdate, jsEvent);
-  calendar.fullCalendar('unselect');
+  ChurchCalCalendar.call('unselect');
 }
 
 function exceptionExists(exceptions, except_date_start) {
@@ -1942,7 +1984,7 @@ function initCalendarView() {
   var height=$( window ).height()-150;
   if (height>1000) height=1000;
   if (viewName=="calView") {
-    calendar.fullCalendar({
+    ChurchCalCalendar.init(calendar, {
       //lazyFetching: true, // soll zwischengespeichert werden?
       locale: lang,
       timezone: 'local',
@@ -2062,11 +2104,11 @@ function initCalendarView() {
       $("div.fc-right").prepend('<button type="button" id="showTooltip" sty_le="overflow:inherit" class="' + (showTooltip?"fc-state-active":"")+' fc-button fc-state-default fc-corner-right fc-corner-left">Popup zeigen</button>');
     }
     $( window ).resize(function() {
-      calendar.fullCalendar('option', 'contentHeight', _calcCalendarHeight());
+      ChurchCalCalendar.option('contentHeight', _calcCalendarHeight());
       style="overflow:scroll;height:"+(_calcCalendarHeight()+20)+"px"
     });
     $("#header").html("");
-    calendar.fullCalendar('gotoDate', moment(d));
+    ChurchCalCalendar.gotoDate(moment(d));
   }
   else if (viewName=="yearView") {
     calendar.yearCalendar({});
@@ -2089,8 +2131,8 @@ function initCalendarView() {
   $("a.open-cal").click(function() {
     form_implantDatePicker('dp_month', masterData.settings["startDate"].toDateEn(), function(dateText) {
       var viewdate=dateText.toDateDe();
-      calendar.fullCalendar('gotoDate', viewdate);
-      calendar.fullCalendar('render');
+      ChurchCalCalendar.gotoDate(viewdate);
+      ChurchCalCalendar.render();
     });
   });
 
@@ -2152,9 +2194,9 @@ function send2Calendar(action, data) {
 
   if (viewName === "calView") {
     if (typeof data === "undefined") {
-      calendar.fullCalendar(action);
+      ChurchCalCalendar.call(action);
     } else {
-      calendar.fullCalendar(action, data);
+      ChurchCalCalendar.call(action, data);
     }
   }
   else if (viewName === "yearView") {

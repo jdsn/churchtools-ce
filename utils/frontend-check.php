@@ -163,6 +163,17 @@ ct_check(
   strpos($churchcalWidgets, '$.fn.datepicker') !== false
     && strpos($churchcalWidgets, 'form_autocompletePersonSelect') !== false
 );
+$churchcalCalendar = (string) file_get_contents($root . '/system/churchcal/calendar.js');
+ct_check(
+  'ChurchCal uses the calendar adapter facade',
+  strpos($churchcalCalendar, 'ChurchCalCalendar.init') !== false
+    && strpos($churchcalCalendar, 'ChurchCalCalendar.call') !== false
+);
+ct_check(
+  'ChurchCal has no dead Vue reference',
+  strpos($churchcalCalendar, 'Vue.createApp') === false
+    && strpos($churchcalCalendar, 'renderViewX') === false
+);
 
 $headerNew = (string) file_get_contents($root . '/system/includes/header_frontend.php');
 $headerOld = (string) file_get_contents($root . '/system/includes/header.php');

@@ -354,6 +354,8 @@ try {
       && strpos($cal, 'ct-cal-layout') !== false
       && strpos($cal, 'churchcal_hybrid.css') !== false
       && strpos($cal, 'churchcal_api.js') !== false
+      && strpos($cal, 'churchcal_widgets.js') !== false
+      && strpos($cal, 'cdb_native_dialog.js') !== false
   );
 
   $calCsrf = '';
