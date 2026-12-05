@@ -1,0 +1,113 @@
+/*
+ * Calm Civic theming for the FullCalendar 7 classic theme plus the custom
+ * ChurchCal control strip used on the hybrid page.
+ */
+
+.ct-cal {
+  --fc-classic-button: var(--ct-text);
+  --fc-classic-button-border: var(--ct-border);
+  --fc-classic-button-strong: var(--ct-primary);
+  --fc-classic-button-strong-border: var(--ct-primary);
+  --fc-classic-button-outline: rgb(29 92 138 / .35);
+  --fc-classic-button-foreground: #ffffff;
+
+  --fc-classic-primary: var(--ct-primary);
+  --fc-classic-primary-foreground: #ffffff;
+
+  --fc-classic-event: var(--ct-primary);
+  --fc-classic-event-contrast: #ffffff;
+  --fc-classic-background-event: var(--ct-accent);
+  --fc-classic-background-event-opacity: 12%;
+  --fc-classic-background-event-foreground-opacity: 50%;
+  --fc-classic-highlight: rgb(47 128 237 / .14);
+  --fc-classic-today: #eef6fb;
+  --fc-classic-now: #d9534f;
+
+  --fc-classic-background: var(--ct-surface);
+  --fc-classic-faint: #f7fafc;
+  --fc-classic-muted: #eef4f8;
+  --fc-classic-strong: var(--ct-border);
+
+  --fc-classic-foreground: var(--ct-text);
+  --fc-classic-faint-foreground: var(--ct-muted);
+  --fc-classic-muted-foreground: var(--ct-muted);
+
+  --fc-classic-border: var(--ct-border);
+}
+
+.ct-cal .ct-cal-fc-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .35rem;
+  margin-bottom: .5rem;
+}
+
+.ct-cal .ct-cal-fc-controls .hamburger,
+.ct-cal .ct-cal-fc-controls .ct-cal-icon-button,
+.ct-cal .ct-cal-fc-controls .ct-cal-tooltip-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2rem;
+  padding: .3rem .55rem;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius-sm);
+  background: var(--ct-surface);
+  color: var(--ct-text);
+  font-family: var(--ct-font-sans);
+  font-size: .8125rem;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.ct-cal .ct-cal-fc-controls .ct-cal-tooltip-toggle.fc-state-active {
+  border-color: var(--ct-primary);
+  background: var(--ct-primary);
+  color: #ffffff;
+}
+
+.ct-cal .ct-cal-fc-controls .ct-cal-icon-button {
+  width: 2rem;
+  padding: .3rem;
+}
+
+.ct-cal .ct-cal-fc-controls .ct-cal-icon-button .icon-list::before {
+  content: "\2630";
+  font-style: normal;
+}
+
+.ct-cal .ct-cal-fc-controls .open-cal,
+.ct-cal .ct-cal-fc-controls .printview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2rem;
+}
+
+.ct-cal .ct-cal-open-cal-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ct-cal .ct-cal-month-picker {
+  position: absolute;
+  top: 2.2rem;
+  right: 0;
+  z-index: 12001;
+  width: 18rem;
+}
+
+/* FullCalendar 7's generated toolbar is already themed by the classic
+ * plugin. Keep its typography aligned with the rest of the page. */
+.ct-cal .fc {
+  font-family: var(--ct-font-sans);
+  color: var(--ct-text);
+}
+
+.ct-cal .fc button {
+  font-family: var(--ct-font-sans);
+}

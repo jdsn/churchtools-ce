@@ -13,8 +13,15 @@
 function churchcal_main() {
   global $config, $base_url, $config, $embedded;
 
-  drupal_add_css(ASSETS . '/fullcalendar-'.FULLCALENDAR_VERSION.'/fullcalendar.css');
-  if (isset($_GET["printview"])) drupal_add_css(ASSETS . '/fullcalendar-'.FULLCALENDAR_VERSION.'/fullcalendar.print.css');
+  $isHybrid = function_exists('ct_frontend_layout_for')
+    && ct_frontend_layout_for('churchcal') === 'hybrid';
+  // ?fc7=0 keeps the old FullCalendar 3 stack available for debugging.
+  $useFc7 = $isHybrid && getVar('fc7') !== '0';
+
+  if (!$useFc7) {
+    drupal_add_css(ASSETS . '/fullcalendar-'.FULLCALENDAR_VERSION.'/fullcalendar.css');
+    if (isset($_GET["printview"])) drupal_add_css(ASSETS . '/fullcalendar-'.FULLCALENDAR_VERSION.'/fullcalendar.print.css');
+  }
   if (isset($_GET["printview"])) drupal_add_css(INCLUDES . '/churchtools-pdf.css');
 	
   drupal_add_css(ASSETS . '/simplecolorpicker/jquery.simplecolorpicker.css');
@@ -22,7 +29,9 @@ function churchcal_main() {
 
   //drupal_add_js(ASSETS . '/fullcalendar-'.FULLCALENDAR_VERSION.'/moment.min.js');  //v2.1.1 hat die with local aktuell nicht
   drupal_add_js(ASSETS . '/fullcalendar-'.FULLCALENDAR_VERSION.'/moment-with-locales.min.js');
-  drupal_add_js(ASSETS . '/fullcalendar-'.FULLCALENDAR_VERSION.'/fullcalendar.min.js');
+  if (!$useFc7) {
+    drupal_add_js(ASSETS . '/fullcalendar-'.FULLCALENDAR_VERSION.'/fullcalendar.min.js');
+  }
 
   drupal_add_js(CHURCHCORE . '/cc_events.js');
   drupal_add_js(CHURCHCORE . '/cc_abstractview.js');

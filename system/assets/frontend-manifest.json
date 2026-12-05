@@ -57,6 +57,65 @@
           "sha256": "bc0cd18d94c028f1c0b62ec9fdaddcb9921c1e07c29cf52dc7df8cca9daf2488"
         }
       ]
+    },
+    "fullcalendar7": {
+      "version": "7.1.5",
+      "license": "MIT",
+      "homepage": "https://fullcalendar.io/",
+      "files": [
+        {
+          "path": "fullcalendar-7.1.5/global.js",
+          "url": "https://cdn.jsdelivr.net/npm/fullcalendar@7.1.5/all/global.js",
+          "sha256": "3477481b9249d8e7aa40689b891613d14941b91dd2f0f0f548ea831f9f8b0dac"
+        },
+        {
+          "path": "fullcalendar-7.1.5/themes/classic/global.js",
+          "url": "https://cdn.jsdelivr.net/npm/fullcalendar@7.1.5/themes/classic/global.js",
+          "sha256": "beaa3cb71de9ad25fe04b83a0d000add264f4f578120d152fe855e812d5480db"
+        },
+        {
+          "path": "fullcalendar-7.1.5/skeleton.css",
+          "url": "https://cdn.jsdelivr.net/npm/fullcalendar@7.1.5/skeleton.css",
+          "sha256": "dc630edbd815c35342e3a31ffa016384f0449a7b3d0f24088ee382a0fb7a3a29"
+        },
+        {
+          "path": "fullcalendar-7.1.5/themes/classic/theme.css",
+          "url": "https://cdn.jsdelivr.net/npm/fullcalendar@7.1.5/themes/classic/theme.css",
+          "sha256": "e284a8b53bc52d362d172d37fdc59fe3ae821bc11d6a85d6fab7e20bdf45f043"
+        },
+        {
+          "path": "fullcalendar-7.1.5/themes/classic/palette.css",
+          "url": "https://cdn.jsdelivr.net/npm/fullcalendar@7.1.5/themes/classic/palette.css",
+          "sha256": "5fa284fcef81b68bca7780f72fd110929284d0bf993b9ce5a8bffed54e3d38ee"
+        },
+        {
+          "path": "fullcalendar-7.1.5/LICENSE.md",
+          "url": "https://cdn.jsdelivr.net/npm/fullcalendar@7.1.5/LICENSE.md",
+          "sha256": "000882c713ee4c9729c7eeafbebb04a98a633517c2e95f1258fc488853124df3"
+        },
+        {
+          "path": "fullcalendar-7.1.5/locales/de/global.js",
+          "url": "https://cdn.jsdelivr.net/npm/fullcalendar@7.1.5/locales/de/global.js",
+          "sha256": "2e8753bf1a0b552d2060f1e93af0a4777a31ab1427e1f33e74bc760cf8e79ad4"
+        }
+      ]
+    },
+    "temporalpolyfill": {
+      "version": "1.0.7",
+      "license": "MIT",
+      "homepage": "https://github.com/fullcalendar/temporal-polyfill",
+      "files": [
+        {
+          "path": "temporal-polyfill-1.0.7/global.js",
+          "url": "https://cdn.jsdelivr.net/npm/temporal-polyfill@1.0.7/global.js",
+          "sha256": "b196b71e7e4619cbd8c5ce5a136ac0aa1bb39b5119e29d73f2f0d35380986147"
+        },
+        {
+          "path": "temporal-polyfill-1.0.7/LICENSE",
+          "url": "https://cdn.jsdelivr.net/npm/temporal-polyfill@1.0.7/LICENSE",
+          "sha256": "c29814b29591d08896b63870ffdd652785f5b2e3f902860645f00871b596068d"
+        }
+      ]
     }
   },
   "legacy": {

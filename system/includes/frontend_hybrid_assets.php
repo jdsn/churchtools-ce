@@ -59,9 +59,18 @@
       jsversion = <?= json_encode(JS_VERSION, JSON_INVALID_UTF8_SUBSTITUTE) ?>;
   </script>
 
-  <?php if ($q === 'churchcal'): ?>
+  <?php if ($q === 'churchcal' && getVar('fc7') !== '0'): ?>
+  <link rel="stylesheet" href="<?= ASSETS ?>/fullcalendar-7.1.5/skeleton.css">
+  <link rel="stylesheet" href="<?= ASSETS ?>/fullcalendar-7.1.5/themes/classic/theme.css">
+  <link rel="stylesheet" href="<?= ASSETS ?>/fullcalendar-7.1.5/themes/classic/palette.css">
+  <?= ct_frontend_css('churchcal_fc7.css') ?>
+  <script src="<?= ASSETS ?>/temporal-polyfill-1.0.7/global.js"></script>
+  <script src="<?= ASSETS ?>/fullcalendar-7.1.5/global.js"></script>
+  <script src="<?= ASSETS ?>/fullcalendar-7.1.5/locales/de/global.js"></script>
+  <script src="<?= ASSETS ?>/fullcalendar-7.1.5/themes/classic/global.js"></script>
   <script src="<?= ASSETS ?>/churchcal_api.js?<?= JS_VERSION ?>"></script>
   <script src="<?= ASSETS ?>/churchcal_widgets.js?<?= JS_VERSION ?>"></script>
+  <script src="<?= ASSETS ?>/churchcal_fc7.js?<?= JS_VERSION ?>"></script>
   <?php endif; ?>
   <?= $add_header; ?>
   <script src="<?= ASSETS ?>/cdb_native_dialog.js?<?= JS_VERSION ?>"></script>

@@ -79,6 +79,10 @@ var ChurchCalCalendar = {
    * @returns {void}
    */
   init: function(element, options) {
+    if (window.ChurchCalFc7Adapter) {
+      window.ChurchCalFc7Adapter.init(element, options);
+      return;
+    }
     element.fullCalendar(options);
   },
 
@@ -90,6 +94,10 @@ var ChurchCalCalendar = {
    * @returns {void}
    */
   call: function(action, data) {
+    if (window.ChurchCalFc7Adapter) {
+      window.ChurchCalFc7Adapter.call(action, data);
+      return;
+    }
     if (!calendar || calendar.length === 0) return;
     if (data === undefined) calendar.fullCalendar(action);
     else calendar.fullCalendar(action, data);
@@ -103,6 +111,10 @@ var ChurchCalCalendar = {
    * @returns {void}
    */
   option: function(name, value) {
+    if (window.ChurchCalFc7Adapter) {
+      window.ChurchCalFc7Adapter.option(name, value);
+      return;
+    }
     if (!calendar || calendar.length === 0) return;
     if (value === undefined) calendar.fullCalendar('option', name);
     else calendar.fullCalendar('option', name, value);
@@ -115,6 +127,10 @@ var ChurchCalCalendar = {
    * @returns {void}
    */
   gotoDate: function(date) {
+    if (window.ChurchCalFc7Adapter) {
+      window.ChurchCalFc7Adapter.gotoDate(date);
+      return;
+    }
     this.call('gotoDate', date);
   },
 
@@ -124,6 +140,10 @@ var ChurchCalCalendar = {
    * @returns {void}
    */
   render: function() {
+    if (window.ChurchCalFc7Adapter) {
+      window.ChurchCalFc7Adapter.render();
+      return;
+    }
     this.call('render');
   },
 
@@ -134,6 +154,10 @@ var ChurchCalCalendar = {
    * @returns {void}
    */
   addEventSource: function(source) {
+    if (window.ChurchCalFc7Adapter) {
+      window.ChurchCalFc7Adapter.addEventSource(source);
+      return;
+    }
     this.call('addEventSource', source);
   },
 
@@ -144,6 +168,10 @@ var ChurchCalCalendar = {
    * @returns {void}
    */
   removeEventSource: function(source) {
+    if (window.ChurchCalFc7Adapter) {
+      window.ChurchCalFc7Adapter.removeEventSource(source);
+      return;
+    }
     this.call('removeEventSource', source);
   }
 };
@@ -161,12 +189,13 @@ function getCalView() {
     return new CalView
 }
 CalView.prototype.getNeededJSFiles = function() {
-  return [
-    "/churchcal/cal_sources.js",
-    "/assets/fullcalendar-" 
-      + ASSET_SETTINGS["fullcalendar"] 
-      + "/fullcalendar.min.js"
-  ];
+  var files = ["/churchcal/cal_sources.js"];
+  if (!window.ChurchCalFc7Adapter) {
+    files.push("/assets/fullcalendar-"
+      + ASSET_SETTINGS["fullcalendar"]
+      + "/fullcalendar.min.js");
+  }
+  return files;
 }
 ;
 CalView.prototype.messageReceiver = function(a, b) {
@@ -2090,18 +2119,37 @@ function initCalendarView() {
       select: _select
     });
 
-    if (!embedded) {
-       //      $("div.fc-left").prepend('<button type="button" id="menuCalFilterButton" sty_le="overflow:inherit" class=" fc-button fc-state-default fc-corner-right fc-corner-left">Kalender</button>');//JT-250101: neu
+    if (window.ChurchCalFc7Adapter && window.ChurchCalFc7Adapter.isActive()) {
+      // FullCalendar 7 renders hashed toolbar classes, so the legacy custom
+      // controls live in their own strip above the calendar.
+      $('.ct-cal-fc-controls').remove();
+      var fc7Controls = $('<div class="ct-cal-fc-controls"></div>');
+      if (!embedded) {
+        fc7Controls.append('<button type="button" id="menuCalFilterButton" class="hamburger" aria-label="Kalenderfilter"><span class="bar"></span></button>');
+        fc7Controls.append('<button type="button" id="eventView" class="ct-cal-icon-button" title="' + _("eventView") + '"><i class="icon-list"></i></button>');
+      }
+      fc7Controls.append(form_renderImage({src:"printer.png", width:28, htmlclass:"printview", link:true}));
+      if (!embedded) {
+        fc7Controls.append('<button type="button" id="showTooltip" class="ct-cal-tooltip-toggle ' + (showTooltip ? 'fc-state-active' : '') + '">Popup zeigen</button>');
+        fc7Controls.append('<span class="ct-cal-open-cal-wrap">'
+          + form_renderImage({src:"cal.png", width:28, htmlclass:"open-cal", link:true})
+          + '<div class="ct-cal-month-picker" id="dp_month"></div></span>');
+      }
+      $('#calendar').before(fc7Controls);
+    }
+    else {
+      if (!embedded) {
+        //      $("div.fc-left").prepend('<button type="button" id="menuCalFilterButton" sty_le="overflow:inherit" class=" fc-button fc-state-default fc-corner-right fc-corner-left">Kalender</button>');//JT-250101: neu
         //      $("div.fc-left").prepend('<label for="sb-trigger"><input type="checkbox" class="trigger" id="sb-trigger"/><div class="hamburger"><span></span><span></span><span></span></div></label>');
-      $("div.fc-left").prepend('<button id="menuCalFilterButton" class="hamburger" ><div class="bar"></div></button>');//JT-250101: neu
-	     //$("div.fc-left>div.fc-button-group").append('<button type="button" id="yearView" class="fc-button fc-state-default fc-corner-right">'+_("year")+'</button>');
-	    $("div.fc-left>div.fc-button-group").append('<button type="button" id="eventView" class="fc-button fc-state-default fc-corner-right"><i class="icon-list"></button>');	    
-	  }
-	  $("div.fc-left").append(" "+form_renderImage({src:"printer.png", width:28, htmlclass:"printview", link:true}));
-	
-    if (!embedded) {
-      $("div.fc-right").prepend("&nbsp; "+form_renderImage({src:"cal.png", width:28, htmlclass:"open-cal", link:true})+'<div style="position:absolute;width:220px;z-index:12001" id="dp_month"></div>');
-      $("div.fc-right").prepend('<button type="button" id="showTooltip" sty_le="overflow:inherit" class="' + (showTooltip?"fc-state-active":"")+' fc-button fc-state-default fc-corner-right fc-corner-left">Popup zeigen</button>');
+        $("div.fc-left").prepend('<button id="menuCalFilterButton" class="hamburger" ><div class="bar"></div></button>');//JT-250101: neu
+        //$("div.fc-left>div.fc-button-group").append('<button type="button" id="yearView" class="fc-button fc-state-default fc-corner-right">'+_("year")+'</button>');
+        $("div.fc-left>div.fc-button-group").append('<button type="button" id="eventView" class="fc-button fc-state-default fc-corner-right"><i class="icon-list"></button>');
+      }
+      $("div.fc-left").append(" "+form_renderImage({src:"printer.png", width:28, htmlclass:"printview", link:true}));
+      if (!embedded) {
+        $("div.fc-right").prepend("&nbsp; "+form_renderImage({src:"cal.png", width:28, htmlclass:"open-cal", link:true})+'<div style="position:absolute;width:220px;z-index:12001" id="dp_month"></div>');
+        $("div.fc-right").prepend('<button type="button" id="showTooltip" sty_le="overflow:inherit" class="' + (showTooltip?"fc-state-active":"")+' fc-button fc-state-default fc-corner-right fc-corner-left">Popup zeigen</button>');
+      }
     }
     $( window ).resize(function() {
       ChurchCalCalendar.option('contentHeight', _calcCalendarHeight());
@@ -2154,10 +2202,10 @@ function initCalendarView() {
 	var menu_btn = document.querySelector('.hamburger');
 	var mobile_menu_l = document.querySelector('.well.filterCalender');
 	var mobile_menu_r = document.querySelector('.fc-view-container');
-	
-	menu_btn.classList.toggle('is-active');
-	mobile_menu_l.classList.toggle('is-active');
-	mobile_menu_r.classList.toggle('is-active');	
+
+	if (menu_btn) menu_btn.classList.toggle('is-active');
+	if (mobile_menu_l) mobile_menu_l.classList.toggle('is-active');
+	if (mobile_menu_r) mobile_menu_r.classList.toggle('is-active');
   });
 
   $("#calView").click(function(k) {

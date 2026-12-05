@@ -170,6 +170,20 @@ ct_check(
     && strpos($churchcalCalendar, 'ChurchCalCalendar.call') !== false
 );
 ct_check(
+  'FullCalendar 7 and Temporal assets exist',
+  is_file($root . '/system/assets/fullcalendar-7.1.5/global.js')
+    && is_file($root . '/system/assets/fullcalendar-7.1.5/themes/classic/global.js')
+    && is_file($root . '/system/assets/fullcalendar-7.1.5/locales/de/global.js')
+    && is_file($root . '/system/assets/temporal-polyfill-1.0.7/global.js')
+);
+$hybridAssets = (string) file_get_contents($root . '/system/includes/frontend_hybrid_assets.php');
+ct_check(
+  'ChurchCal loads the FullCalendar 7 backend on hybrid pages',
+  strpos($hybridAssets, 'fullcalendar-7.1.5/global.js') !== false
+    && strpos($hybridAssets, 'churchcal_fc7.js') !== false
+    && strpos($hybridAssets, "getVar('fc7') !== '0'") !== false
+);
+ct_check(
   'ChurchCal has no dead Vue reference',
   strpos($churchcalCalendar, 'Vue.createApp') === false
     && strpos($churchcalCalendar, 'renderViewX') === false

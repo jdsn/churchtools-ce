@@ -356,6 +356,19 @@ try {
       && strpos($cal, 'churchcal_api.js') !== false
       && strpos($cal, 'churchcal_widgets.js') !== false
       && strpos($cal, 'cdb_native_dialog.js') !== false
+      && strpos($cal, 'fullcalendar-7.1.5/global.js') !== false
+      && strpos($cal, 'churchcal_fc7.js') !== false
+  );
+  smoke_check(
+    'churchcal uses FullCalendar 7 instead of the legacy FullCalendar 3 build',
+    strpos($cal, 'fullcalendar-3.10.5/fullcalendar.min.js') === false
+  );
+  $calFallback = smoke_request($baseUrl . '/?q=churchcal&fc7=0', null, $cookieJar);
+  smoke_check(
+    'churchcal fc7=0 fallback loads the legacy build',
+    $calFallback['status'] === 200
+      && strpos($calFallback['body'], 'fullcalendar-3.10.5/fullcalendar.min.js') !== false
+      && strpos($calFallback['body'], 'churchcal_fc7.js') === false
   );
 
   $calCsrf = '';
