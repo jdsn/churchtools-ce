@@ -188,6 +188,30 @@ ct_check(
   'ChurchCal API client does not mask callback exceptions as network errors',
   substr_count($churchcalApiJs, 'window.setTimeout(function () { throw error; }, 0);') === 2
 );
+$churchcalFc7Css = is_file($root . '/system/assets/churchcal_fc7.css')
+  ? (string) file_get_contents($root . '/system/assets/churchcal_fc7.css') : '';
+ct_check(
+  'ChurchCal FC7 maps category colours to FullCalendar 7 event colours',
+  strpos($churchcalFc7, 'color: legacyEvent.color') !== false
+    && strpos($churchcalFc7, 'contrastColor: legacyEvent.textColor') !== false
+    && strpos($churchcalFc7, 'backgroundColor:') === false
+    && strpos($churchcalFc7Css, '.ct-cal .ct-cal-event') !== false
+    && strpos($churchcalFc7Css, 'background-color: var(--fc-event-color)') !== false
+);
+$churchcalCalendarJs = (string) file_get_contents($root . '/system/churchcal/calendar.js');
+ct_check(
+  'ChurchCal filter toggle lives next to the view buttons',
+  strpos($churchcalFc7Css, '.ct-cal-toolbar-hamburger') !== false
+    && strpos($churchcalCalendarJs, 'fc7ViewTabs.parentNode.insertBefore(filterToggle, fc7ViewTabs)') !== false
+    && strpos($churchcalCalendarJs, 'id="eventView" class="ct-cal-text-button">Event View') !== false
+);
+$churchcalHybridCss = (string) file_get_contents($root . '/system/assets/churchcal_hybrid.css');
+ct_check(
+  'ChurchCal calendar uses the full width when the filter drawer is closed',
+  strpos($churchcalHybridCss, '.ct-cal .ct-cal-layout > .ct-cal-sidebar') !== false
+    && strpos($churchcalHybridCss, 'flex: 0 0 0') !== false
+    && strpos($churchcalHybridCss, 'flex: 1 1 100%') !== false
+);
 $hybridAssets = (string) file_get_contents($root . '/system/includes/frontend_hybrid_assets.php');
 ct_check(
   'ChurchCal loads the FullCalendar 7 backend on hybrid pages',

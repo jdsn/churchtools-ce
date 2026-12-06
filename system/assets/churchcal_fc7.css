@@ -46,6 +46,7 @@
 
 .ct-cal .ct-cal-fc-controls .hamburger,
 .ct-cal .ct-cal-fc-controls .ct-cal-icon-button,
+.ct-cal .ct-cal-fc-controls .ct-cal-text-button,
 .ct-cal .ct-cal-fc-controls .ct-cal-tooltip-toggle {
   display: inline-flex;
   align-items: center;
@@ -72,6 +73,27 @@
 .ct-cal .ct-cal-fc-controls .ct-cal-icon-button {
   width: 2rem;
   padding: .3rem;
+}
+
+/* The filter toggle now sits inside FullCalendar's view tab group, directly
+ * left of the Tag / Woche / Monat / 2 Wochen buttons. */
+.ct-cal .ct-cal-toolbar-hamburger {
+  flex: 0 0 auto;
+  margin-right: .35rem;
+}
+
+/* ChurchCal categories use their colour to group entries visually. The
+ * FullCalendar 7 classic theme only fills all-day events and renders timed
+ * events as a small coloured dot. Restore the solid category background that
+ * the old calendar used for every entry. */
+.ct-cal .ct-cal-event {
+  background-color: var(--fc-event-color);
+  border-color: var(--fc-event-color);
+  color: var(--fc-event-contrast-color);
+}
+
+.ct-cal .ct-cal-event * {
+  color: var(--fc-event-contrast-color);
 }
 
 .ct-cal .ct-cal-fc-controls .ct-cal-icon-button .icon-list::before {

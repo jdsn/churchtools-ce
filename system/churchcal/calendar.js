@@ -2125,8 +2125,7 @@ function initCalendarView() {
       $('.ct-cal-fc-controls').remove();
       var fc7Controls = $('<div class="ct-cal-fc-controls"></div>');
       if (!embedded) {
-        fc7Controls.append('<button type="button" id="menuCalFilterButton" class="hamburger" aria-label="Kalenderfilter"><span class="bar"></span></button>');
-        fc7Controls.append('<button type="button" id="eventView" class="ct-cal-icon-button" title="' + _("eventView") + '"><i class="icon-list"></i></button>');
+        fc7Controls.append('<button type="button" id="eventView" class="ct-cal-text-button">Event View</button>');
       }
       fc7Controls.append(form_renderImage({src:"printer.png", width:28, htmlclass:"printview", link:true}));
       if (!embedded) {
@@ -2136,6 +2135,20 @@ function initCalendarView() {
           + '<div class="ct-cal-month-picker" id="dp_month"></div></span>');
       }
       $('#calendar').before(fc7Controls);
+
+      if (!embedded) {
+        // Put the filter toggle directly to the left of the view tabs
+        // ("Tag / Woche / Monat / 2 Wochen") instead of at the far right of
+        // the custom control strip.
+        var fc7ViewTabs = document.querySelector('#calendar [role="tablist"]');
+        var filterToggle = $('<button type="button" id="menuCalFilterButton" class="hamburger ct-cal-toolbar-hamburger" aria-label="Kalenderfilter"><span class="bar"></span></button>')[0];
+        if (fc7ViewTabs && fc7ViewTabs.parentNode) {
+          fc7ViewTabs.parentNode.insertBefore(filterToggle, fc7ViewTabs);
+        }
+        else {
+          fc7Controls.prepend(filterToggle);
+        }
+      }
     }
     else {
       if (!embedded) {
@@ -2143,7 +2156,7 @@ function initCalendarView() {
         //      $("div.fc-left").prepend('<label for="sb-trigger"><input type="checkbox" class="trigger" id="sb-trigger"/><div class="hamburger"><span></span><span></span><span></span></div></label>');
         $("div.fc-left").prepend('<button id="menuCalFilterButton" class="hamburger" ><div class="bar"></div></button>');//JT-250101: neu
         //$("div.fc-left>div.fc-button-group").append('<button type="button" id="yearView" class="fc-button fc-state-default fc-corner-right">'+_("year")+'</button>');
-        $("div.fc-left>div.fc-button-group").append('<button type="button" id="eventView" class="fc-button fc-state-default fc-corner-right"><i class="icon-list"></button>');
+        $("div.fc-left>div.fc-button-group").append('<button type="button" id="eventView" class="fc-button fc-state-default fc-corner-right">Event View</button>');
       }
       $("div.fc-left").append(" "+form_renderImage({src:"printer.png", width:28, htmlclass:"printview", link:true}));
       if (!embedded) {
@@ -2161,7 +2174,7 @@ function initCalendarView() {
   else if (viewName=="yearView") {
     calendar.yearCalendar({});
     $("#header").append('<button type="button" id="calView" style="overflow:inherit" class="fc-button fc-state-default fc-corner-right">'+_("calendar")+'</button>');
-    $("#header").append('<button type="button" id="eventView" class="fc-button fc-state-default fc-corner-right"><i class="icon-list"></button>');
+    $("#header").append('<button type="button" id="eventView" class="fc-button fc-state-default fc-corner-right">Event View</button>');
   }
   else if (viewName=="eventView") {
     var enddate=null;

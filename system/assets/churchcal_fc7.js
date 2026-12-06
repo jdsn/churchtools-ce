@@ -160,9 +160,15 @@
       start: legacyEvent.start,
       end: legacyEvent.end,
       allDay: legacyEvent.allDay === true,
-      backgroundColor: legacyEvent.color,
-      borderColor: legacyEvent.color,
-      textColor: legacyEvent.textColor,
+      // FullCalendar 7 replaced the v3 backgroundColor/borderColor/textColor
+      // event properties with color/contrastColor. Keep using the category
+      // colour from the legacy event so entries stay visually grouped.
+      color: legacyEvent.color,
+      contrastColor: legacyEvent.textColor,
+      // The classic theme only paints all-day entries with the event colour.
+      // Tag this event so churchcal_fc7.css can give timed entries the same
+      // solid category background as the old calendar.
+      className: 'ct-cal-event',
       extendedProps: props
     };
   }
@@ -289,7 +295,7 @@
     var fc7Source = {
       id: sourceId,
       color: legacySource.color,
-      textColor: legacySource.textColor,
+      contrastColor: legacySource.textColor,
       editable: legacySource.editable,
       events: function (info, successCallback, failureCallback) {
         try {

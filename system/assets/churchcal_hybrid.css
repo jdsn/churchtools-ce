@@ -17,7 +17,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 1rem;
+  gap: 0;
   margin: 0;
 }
 
@@ -27,20 +27,23 @@
   display: none;
 }
 
+/* The filter calendar is a fixed overlay drawer, so the sidebar column does
+ * not reserve any width. The calendar uses the full content width and stays
+ * wide when the drawer is closed. */
 .ct-cal .ct-cal-layout > .ct-cal-sidebar {
-  flex: 0 0 23%;
-  max-width: 23%;
+  flex: 0 0 0;
+  width: 0;
+  max-width: 0;
   min-width: 0;
 }
 
 .ct-cal .ct-cal-layout > .ct-cal-main {
-  flex: 1 1 0;
-  max-width: 77%;
+  flex: 1 1 100%;
+  max-width: 100%;
   min-width: 0;
 }
 
 @media (max-width: 991.98px) {
-  .ct-cal .ct-cal-layout > .ct-cal-sidebar,
   .ct-cal .ct-cal-layout > .ct-cal-main {
     flex: 1 1 100%;
     max-width: 100%;
