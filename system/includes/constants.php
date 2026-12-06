@@ -4,7 +4,7 @@
  */
 // To prevent Browser caching old versions of JS and CSS Files 
 // Und für PNG-Bilder unter churchcore/churchforms.js die Neuerungen hochzählen
-define('JS_VERSION',     '26042');
+define('JS_VERSION',     '26043');
 
 define('JQUERY_VERSION', '3.7.1'); // alt: 2.1.1 neu: 3.7.1
 define('JQUERY_MIGRATE_VERSION', '3.4.1'); // alt: 1.2.1 neu: 3.4.1

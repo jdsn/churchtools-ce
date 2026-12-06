@@ -75,10 +75,16 @@
         return;
       }
       if (typeof success === 'function') success(result.json);
-    }).catch(function (error) {
+    }, function (error) {
       if (typeof failure === 'function') {
         failure({errors: [{code: 'network_error', message: error.message || String(error)}]}, 0);
       }
+    }).catch(function (error) {
+      // Exceptions thrown by the success/failure callbacks are application
+      // bugs, not API or network errors. Re-throw them asynchronously so they
+      // surface in the console/window.onerror with the real stack instead of
+      // being reported as a misleading "network_error" alert.
+      window.setTimeout(function () { throw error; }, 0);
     });
   }
 
@@ -113,10 +119,13 @@
         return;
       }
       if (typeof success === 'function') success(result.json);
-    }).catch(function (error) {
+    }, function (error) {
       if (typeof failure === 'function') {
         failure({errors: [{code: 'network_error', message: error.message || String(error)}]}, 0);
       }
+    }).catch(function (error) {
+      // See request(): do not mask callback exceptions as network errors.
+      window.setTimeout(function () { throw error; }, 0);
     });
   }
 

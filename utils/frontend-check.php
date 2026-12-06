@@ -176,6 +176,18 @@ ct_check(
     && is_file($root . '/system/assets/fullcalendar-7.1.5/locales/de/global.js')
     && is_file($root . '/system/assets/temporal-polyfill-1.0.7/global.js')
 );
+$churchcalFc7 = is_file($root . '/system/assets/churchcal_fc7.js')
+  ? (string) file_get_contents($root . '/system/assets/churchcal_fc7.js') : '';
+ct_check(
+  'ChurchCal FC7 adapter refuses the legacy FullCalendar 3 namespace',
+  strpos($churchcalFc7, 'Fc.globalLocales') !== false
+    && strpos($churchcalFc7, 'new window.FullCalendar.Calendar') === false
+    && strpos($churchcalFc7, 'new Fc.Calendar') !== false
+);
+ct_check(
+  'ChurchCal API client does not mask callback exceptions as network errors',
+  substr_count($churchcalApiJs, 'window.setTimeout(function () { throw error; }, 0);') === 2
+);
 $hybridAssets = (string) file_get_contents($root . '/system/includes/frontend_hybrid_assets.php');
 ct_check(
   'ChurchCal loads the FullCalendar 7 backend on hybrid pages',

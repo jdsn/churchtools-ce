@@ -12,7 +12,21 @@
 (function (window, $) {
   'use strict';
 
-  if (!window.FullCalendar || typeof window.FullCalendar.Calendar !== 'function') return;
+  // Capture the FullCalendar namespace that belongs to this file. A stale
+  // page (browser cache or a partially deployed server) may still load the
+  // FullCalendar 3 bundle in addition to FullCalendar 7 and reassign
+  // `window.FullCalendar`. FullCalendar 3 also exposes a `Calendar` class,
+  // but its constructor expects a jQuery object and does `this.el.addClass()`
+  // on what it is given. Initialising it with the raw DOM element used by
+  // FullCalendar 7 therefore throws "e.addClass is not a function" and aborts
+  // the whole ChurchCal page. Keep a hard reference to the v7 namespace and
+  // refuse to act as the adapter when only FullCalendar 3 is available.
+  var Fc = window.FullCalendar;
+  if (!Fc || typeof Fc.Calendar !== 'function') return;
+  // FullCalendar 3 exports `Calendar` as well, but not the v7 plugin registry
+  // (`globalLocales`/`Shared`). Require a v7-only export so the adapter is
+  // never bound to the legacy namespace.
+  if (!Fc.globalLocales && !Fc.Shared) return;
   if (window.ctChurchCalFc7 === false) return;
   if (/[?&]fc7=0(?:&|$)/.test(window.location.search)) return;
 
@@ -324,7 +338,7 @@
     ensureMomentCompat();
     state.element = element && element[0] ? element[0] : element;
     state.options = options || {};
-    state.calendar = new window.FullCalendar.Calendar(state.element, translateOptions(state.options));
+    state.calendar = new Fc.Calendar(state.element, translateOptions(state.options));
     state.active = true;
     state.calendar.render();
     fixViewLabels();
